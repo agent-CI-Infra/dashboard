@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-11-28T06:39:09Z",
+  "updated_at": "2026-11-28T16:10:29Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-46162838457-1",
+      "branch": "release_v0.1.13",
+      "createdAt": "2026-11-28T16:00:42Z",
+      "status": "blocked",
+      "reason": "Image build failed: agent_bridge force-include missing dm_model_continuation; fix PR #3007 not merged; E2E skipped, 0 cases; artifacts missing (#1710)."
+    },
     {
       "run_id": "nightly-46116515428-1",
       "branch": "main",
