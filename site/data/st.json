@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-11-28T16:10:29Z",
+  "updatedAt": "2026-11-28T18:12:18Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -259,6 +259,146 @@
     }
   ],
   "runs": [
+    {
+      "runId": 46173482941,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46173482941",
+      "createdAt": "2026-11-28T18:00:33Z",
+      "headSha": "2a357f0517d8619836100813070358090f1f6a02",
+      "conclusion": "failure",
+      "branch": "main",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "digitalmate-win-st-01",
+        "machine": "PC-20261103OHIZ",
+        "issues": [
+          "Image build failed again: APT_MIRROR=deb.debian.org malformed apt sources URI (#2973); fix PR #2974 open, not merged; ST/E2E/Bench skipped.",
+          "component failed: missing historical Git blob 6e502b8f (confirmed log); tracked PR #2686.",
+          "live-wire 7/7 blocked: main lacks ST_LIVE_WIRE_UPSTREAM/ST_HIVE_HOME; tracked PR #2060.",
+          "Artifacts missing (#1710); no case-level data."
+        ],
+        "cases": [],
+        "liveWire": [
+          {
+            "suite": "connection",
+            "caseName": "gateway_connection",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "preflight blocked; tracked PR #2060."
+            ]
+          },
+          {
+            "suite": "business",
+            "caseName": "business",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "preflight blocked; tracked PR #2060."
+            ]
+          },
+          {
+            "suite": "identity",
+            "caseName": "identity",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "preflight blocked; tracked PR #2060."
+            ]
+          },
+          {
+            "suite": "forward",
+            "caseName": "forward",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "preflight blocked; tracked PR #2060."
+            ]
+          },
+          {
+            "suite": "optional",
+            "caseName": "optional",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "preflight blocked; tracked PR #2060."
+            ]
+          },
+          {
+            "suite": "chunks",
+            "caseName": "chunks",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "preflight blocked; tracked PR #2060."
+            ]
+          },
+          {
+            "suite": "artifact",
+            "caseName": "artifact-receipt-matrix",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "preflight blocked; tracked PR #2060."
+            ]
+          }
+        ],
+        "component": [
+          {
+            "suite": "attachment-policy",
+            "title": "本地附件策略",
+            "status": "failed",
+            "runId": "",
+            "issues": [
+              "Missing historical Git blob 6e502b8f; tracked PR #2686."
+            ],
+            "cases": []
+          },
+          {
+            "suite": "session-proximity",
+            "title": "会话邻近契约",
+            "status": "failed",
+            "runId": "",
+            "issues": [
+              "Missing historical Git blob 6e502b8f; tracked PR #2686."
+            ],
+            "cases": []
+          },
+          {
+            "suite": "suggestions",
+            "title": "建议协议与按钮",
+            "status": "failed",
+            "runId": "",
+            "issues": [
+              "Missing historical Git blob 6e502b8f; tracked PR #2686."
+            ],
+            "cases": []
+          },
+          {
+            "suite": "artifact-versions",
+            "title": "产物版本与分组",
+            "status": "unknown",
+            "runId": "",
+            "issues": [
+              "job failed before summary; see PR #2686."
+            ],
+            "cases": []
+          },
+          {
+            "suite": "markdown",
+            "title": "Markdown 渲染",
+            "status": "unknown",
+            "runId": "",
+            "issues": [
+              "job failed before summary; see PR #2686."
+            ],
+            "cases": []
+          }
+        ]
+      }
+    },
     {
       "runId": 46162838457,
       "attempt": 1,
