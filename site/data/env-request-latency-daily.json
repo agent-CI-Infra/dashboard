@@ -123215,16 +123215,16 @@
  "cloud_reply_daily": {
   "schema": "digitalmate/cloud-reply-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-11-28T17:01:02.703460+00:00",
+  "observed_at": "2026-11-28T18:00:57.604261+00:00",
   "source": "production_runtime_profile_events",
   "coverage": {
    "expected_nodes": 6,
    "read_nodes": 6,
-   "expected_bindings": 227,
-   "files": 88,
-   "bytes": 4197194,
-   "read_bytes": 4406541,
-   "matched_environments": 42
+   "expected_bindings": 228,
+   "files": 90,
+   "bytes": 4275259,
+   "read_bytes": 4484606,
+   "matched_environments": 43
   },
   "rejected": {
    "ambiguous_receive": 3
@@ -124196,6 +124196,65 @@
        1
       ]
      ]
+    }
+   },
+   {
+    "date": "2026-11-29",
+    "partial": true,
+    "received": 4,
+    "normal_response": {
+     "n": 4,
+     "sum_ms": 44748,
+     "mean_ms": 11187.0,
+     "p50_ms": 8894,
+     "p95_ms": 22453,
+     "histogram": [
+      [
+       414,
+       1
+      ],
+      [
+       459,
+       1
+      ],
+      [
+       463,
+       1
+      ],
+      [
+       505,
+       1
+      ]
+     ]
+    },
+    "quick_send": {
+     "n": 4,
+     "sum_ms": 16555,
+     "mean_ms": 4138.75,
+     "p50_ms": 4273,
+     "p95_ms": 4763,
+     "histogram": [
+      [
+       400,
+       1
+      ],
+      [
+       422,
+       1
+      ],
+      [
+       427,
+       2
+      ]
+     ]
+    },
+    "normal_push": {
+     "n": 0,
+     "sum_ms": 0,
+     "mean_ms": null,
+     "p50_ms": null,
+     "p95_ms": null,
+     "histogram": []
     }
    }
   ]
