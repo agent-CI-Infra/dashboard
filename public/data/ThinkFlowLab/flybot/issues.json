@@ -1,20 +1,54 @@
 {
-  "generatedAt": "2026-11-27T23:10:46.889Z",
+  "generatedAt": "2026-11-28T22:00:28.685Z",
   "items": [
+    {
+      "number": 3434,
+      "title": "Plugin tests inherit host secrets and environment instead of isolating them",
+      "author": "Birfy",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-28T06:55:28Z",
+      "closedAt": null,
+      "waitingHours": 15.083523611111112,
+      "comments": 1,
+      "labels": [
+        "bug",
+        "agent-ready",
+        "agent-working"
+      ],
+      "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3434"
+    },
+    {
+      "number": 3432,
+      "title": "runtime-image: live-reply stream test assumes the next frame is thinking, so a busy runner fails it on a valid preparing snapshot",
+      "author": "Birfy",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-28T06:06:01Z",
+      "closedAt": "2026-11-28T06:48:15Z",
+      "waitingHours": null,
+      "comments": 3,
+      "labels": [
+        "bug",
+        "agent-ready"
+      ],
+      "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3432"
+    },
     {
       "number": 3421,
       "title": "Dev server: /team-runs returns a JSON 404 because the page route is missing from the static allowlist",
       "author": "Birfy",
       "contributionType": "internal",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-27T13:47:07Z",
-      "closedAt": null,
-      "waitingHours": 9.39441361111111,
-      "comments": 2,
+      "closedAt": "2026-11-28T03:16:49Z",
+      "waitingHours": null,
+      "comments": 3,
       "labels": [
-        "bug",
-        "agent-working"
+        "bug"
       ],
       "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3421"
     },
@@ -23,12 +57,12 @@
       "title": "workspace server: every startup failure prints the same generic line, so a 0755 data directory and a bad origin are indistinguishable",
       "author": "Birfy",
       "contributionType": "internal",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-27T13:42:35Z",
-      "closedAt": null,
-      "waitingHours": 9.469969166666667,
-      "comments": 1,
+      "closedAt": "2026-11-28T03:16:44Z",
+      "waitingHours": null,
+      "comments": 3,
       "labels": [
         "bug"
       ],
@@ -53,15 +87,14 @@
       "title": "Management pages serve an exact asset allowlist, and 31 files under static/ are not in it, so 30 asset URLs 404 and three pages never run their page script",
       "author": "Birfy",
       "contributionType": "internal",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-27T13:39:43Z",
-      "closedAt": null,
-      "waitingHours": 9.517746944444445,
-      "comments": 1,
+      "closedAt": "2026-11-28T03:16:47Z",
+      "waitingHours": null,
+      "comments": 2,
       "labels": [
-        "bug",
-        "agent-working"
+        "bug"
       ],
       "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3418"
     },
@@ -105,7 +138,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-26T10:11:27Z",
       "closedAt": null,
-      "waitingHours": 36.98885805555555,
+      "waitingHours": 59.81713472222222,
       "comments": 1,
       "labels": [
         "agent-task",
@@ -123,7 +156,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-26T09:14:41Z",
       "closedAt": null,
-      "waitingHours": 37.93496916666667,
+      "waitingHours": 60.763245833333336,
       "comments": 1,
       "labels": [
         "agent-task",
@@ -141,7 +174,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-26T04:07:49Z",
       "closedAt": null,
-      "waitingHours": 43.04941361111111,
+      "waitingHours": 65.87769027777777,
       "comments": 0,
       "labels": [
         "agent-task",
@@ -220,7 +253,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T09:20:30Z",
       "closedAt": null,
-      "waitingHours": 85.83802472222222,
+      "waitingHours": 108.66630138888888,
       "comments": 0,
       "labels": [],
       "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3367"
@@ -290,7 +323,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T08:20:40Z",
       "closedAt": null,
-      "waitingHours": 86.83524694444445,
+      "waitingHours": 109.66352361111112,
       "comments": 0,
       "labels": [],
       "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3359"
@@ -304,7 +337,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T07:53:11Z",
       "closedAt": null,
-      "waitingHours": 87.2933025,
+      "waitingHours": 110.12157916666666,
       "comments": 0,
       "labels": [],
       "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3357"
@@ -332,7 +365,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T07:33:56Z",
       "closedAt": null,
-      "waitingHours": 87.61413583333334,
+      "waitingHours": 110.4424125,
       "comments": 0,
       "labels": [],
       "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3354"
@@ -346,7 +379,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T02:00:41Z",
       "closedAt": null,
-      "waitingHours": 93.1683025,
+      "waitingHours": 115.99657916666666,
       "comments": 3,
       "labels": [],
       "url": "https://github.com/ThinkFlowLab/FlyBot/issues/3352"
@@ -868,7 +901,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-21T02:49:05Z",
       "closedAt": null,
-      "waitingHours": 164.36163583333334,
+      "waitingHours": 187.1899125,
       "comments": 3,
       "labels": [
         "needs-human"
@@ -2030,7 +2063,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-16T07:20:33Z",
       "closedAt": null,
-      "waitingHours": 279.83719138888887,
+      "waitingHours": 302.66546805555555,
       "comments": 3,
       "labels": [
         "enhancement",
@@ -2067,7 +2100,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-16T07:20:31Z",
       "closedAt": null,
-      "waitingHours": 279.83774694444446,
+      "waitingHours": 302.6660236111111,
       "comments": 3,
       "labels": [
         "enhancement",
@@ -2086,7 +2119,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-16T07:20:30Z",
       "closedAt": null,
-      "waitingHours": 279.8380247222222,
+      "waitingHours": 302.6663013888889,
       "comments": 3,
       "labels": [
         "enhancement",
@@ -2180,7 +2213,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-16T07:20:24Z",
       "closedAt": null,
-      "waitingHours": 279.83969138888887,
+      "waitingHours": 302.66796805555555,
       "comments": 4,
       "labels": [
         "enhancement",
@@ -2252,7 +2285,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-16T04:03:36Z",
       "closedAt": null,
-      "waitingHours": 283.1196913888889,
+      "waitingHours": 305.9479680555556,
       "comments": 4,
       "labels": [
         "needs-human"
@@ -2593,7 +2626,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-14T01:50:25Z",
       "closedAt": null,
-      "waitingHours": 333.3394136111111,
+      "waitingHours": 356.16769027777775,
       "comments": 30,
       "labels": [
         "agent-pr"
@@ -8005,7 +8038,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-04T02:01:23Z",
       "closedAt": null,
-      "waitingHours": 573.1566358333333,
+      "waitingHours": 595.9849125,
       "comments": 1,
       "labels": [
         "bug",
@@ -22315,7 +22348,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-21T02:15:52Z",
       "closedAt": null,
-      "waitingHours": 908.9152469444444,
+      "waitingHours": 931.7435236111111,
       "comments": 2,
       "labels": [
         "enhancement",
@@ -22364,7 +22397,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-21T02:03:34Z",
       "closedAt": null,
-      "waitingHours": 909.1202469444445,
+      "waitingHours": 931.9485236111111,
       "comments": 2,
       "labels": [
         "enhancement",
@@ -22810,7 +22843,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-20T06:54:42Z",
       "closedAt": null,
-      "waitingHours": 928.2680247222222,
+      "waitingHours": 951.0963013888888,
       "comments": 2,
       "labels": [
         "enhancement",
@@ -23345,7 +23378,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-19T13:50:30Z",
       "closedAt": null,
-      "waitingHours": 945.3380247222223,
+      "waitingHours": 968.1663013888889,
       "comments": 13,
       "labels": [
         "enhancement",
@@ -24036,7 +24069,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-18T13:50:02Z",
       "closedAt": null,
-      "waitingHours": 969.3458025,
+      "waitingHours": 992.1740791666666,
       "comments": 10,
       "labels": [
         "enhancement",
@@ -26213,7 +26246,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-14T16:15:48Z",
       "closedAt": null,
-      "waitingHours": 1062.9163580555555,
+      "waitingHours": 1085.7446347222221,
       "comments": 4,
       "labels": [
         "enhancement",
@@ -26666,7 +26699,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-14T08:29:38Z",
       "closedAt": null,
-      "waitingHours": 1070.6858025,
+      "waitingHours": 1093.5140791666668,
       "comments": 0,
       "labels": [
         "enhancement",
@@ -26684,7 +26717,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-14T08:29:37Z",
       "closedAt": null,
-      "waitingHours": 1070.6860802777778,
+      "waitingHours": 1093.5143569444444,
       "comments": 0,
       "labels": [
         "enhancement",
@@ -26716,7 +26749,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-14T08:26:31Z",
       "closedAt": null,
-      "waitingHours": 1070.7377469444446,
+      "waitingHours": 1093.5660236111112,
       "comments": 0,
       "labels": [
         "enhancement",
