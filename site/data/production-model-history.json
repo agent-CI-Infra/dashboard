@@ -2,10 +2,10 @@
  "schema": "digitalmate/e2e-performance-history@1",
  "metrics_version": 7,
  "duration_hist_backfill_done": true,
- "generated_at": "2026-11-28T17:43:03Z",
- "updated_at": "2026-11-28T17:43:03Z",
+ "generated_at": "2026-11-28T23:49:25Z",
+ "updated_at": "2026-11-28T23:49:25Z",
  "window_start": "2026-10-25T16:00:00+00:00",
- "window_end": "2026-11-28T17:34:41+00:00",
+ "window_end": "2026-11-28T23:41:53+00:00",
  "current_day_partial": true,
  "complete_through": "2026-11-28",
  "partial_day": "2026-11-29",
@@ -88507,11 +88507,11 @@
      "date": "2026-11-29",
      "status": "COMPLETED",
      "partial": true,
-     "query_ms": 3940,
-     "duration_sum_ms": 59107,
-     "duration_sample_count": 15,
-     "duration_p50_ms": null,
-     "duration_p95_ms": null,
+     "query_ms": 7562,
+     "duration_sum_ms": 657929,
+     "duration_sample_count": 87,
+     "duration_p50_ms": 4594,
+     "duration_p95_ms": 23297,
      "duration_histogram": [
       [
        370,
@@ -88526,7 +88526,35 @@
        2
       ],
       [
+       386,
+       3
+      ],
+      [
        387,
+       1
+      ],
+      [
+       391,
+       1
+      ],
+      [
+       393,
+       3
+      ],
+      [
+       397,
+       1
+      ],
+      [
+       400,
+       1
+      ],
+      [
+       402,
+       1
+      ],
+      [
+       403,
        1
       ],
       [
@@ -88534,19 +88562,63 @@
        1
       ],
       [
+       405,
+       1
+      ],
+      [
+       406,
+       3
+      ],
+      [
+       407,
+       3
+      ],
+      [
+       408,
+       2
+      ],
+      [
+       409,
+       2
+      ],
+      [
+       411,
+       2
+      ],
+      [
        413,
        2
       ],
       [
-       421,
+       416,
        1
+      ],
+      [
+       420,
+       1
+      ],
+      [
+       421,
+       2
       ],
       [
        422,
-       1
+       2
       ],
       [
        423,
+       2
+      ],
+      [
+       424,
+       2
+      ],
+      [
+       425,
+       2
+      ],
+      [
+       426,
        1
       ],
       [
@@ -88554,39 +88626,159 @@
        1
       ],
       [
+       429,
+       2
+      ],
+      [
+       430,
+       1
+      ],
+      [
+       431,
+       1
+      ],
+      [
        432,
        1
       ],
       [
+       434,
+       1
+      ],
+      [
+       435,
+       2
+      ],
+      [
+       436,
+       1
+      ],
+      [
+       437,
+       2
+      ],
+      [
+       439,
+       1
+      ],
+      [
+       440,
+       1
+      ],
+      [
+       442,
+       1
+      ],
+      [
+       443,
+       1
+      ],
+      [
        447,
+       2
+      ],
+      [
+       448,
+       1
+      ],
+      [
+       453,
+       1
+      ],
+      [
+       455,
+       1
+      ],
+      [
+       456,
+       1
+      ],
+      [
+       459,
+       5
+      ],
+      [
+       463,
        1
       ],
       [
        464,
        1
+      ],
+      [
+       465,
+       1
+      ],
+      [
+       468,
+       1
+      ],
+      [
+       484,
+       1
+      ],
+      [
+       485,
+       1
+      ],
+      [
+       486,
+       1
+      ],
+      [
+       490,
+       1
+      ],
+      [
+       505,
+       1
+      ],
+      [
+       506,
+       1
+      ],
+      [
+       507,
+       1
+      ],
+      [
+       513,
+       1
+      ],
+      [
+       522,
+       1
+      ],
+      [
+       529,
+       1
+      ],
+      [
+       562,
+       1
       ]
      ],
-     "success_count": 15,
-     "query_count": 15,
+     "success_count": 87,
+     "query_count": 87,
      "run_id": "prod-adx-jiuwen",
      "commit": "",
-     "finished_at": "2026-11-28T17:11:31Z",
+     "finished_at": "2026-11-28T23:41:39Z",
      "failed_queries": 0,
      "unknown_status_count": 0,
      "blocked_queries": 0,
      "failure_reasons": {},
      "timeout_count": 0,
-     "latency_max_ms": 9853,
+     "latency_max_ms": 69410,
      "latency_max_request": {
-      "request_id": "88d1f4f2f83e4473a14dc9c8e81c5467",
-      "call_id": "d0898340-a7b4-4ff3-a680-1e0f0e3e23b6",
-      "start_time": "2026-11-28T17:09:56.906+00:00",
-      "duration_ms": 9853,
+      "request_id": "6c44cf72ca9647df9dcc17fc03d9b153",
+      "call_id": "370870e5-fd6c-4532-a6bd-824846e47090",
+      "start_time": "2026-11-28T19:37:13.047+00:00",
+      "duration_ms": 69410,
       "status": "success",
       "reason": null
      },
-     "slow_count": 1,
-     "slow_threshold_ms": 9853,
+     "slow_count": 5,
+     "slow_threshold_ms": 23297,
      "hours": [
       {
        "hour": 1,
@@ -88595,38 +88787,260 @@
        "duration_sum_ms": 59107,
        "duration_sample_count": 15,
        "failed": 0
+      },
+      {
+       "hour": 3,
+       "calls": 36,
+       "success_count": 36,
+       "duration_sum_ms": 346867,
+       "duration_sample_count": 36,
+       "failed": 0
+      },
+      {
+       "hour": 7,
+       "calls": 36,
+       "success_count": 36,
+       "duration_sum_ms": 251955,
+       "duration_sample_count": 36,
+       "failed": 0
       }
      ],
      "benchmark_models": [
       {
        "model": "openai/deepseek-v4.1-flash-1017",
-       "call_count": 15,
-       "success_count": 15,
+       "call_count": 87,
+       "success_count": 87,
        "failed_count": 0,
        "unknown_status_count": 0,
        "ttft_avg_ms": null,
        "ttft_sample_count": 0,
        "ttft_sum_ms": null,
-       "ttft_estimated_avg_ms": null,
-       "ttft_estimated_sample_count": 0,
-       "ttft_estimated_sum_ms": null,
-       "ttft_estimated_histogram": [],
-       "ttft_filtered_count": 8,
+       "ttft_estimated_avg_ms": 2068,
+       "ttft_estimated_sample_count": 34,
+       "ttft_estimated_sum_ms": 70302,
+       "ttft_estimated_histogram": [
+        [
+         350,
+         1
+        ],
+        [
+         369,
+         1
+        ],
+        [
+         371,
+         3
+        ],
+        [
+         372,
+         1
+        ],
+        [
+         373,
+         3
+        ],
+        [
+         374,
+         1
+        ],
+        [
+         375,
+         1
+        ],
+        [
+         377,
+         1
+        ],
+        [
+         379,
+         2
+        ],
+        [
+         381,
+         1
+        ],
+        [
+         382,
+         1
+        ],
+        [
+         384,
+         1
+        ],
+        [
+         385,
+         4
+        ],
+        [
+         386,
+         2
+        ],
+        [
+         388,
+         2
+        ],
+        [
+         389,
+         1
+        ],
+        [
+         391,
+         1
+        ],
+        [
+         392,
+         1
+        ],
+        [
+         394,
+         1
+        ],
+        [
+         396,
+         1
+        ],
+        [
+         399,
+         1
+        ],
+        [
+         406,
+         1
+        ],
+        [
+         409,
+         1
+        ],
+        [
+         416,
+         1
+        ]
+       ],
+       "ttft_filtered_count": 33,
        "tpot_avg_ms": null,
        "tpot_sample_count": 0,
        "tpot_decode_sum_ms": null,
        "tpot_weight_tokens": 0,
-       "tpot_estimated_avg_ms": null,
-       "tpot_estimated_sample_count": 0,
-       "tpot_estimated_decode_sum_ms": null,
-       "tpot_estimated_weight_tokens": 0,
+       "tpot_estimated_avg_ms": 6.829570762125794,
+       "tpot_estimated_sample_count": 34,
+       "tpot_estimated_decode_sum_ms": 291329.0,
+       "tpot_estimated_weight_tokens": 42657,
        "tpot_histogram": [],
-       "tpot_estimated_histogram": [],
-       "tpot_filtered_count": 8,
-       "duration_sum_ms": 59107,
-       "duration_p50_ms": null,
-       "duration_p95_ms": null,
-       "duration_sample_count": 15,
+       "tpot_estimated_histogram": [
+        [
+         60,
+         1
+        ],
+        [
+         62,
+         1
+        ],
+        [
+         65,
+         1
+        ],
+        [
+         67,
+         1
+        ],
+        [
+         75,
+         3
+        ],
+        [
+         78,
+         1
+        ],
+        [
+         79,
+         1
+        ],
+        [
+         83,
+         2
+        ],
+        [
+         84,
+         2
+        ],
+        [
+         87,
+         1
+        ],
+        [
+         88,
+         2
+        ],
+        [
+         89,
+         1
+        ],
+        [
+         91,
+         2
+        ],
+        [
+         92,
+         1
+        ],
+        [
+         93,
+         1
+        ],
+        [
+         95,
+         1
+        ],
+        [
+         96,
+         1
+        ],
+        [
+         97,
+         1
+        ],
+        [
+         99,
+         1
+        ],
+        [
+         100,
+         1
+        ],
+        [
+         105,
+         2
+        ],
+        [
+         107,
+         1
+        ],
+        [
+         108,
+         1
+        ],
+        [
+         110,
+         1
+        ],
+        [
+         111,
+         1
+        ],
+        [
+         114,
+         1
+        ],
+        [
+         115,
+         1
+        ]
+       ],
+       "tpot_filtered_count": 33,
+       "duration_sum_ms": 657929,
+       "duration_p50_ms": 4594,
+       "duration_p95_ms": 23297,
+       "duration_sample_count": 87,
        "duration_histogram": [
         [
          370,
@@ -88641,7 +89055,35 @@
          2
         ],
         [
+         386,
+         3
+        ],
+        [
          387,
+         1
+        ],
+        [
+         391,
+         1
+        ],
+        [
+         393,
+         3
+        ],
+        [
+         397,
+         1
+        ],
+        [
+         400,
+         1
+        ],
+        [
+         402,
+         1
+        ],
+        [
+         403,
          1
         ],
         [
@@ -88649,19 +89091,63 @@
          1
         ],
         [
+         405,
+         1
+        ],
+        [
+         406,
+         3
+        ],
+        [
+         407,
+         3
+        ],
+        [
+         408,
+         2
+        ],
+        [
+         409,
+         2
+        ],
+        [
+         411,
+         2
+        ],
+        [
          413,
          2
         ],
         [
-         421,
+         416,
          1
+        ],
+        [
+         420,
+         1
+        ],
+        [
+         421,
+         2
         ],
         [
          422,
-         1
+         2
         ],
         [
          423,
+         2
+        ],
+        [
+         424,
+         2
+        ],
+        [
+         425,
+         2
+        ],
+        [
+         426,
          1
         ],
         [
@@ -88669,22 +89155,142 @@
          1
         ],
         [
+         429,
+         2
+        ],
+        [
+         430,
+         1
+        ],
+        [
+         431,
+         1
+        ],
+        [
          432,
          1
         ],
         [
+         434,
+         1
+        ],
+        [
+         435,
+         2
+        ],
+        [
+         436,
+         1
+        ],
+        [
+         437,
+         2
+        ],
+        [
+         439,
+         1
+        ],
+        [
+         440,
+         1
+        ],
+        [
+         442,
+         1
+        ],
+        [
+         443,
+         1
+        ],
+        [
          447,
+         2
+        ],
+        [
+         448,
+         1
+        ],
+        [
+         453,
+         1
+        ],
+        [
+         455,
+         1
+        ],
+        [
+         456,
+         1
+        ],
+        [
+         459,
+         5
+        ],
+        [
+         463,
          1
         ],
         [
          464,
          1
+        ],
+        [
+         465,
+         1
+        ],
+        [
+         468,
+         1
+        ],
+        [
+         484,
+         1
+        ],
+        [
+         485,
+         1
+        ],
+        [
+         486,
+         1
+        ],
+        [
+         490,
+         1
+        ],
+        [
+         505,
+         1
+        ],
+        [
+         506,
+         1
+        ],
+        [
+         507,
+         1
+        ],
+        [
+         513,
+         1
+        ],
+        [
+         522,
+         1
+        ],
+        [
+         529,
+         1
+        ],
+        [
+         562,
+         1
         ]
        ],
-       "input_tokens": 97359,
-       "output_tokens": 4882,
-       "total_tokens": 102241,
-       "token_sample_count": 15,
+       "input_tokens": 4335058,
+       "output_tokens": 72240,
+       "total_tokens": 4407298,
+       "token_sample_count": 87,
        "token_coverage": 1.0,
        "failed_input_tokens": null,
        "failed_output_tokens": null,
@@ -88694,10 +89300,42 @@
      ],
      "slow_requests": [
       {
-       "request_id": "88d1f4f2f83e4473a14dc9c8e81c5467",
-       "call_id": "d0898340-a7b4-4ff3-a680-1e0f0e3e23b6",
-       "start_time": "2026-11-28T17:09:56.906+00:00",
-       "duration_ms": 9853,
+       "request_id": "6c44cf72ca9647df9dcc17fc03d9b153",
+       "call_id": "370870e5-fd6c-4532-a6bd-824846e47090",
+       "start_time": "2026-11-28T19:37:13.047+00:00",
+       "duration_ms": 69410,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "4b89fec20c4241489f28b2870eb5a216",
+       "call_id": "d025cbf6-1024-4119-a662-87f374d07571",
+       "start_time": "2026-11-28T23:35:44.043+00:00",
+       "duration_ms": 35479,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "a08e59c75e314de3b5e2871a4abc74c6",
+       "call_id": "68869f0c-fb88-4360-85c9-339108319c90",
+       "start_time": "2026-11-28T23:34:28.406+00:00",
+       "duration_ms": 31346,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "d6069f4690f0493ca4078fbc46074512",
+       "call_id": "a29c7832-7974-406b-ad80-7d5847617b27",
+       "start_time": "2026-11-28T19:39:44.784+00:00",
+       "duration_ms": 26131,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "86ea9d73c182415099c668648439502d",
+       "call_id": "bd2f83f6-c876-4daa-bdde-38e1495d2cc6",
+       "start_time": "2026-11-28T19:39:44.930+00:00",
+       "duration_ms": 23297,
        "status": "success",
        "reason": null
       }
@@ -88709,11 +89347,11 @@
     "date": "2026-11-29",
     "status": "COMPLETED",
     "partial": true,
-    "query_ms": 3940,
-    "duration_sum_ms": 59107,
-    "duration_sample_count": 15,
-    "duration_p50_ms": null,
-    "duration_p95_ms": null,
+    "query_ms": 7562,
+    "duration_sum_ms": 657929,
+    "duration_sample_count": 87,
+    "duration_p50_ms": 4594,
+    "duration_p95_ms": 23297,
     "duration_histogram": [
      [
       370,
@@ -88728,7 +89366,35 @@
       2
      ],
      [
+      386,
+      3
+     ],
+     [
       387,
+      1
+     ],
+     [
+      391,
+      1
+     ],
+     [
+      393,
+      3
+     ],
+     [
+      397,
+      1
+     ],
+     [
+      400,
+      1
+     ],
+     [
+      402,
+      1
+     ],
+     [
+      403,
       1
      ],
      [
@@ -88736,19 +89402,63 @@
       1
      ],
      [
+      405,
+      1
+     ],
+     [
+      406,
+      3
+     ],
+     [
+      407,
+      3
+     ],
+     [
+      408,
+      2
+     ],
+     [
+      409,
+      2
+     ],
+     [
+      411,
+      2
+     ],
+     [
       413,
       2
      ],
      [
-      421,
+      416,
       1
+     ],
+     [
+      420,
+      1
+     ],
+     [
+      421,
+      2
      ],
      [
       422,
-      1
+      2
      ],
      [
       423,
+      2
+     ],
+     [
+      424,
+      2
+     ],
+     [
+      425,
+      2
+     ],
+     [
+      426,
       1
      ],
      [
@@ -88756,39 +89466,159 @@
       1
      ],
      [
+      429,
+      2
+     ],
+     [
+      430,
+      1
+     ],
+     [
+      431,
+      1
+     ],
+     [
       432,
       1
      ],
      [
+      434,
+      1
+     ],
+     [
+      435,
+      2
+     ],
+     [
+      436,
+      1
+     ],
+     [
+      437,
+      2
+     ],
+     [
+      439,
+      1
+     ],
+     [
+      440,
+      1
+     ],
+     [
+      442,
+      1
+     ],
+     [
+      443,
+      1
+     ],
+     [
       447,
+      2
+     ],
+     [
+      448,
+      1
+     ],
+     [
+      453,
+      1
+     ],
+     [
+      455,
+      1
+     ],
+     [
+      456,
+      1
+     ],
+     [
+      459,
+      5
+     ],
+     [
+      463,
       1
      ],
      [
       464,
       1
+     ],
+     [
+      465,
+      1
+     ],
+     [
+      468,
+      1
+     ],
+     [
+      484,
+      1
+     ],
+     [
+      485,
+      1
+     ],
+     [
+      486,
+      1
+     ],
+     [
+      490,
+      1
+     ],
+     [
+      505,
+      1
+     ],
+     [
+      506,
+      1
+     ],
+     [
+      507,
+      1
+     ],
+     [
+      513,
+      1
+     ],
+     [
+      522,
+      1
+     ],
+     [
+      529,
+      1
+     ],
+     [
+      562,
+      1
      ]
     ],
-    "success_count": 15,
-    "query_count": 15,
+    "success_count": 87,
+    "query_count": 87,
     "run_id": "prod-adx-jiuwen",
     "commit": "",
-    "finished_at": "2026-11-28T17:11:31Z",
+    "finished_at": "2026-11-28T23:41:39Z",
     "failed_queries": 0,
     "unknown_status_count": 0,
     "blocked_queries": 0,
     "failure_reasons": {},
     "timeout_count": 0,
-    "latency_max_ms": 9853,
+    "latency_max_ms": 69410,
     "latency_max_request": {
-     "request_id": "88d1f4f2f83e4473a14dc9c8e81c5467",
-     "call_id": "d0898340-a7b4-4ff3-a680-1e0f0e3e23b6",
-     "start_time": "2026-11-28T17:09:56.906+00:00",
-     "duration_ms": 9853,
+     "request_id": "6c44cf72ca9647df9dcc17fc03d9b153",
+     "call_id": "370870e5-fd6c-4532-a6bd-824846e47090",
+     "start_time": "2026-11-28T19:37:13.047+00:00",
+     "duration_ms": 69410,
      "status": "success",
      "reason": null
     },
-    "slow_count": 1,
-    "slow_threshold_ms": 9853,
+    "slow_count": 5,
+    "slow_threshold_ms": 23297,
     "hours": [
      {
       "hour": 1,
@@ -88797,38 +89627,260 @@
       "duration_sum_ms": 59107,
       "duration_sample_count": 15,
       "failed": 0
+     },
+     {
+      "hour": 3,
+      "calls": 36,
+      "success_count": 36,
+      "duration_sum_ms": 346867,
+      "duration_sample_count": 36,
+      "failed": 0
+     },
+     {
+      "hour": 7,
+      "calls": 36,
+      "success_count": 36,
+      "duration_sum_ms": 251955,
+      "duration_sample_count": 36,
+      "failed": 0
      }
     ],
     "benchmark_models": [
      {
       "model": "openai/deepseek-v4.1-flash-1017",
-      "call_count": 15,
-      "success_count": 15,
+      "call_count": 87,
+      "success_count": 87,
       "failed_count": 0,
       "unknown_status_count": 0,
       "ttft_avg_ms": null,
       "ttft_sample_count": 0,
       "ttft_sum_ms": null,
-      "ttft_estimated_avg_ms": null,
-      "ttft_estimated_sample_count": 0,
-      "ttft_estimated_sum_ms": null,
-      "ttft_estimated_histogram": [],
-      "ttft_filtered_count": 8,
+      "ttft_estimated_avg_ms": 2068,
+      "ttft_estimated_sample_count": 34,
+      "ttft_estimated_sum_ms": 70302,
+      "ttft_estimated_histogram": [
+       [
+        350,
+        1
+       ],
+       [
+        369,
+        1
+       ],
+       [
+        371,
+        3
+       ],
+       [
+        372,
+        1
+       ],
+       [
+        373,
+        3
+       ],
+       [
+        374,
+        1
+       ],
+       [
+        375,
+        1
+       ],
+       [
+        377,
+        1
+       ],
+       [
+        379,
+        2
+       ],
+       [
+        381,
+        1
+       ],
+       [
+        382,
+        1
+       ],
+       [
+        384,
+        1
+       ],
+       [
+        385,
+        4
+       ],
+       [
+        386,
+        2
+       ],
+       [
+        388,
+        2
+       ],
+       [
+        389,
+        1
+       ],
+       [
+        391,
+        1
+       ],
+       [
+        392,
+        1
+       ],
+       [
+        394,
+        1
+       ],
+       [
+        396,
+        1
+       ],
+       [
+        399,
+        1
+       ],
+       [
+        406,
+        1
+       ],
+       [
+        409,
+        1
+       ],
+       [
+        416,
+        1
+       ]
+      ],
+      "ttft_filtered_count": 33,
       "tpot_avg_ms": null,
       "tpot_sample_count": 0,
       "tpot_decode_sum_ms": null,
       "tpot_weight_tokens": 0,
-      "tpot_estimated_avg_ms": null,
-      "tpot_estimated_sample_count": 0,
-      "tpot_estimated_decode_sum_ms": null,
-      "tpot_estimated_weight_tokens": 0,
+      "tpot_estimated_avg_ms": 6.829570762125794,
+      "tpot_estimated_sample_count": 34,
+      "tpot_estimated_decode_sum_ms": 291329.0,
+      "tpot_estimated_weight_tokens": 42657,
       "tpot_histogram": [],
-      "tpot_estimated_histogram": [],
-      "tpot_filtered_count": 8,
-      "duration_sum_ms": 59107,
-      "duration_p50_ms": null,
-      "duration_p95_ms": null,
-      "duration_sample_count": 15,
+      "tpot_estimated_histogram": [
+       [
+        60,
+        1
+       ],
+       [
+        62,
+        1
+       ],
+       [
+        65,
+        1
+       ],
+       [
+        67,
+        1
+       ],
+       [
+        75,
+        3
+       ],
+       [
+        78,
+        1
+       ],
+       [
+        79,
+        1
+       ],
+       [
+        83,
+        2
+       ],
+       [
+        84,
+        2
+       ],
+       [
+        87,
+        1
+       ],
+       [
+        88,
+        2
+       ],
+       [
+        89,
+        1
+       ],
+       [
+        91,
+        2
+       ],
+       [
+        92,
+        1
+       ],
+       [
+        93,
+        1
+       ],
+       [
+        95,
+        1
+       ],
+       [
+        96,
+        1
+       ],
+       [
+        97,
+        1
+       ],
+       [
+        99,
+        1
+       ],
+       [
+        100,
+        1
+       ],
+       [
+        105,
+        2
+       ],
+       [
+        107,
+        1
+       ],
+       [
+        108,
+        1
+       ],
+       [
+        110,
+        1
+       ],
+       [
+        111,
+        1
+       ],
+       [
+        114,
+        1
+       ],
+       [
+        115,
+        1
+       ]
+      ],
+      "tpot_filtered_count": 33,
+      "duration_sum_ms": 657929,
+      "duration_p50_ms": 4594,
+      "duration_p95_ms": 23297,
+      "duration_sample_count": 87,
       "duration_histogram": [
        [
         370,
@@ -88843,7 +89895,35 @@
         2
        ],
        [
+        386,
+        3
+       ],
+       [
         387,
+        1
+       ],
+       [
+        391,
+        1
+       ],
+       [
+        393,
+        3
+       ],
+       [
+        397,
+        1
+       ],
+       [
+        400,
+        1
+       ],
+       [
+        402,
+        1
+       ],
+       [
+        403,
         1
        ],
        [
@@ -88851,19 +89931,63 @@
         1
        ],
        [
+        405,
+        1
+       ],
+       [
+        406,
+        3
+       ],
+       [
+        407,
+        3
+       ],
+       [
+        408,
+        2
+       ],
+       [
+        409,
+        2
+       ],
+       [
+        411,
+        2
+       ],
+       [
         413,
         2
        ],
        [
-        421,
+        416,
         1
+       ],
+       [
+        420,
+        1
+       ],
+       [
+        421,
+        2
        ],
        [
         422,
-        1
+        2
        ],
        [
         423,
+        2
+       ],
+       [
+        424,
+        2
+       ],
+       [
+        425,
+        2
+       ],
+       [
+        426,
         1
        ],
        [
@@ -88871,22 +89995,142 @@
         1
        ],
        [
+        429,
+        2
+       ],
+       [
+        430,
+        1
+       ],
+       [
+        431,
+        1
+       ],
+       [
         432,
         1
        ],
        [
+        434,
+        1
+       ],
+       [
+        435,
+        2
+       ],
+       [
+        436,
+        1
+       ],
+       [
+        437,
+        2
+       ],
+       [
+        439,
+        1
+       ],
+       [
+        440,
+        1
+       ],
+       [
+        442,
+        1
+       ],
+       [
+        443,
+        1
+       ],
+       [
         447,
+        2
+       ],
+       [
+        448,
+        1
+       ],
+       [
+        453,
+        1
+       ],
+       [
+        455,
+        1
+       ],
+       [
+        456,
+        1
+       ],
+       [
+        459,
+        5
+       ],
+       [
+        463,
         1
        ],
        [
         464,
         1
+       ],
+       [
+        465,
+        1
+       ],
+       [
+        468,
+        1
+       ],
+       [
+        484,
+        1
+       ],
+       [
+        485,
+        1
+       ],
+       [
+        486,
+        1
+       ],
+       [
+        490,
+        1
+       ],
+       [
+        505,
+        1
+       ],
+       [
+        506,
+        1
+       ],
+       [
+        507,
+        1
+       ],
+       [
+        513,
+        1
+       ],
+       [
+        522,
+        1
+       ],
+       [
+        529,
+        1
+       ],
+       [
+        562,
+        1
        ]
       ],
-      "input_tokens": 97359,
-      "output_tokens": 4882,
-      "total_tokens": 102241,
-      "token_sample_count": 15,
+      "input_tokens": 4335058,
+      "output_tokens": 72240,
+      "total_tokens": 4407298,
+      "token_sample_count": 87,
       "token_coverage": 1.0,
       "failed_input_tokens": null,
       "failed_output_tokens": null,
@@ -88896,10 +90140,42 @@
     ],
     "slow_requests": [
      {
-      "request_id": "88d1f4f2f83e4473a14dc9c8e81c5467",
-      "call_id": "d0898340-a7b4-4ff3-a680-1e0f0e3e23b6",
-      "start_time": "2026-11-28T17:09:56.906+00:00",
-      "duration_ms": 9853,
+      "request_id": "6c44cf72ca9647df9dcc17fc03d9b153",
+      "call_id": "370870e5-fd6c-4532-a6bd-824846e47090",
+      "start_time": "2026-11-28T19:37:13.047+00:00",
+      "duration_ms": 69410,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "4b89fec20c4241489f28b2870eb5a216",
+      "call_id": "d025cbf6-1024-4119-a662-87f374d07571",
+      "start_time": "2026-11-28T23:35:44.043+00:00",
+      "duration_ms": 35479,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "a08e59c75e314de3b5e2871a4abc74c6",
+      "call_id": "68869f0c-fb88-4360-85c9-339108319c90",
+      "start_time": "2026-11-28T23:34:28.406+00:00",
+      "duration_ms": 31346,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "d6069f4690f0493ca4078fbc46074512",
+      "call_id": "a29c7832-7974-406b-ad80-7d5847617b27",
+      "start_time": "2026-11-28T19:39:44.784+00:00",
+      "duration_ms": 26131,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "86ea9d73c182415099c668648439502d",
+      "call_id": "bd2f83f6-c876-4daa-bdde-38e1495d2cc6",
+      "start_time": "2026-11-28T19:39:44.930+00:00",
+      "duration_ms": 23297,
       "status": "success",
       "reason": null
      }
@@ -126451,403 +127727,455 @@
      "date": "2026-11-29",
      "status": "COMPLETED",
      "partial": true,
-     "query_ms": 10701,
-     "duration_sum_ms": 13760994,
-     "duration_sample_count": 1286,
-     "duration_p50_ms": 10444,
-     "duration_p95_ms": 16938,
+     "query_ms": 9475,
+     "duration_sum_ms": 60355643,
+     "duration_sample_count": 6370,
+     "duration_p50_ms": 8988,
+     "duration_p95_ms": 15553,
      "duration_histogram": [
       [
-       403,
-       1
-      ],
-      [
-       406,
+       397,
        2
       ],
       [
-       408,
+       398,
        2
       ],
       [
-       409,
+       399,
        3
       ],
       [
-       410,
-       1
-      ],
-      [
-       411,
-       1
-      ],
-      [
-       412,
-       4
-      ],
-      [
-       413,
-       3
-      ],
-      [
-       414,
-       3
-      ],
-      [
-       415,
-       2
-      ],
-      [
-       416,
-       3
-      ],
-      [
-       417,
+       400,
        6
       ],
       [
-       418,
-       4
+       401,
+       8
       ],
       [
-       419,
-       1
-      ],
-      [
-       420,
-       2
-      ],
-      [
-       421,
-       5
-      ],
-      [
-       422,
-       2
-      ],
-      [
-       423,
-       3
-      ],
-      [
-       424,
-       5
-      ],
-      [
-       425,
-       4
-      ],
-      [
-       426,
-       6
-      ],
-      [
-       427,
-       6
-      ],
-      [
-       428,
+       402,
        13
       ],
       [
-       429,
-       2
-      ],
-      [
-       430,
-       5
-      ],
-      [
-       431,
-       6
-      ],
-      [
-       432,
-       5
-      ],
-      [
-       433,
+       403,
        11
       ],
       [
-       434,
-       12
+       404,
+       11
       ],
       [
-       435,
-       6
-      ],
-      [
-       436,
-       8
-      ],
-      [
-       437,
-       5
-      ],
-      [
-       438,
-       6
-      ],
-      [
-       439,
-       1
-      ],
-      [
-       440,
+       405,
        7
       ],
       [
-       441,
-       3
-      ],
-      [
-       442,
-       8
-      ],
-      [
-       443,
-       8
-      ],
-      [
-       444,
-       4
-      ],
-      [
-       445,
-       8
-      ],
-      [
-       446,
-       8
-      ],
-      [
-       447,
-       16
-      ],
-      [
-       448,
-       7
-      ],
-      [
-       449,
-       25
-      ],
-      [
-       450,
-       31
-      ],
-      [
-       451,
-       21
-      ],
-      [
-       452,
-       35
-      ],
-      [
-       453,
-       28
-      ],
-      [
-       454,
-       33
-      ],
-      [
-       455,
-       26
-      ],
-      [
-       456,
-       16
-      ],
-      [
-       457,
-       30
-      ],
-      [
-       458,
-       17
-      ],
-      [
-       459,
+       406,
        12
       ],
       [
-       460,
-       20
-      ],
-      [
-       461,
-       15
-      ],
-      [
-       462,
-       22
-      ],
-      [
-       463,
-       15
-      ],
-      [
-       464,
-       20
-      ],
-      [
-       465,
-       25
-      ],
-      [
-       466,
-       25
-      ],
-      [
-       467,
-       28
-      ],
-      [
-       468,
-       36
-      ],
-      [
-       469,
-       35
-      ],
-      [
-       470,
-       35
-      ],
-      [
-       471,
-       28
-      ],
-      [
-       472,
-       41
-      ],
-      [
-       473,
-       35
-      ],
-      [
-       474,
-       27
-      ],
-      [
-       475,
-       32
-      ],
-      [
-       476,
-       34
-      ],
-      [
-       477,
-       34
-      ],
-      [
-       478,
-       29
-      ],
-      [
-       479,
-       26
-      ],
-      [
-       480,
+       407,
        19
       ],
       [
-       481,
-       14
+       408,
+       19
       ],
       [
-       482,
-       18
-      ],
-      [
-       483,
-       13
-      ],
-      [
-       484,
-       18
-      ],
-      [
-       485,
-       9
-      ],
-      [
-       486,
-       7
-      ],
-      [
-       487,
-       14
-      ],
-      [
-       488,
-       12
-      ],
-      [
-       489,
+       409,
        16
       ],
       [
-       490,
+       410,
+       10
+      ],
+      [
+       411,
+       6
+      ],
+      [
+       412,
+       12
+      ],
+      [
+       413,
+       10
+      ],
+      [
+       414,
        14
+      ],
+      [
+       415,
+       12
+      ],
+      [
+       416,
+       18
+      ],
+      [
+       417,
+       19
+      ],
+      [
+       418,
+       12
+      ],
+      [
+       419,
+       19
+      ],
+      [
+       420,
+       18
+      ],
+      [
+       421,
+       21
+      ],
+      [
+       422,
+       26
+      ],
+      [
+       423,
+       21
+      ],
+      [
+       424,
+       33
+      ],
+      [
+       425,
+       37
+      ],
+      [
+       426,
+       49
+      ],
+      [
+       427,
+       43
+      ],
+      [
+       428,
+       37
+      ],
+      [
+       429,
+       31
+      ],
+      [
+       430,
+       33
+      ],
+      [
+       431,
+       27
+      ],
+      [
+       432,
+       36
+      ],
+      [
+       433,
+       31
+      ],
+      [
+       434,
+       37
+      ],
+      [
+       435,
+       29
+      ],
+      [
+       436,
+       28
+      ],
+      [
+       437,
+       27
+      ],
+      [
+       438,
+       36
+      ],
+      [
+       439,
+       40
+      ],
+      [
+       440,
+       58
+      ],
+      [
+       441,
+       71
+      ],
+      [
+       442,
+       110
+      ],
+      [
+       443,
+       129
+      ],
+      [
+       444,
+       104
+      ],
+      [
+       445,
+       127
+      ],
+      [
+       446,
+       167
+      ],
+      [
+       447,
+       152
+      ],
+      [
+       448,
+       142
+      ],
+      [
+       449,
+       159
+      ],
+      [
+       450,
+       165
+      ],
+      [
+       451,
+       134
+      ],
+      [
+       452,
+       126
+      ],
+      [
+       453,
+       135
+      ],
+      [
+       454,
+       109
+      ],
+      [
+       455,
+       90
+      ],
+      [
+       456,
+       77
+      ],
+      [
+       457,
+       94
+      ],
+      [
+       458,
+       77
+      ],
+      [
+       459,
+       89
+      ],
+      [
+       460,
+       89
+      ],
+      [
+       461,
+       89
+      ],
+      [
+       462,
+       107
+      ],
+      [
+       463,
+       115
+      ],
+      [
+       464,
+       133
+      ],
+      [
+       465,
+       138
+      ],
+      [
+       466,
+       176
+      ],
+      [
+       467,
+       143
+      ],
+      [
+       468,
+       169
+      ],
+      [
+       469,
+       161
+      ],
+      [
+       470,
+       145
+      ],
+      [
+       471,
+       131
+      ],
+      [
+       472,
+       130
+      ],
+      [
+       473,
+       137
+      ],
+      [
+       474,
+       107
+      ],
+      [
+       475,
+       96
+      ],
+      [
+       476,
+       104
+      ],
+      [
+       477,
+       108
+      ],
+      [
+       478,
+       96
+      ],
+      [
+       479,
+       72
+      ],
+      [
+       480,
+       65
+      ],
+      [
+       481,
+       51
+      ],
+      [
+       482,
+       56
+      ],
+      [
+       483,
+       62
+      ],
+      [
+       484,
+       46
+      ],
+      [
+       485,
+       37
+      ],
+      [
+       486,
+       53
+      ],
+      [
+       487,
+       49
+      ],
+      [
+       488,
+       31
+      ],
+      [
+       489,
+       43
+      ],
+      [
+       490,
+       31
       ],
       [
        491,
-       15
+       30
       ],
       [
        492,
-       14
+       30
       ],
       [
        493,
-       5
+       10
       ],
       [
        494,
-       7
+       13
       ],
       [
        495,
-       5
+       10
       ],
       [
        496,
-       3
+       4
       ],
       [
        497,
-       5
+       8
       ],
       [
        498,
-       1
+       7
       ],
       [
        499,
        2
       ],
       [
-       501,
+       500,
        1
       ],
       [
-       503,
+       501,
+       5
+      ],
+      [
+       502,
        2
       ],
       [
-       507,
+       503,
+       3
+      ],
+      [
+       505,
        1
       ],
       [
-       508,
+       506,
        1
+      ],
+      [
+       507,
+       2
+      ],
+      [
+       508,
+       4
       ],
       [
        509,
@@ -126858,7 +128186,51 @@
        1
       ],
       [
+       511,
+       1
+      ],
+      [
+       512,
+       1
+      ],
+      [
+       513,
+       1
+      ],
+      [
+       514,
+       1
+      ],
+      [
+       515,
+       1
+      ],
+      [
        517,
+       3
+      ],
+      [
+       518,
+       2
+      ],
+      [
+       520,
+       1
+      ],
+      [
+       521,
+       2
+      ],
+      [
+       522,
+       1
+      ],
+      [
+       523,
+       2
+      ],
+      [
+       525,
        2
       ],
       [
@@ -126867,18 +128239,30 @@
       ],
       [
        527,
-       1
+       5
       ],
       [
        528,
-       1
+       2
+      ],
+      [
+       529,
+       2
       ],
       [
        531,
+       3
+      ],
+      [
+       532,
        1
       ],
       [
        533,
+       1
+      ],
+      [
+       535,
        1
       ],
       [
@@ -126894,7 +128278,19 @@
        1
       ],
       [
+       541,
+       1
+      ],
+      [
+       542,
+       2
+      ],
+      [
        543,
+       1
+      ],
+      [
+       544,
        1
       ],
       [
@@ -126902,20 +128298,37 @@
        2
       ],
       [
+       548,
+       1
+      ],
+      [
+       550,
+       1
+      ],
+      [
+       552,
+       1
+      ],
+      [
+       555,
+       1
+      ],
+      [
        562,
        1
       ]
      ],
-     "success_count": 1286,
-     "query_count": 1296,
+     "success_count": 6370,
+     "query_count": 6381,
      "run_id": "prod-adx-jiuwen",
      "commit": "",
-     "finished_at": "2026-11-28T17:34:50Z",
-     "failed_queries": 10,
+     "finished_at": "2026-11-28T23:41:58Z",
+     "failed_queries": 11,
      "unknown_status_count": 0,
      "blocked_queries": 0,
      "failure_reasons": {
-      "budget": 10
+      "budget": 10,
+      "rate_limit": 1
      },
      "timeout_count": 0,
      "latency_max_ms": 69213,
@@ -126927,8 +128340,8 @@
       "status": "success",
       "reason": null
      },
-     "slow_count": 65,
-     "slow_threshold_ms": 16938,
+     "slow_count": 320,
+     "slow_threshold_ms": 15549,
      "hours": [
       {
        "hour": 0,
@@ -126940,19 +128353,67 @@
       },
       {
        "hour": 1,
-       "calls": 473,
-       "success_count": 473,
-       "duration_sum_ms": 5246018,
-       "duration_sample_count": 473,
+       "calls": 820,
+       "success_count": 820,
+       "duration_sum_ms": 8708557,
+       "duration_sample_count": 820,
+       "failed": 0
+      },
+      {
+       "hour": 2,
+       "calls": 820,
+       "success_count": 819,
+       "duration_sum_ms": 8426162,
+       "duration_sample_count": 819,
+       "failed": 1
+      },
+      {
+       "hour": 3,
+       "calls": 830,
+       "success_count": 830,
+       "duration_sum_ms": 7830068,
+       "duration_sample_count": 830,
+       "failed": 0
+      },
+      {
+       "hour": 4,
+       "calls": 833,
+       "success_count": 833,
+       "duration_sum_ms": 7527781,
+       "duration_sample_count": 833,
+       "failed": 0
+      },
+      {
+       "hour": 5,
+       "calls": 835,
+       "success_count": 835,
+       "duration_sum_ms": 7288739,
+       "duration_sample_count": 835,
+       "failed": 0
+      },
+      {
+       "hour": 6,
+       "calls": 835,
+       "success_count": 835,
+       "duration_sum_ms": 7179416,
+       "duration_sample_count": 835,
+       "failed": 0
+      },
+      {
+       "hour": 7,
+       "calls": 585,
+       "success_count": 585,
+       "duration_sum_ms": 4879944,
+       "duration_sample_count": 585,
        "failed": 0
       }
      ],
      "benchmark_models": [
       {
        "model": "openai/deepseek-v4.1-flash-1017",
-       "call_count": 1296,
-       "success_count": 1286,
-       "failed_count": 10,
+       "call_count": 6381,
+       "success_count": 6370,
+       "failed_count": 11,
        "unknown_status_count": 0,
        "ttft_avg_ms": null,
        "ttft_sample_count": 0,
@@ -126961,7 +128422,7 @@
        "ttft_estimated_sample_count": 0,
        "ttft_estimated_sum_ms": null,
        "ttft_estimated_histogram": [],
-       "ttft_filtered_count": 651,
+       "ttft_filtered_count": 3175,
        "tpot_avg_ms": null,
        "tpot_sample_count": 0,
        "tpot_decode_sum_ms": null,
@@ -126972,403 +128433,455 @@
        "tpot_estimated_weight_tokens": 0,
        "tpot_histogram": [],
        "tpot_estimated_histogram": [],
-       "tpot_filtered_count": 651,
-       "duration_sum_ms": 13760994,
-       "duration_p50_ms": 10444,
-       "duration_p95_ms": 16938,
-       "duration_sample_count": 1286,
+       "tpot_filtered_count": 3175,
+       "duration_sum_ms": 60355643,
+       "duration_p50_ms": 8988,
+       "duration_p95_ms": 15553,
+       "duration_sample_count": 6370,
        "duration_histogram": [
         [
-         403,
-         1
-        ],
-        [
-         406,
+         397,
          2
         ],
         [
-         408,
+         398,
          2
         ],
         [
-         409,
+         399,
          3
         ],
         [
-         410,
-         1
-        ],
-        [
-         411,
-         1
-        ],
-        [
-         412,
-         4
-        ],
-        [
-         413,
-         3
-        ],
-        [
-         414,
-         3
-        ],
-        [
-         415,
-         2
-        ],
-        [
-         416,
-         3
-        ],
-        [
-         417,
+         400,
          6
         ],
         [
-         418,
-         4
+         401,
+         8
         ],
         [
-         419,
-         1
-        ],
-        [
-         420,
-         2
-        ],
-        [
-         421,
-         5
-        ],
-        [
-         422,
-         2
-        ],
-        [
-         423,
-         3
-        ],
-        [
-         424,
-         5
-        ],
-        [
-         425,
-         4
-        ],
-        [
-         426,
-         6
-        ],
-        [
-         427,
-         6
-        ],
-        [
-         428,
+         402,
          13
         ],
         [
-         429,
-         2
-        ],
-        [
-         430,
-         5
-        ],
-        [
-         431,
-         6
-        ],
-        [
-         432,
-         5
-        ],
-        [
-         433,
+         403,
          11
         ],
         [
-         434,
-         12
+         404,
+         11
         ],
         [
-         435,
-         6
-        ],
-        [
-         436,
-         8
-        ],
-        [
-         437,
-         5
-        ],
-        [
-         438,
-         6
-        ],
-        [
-         439,
-         1
-        ],
-        [
-         440,
+         405,
          7
         ],
         [
-         441,
-         3
-        ],
-        [
-         442,
-         8
-        ],
-        [
-         443,
-         8
-        ],
-        [
-         444,
-         4
-        ],
-        [
-         445,
-         8
-        ],
-        [
-         446,
-         8
-        ],
-        [
-         447,
-         16
-        ],
-        [
-         448,
-         7
-        ],
-        [
-         449,
-         25
-        ],
-        [
-         450,
-         31
-        ],
-        [
-         451,
-         21
-        ],
-        [
-         452,
-         35
-        ],
-        [
-         453,
-         28
-        ],
-        [
-         454,
-         33
-        ],
-        [
-         455,
-         26
-        ],
-        [
-         456,
-         16
-        ],
-        [
-         457,
-         30
-        ],
-        [
-         458,
-         17
-        ],
-        [
-         459,
+         406,
          12
         ],
         [
-         460,
-         20
-        ],
-        [
-         461,
-         15
-        ],
-        [
-         462,
-         22
-        ],
-        [
-         463,
-         15
-        ],
-        [
-         464,
-         20
-        ],
-        [
-         465,
-         25
-        ],
-        [
-         466,
-         25
-        ],
-        [
-         467,
-         28
-        ],
-        [
-         468,
-         36
-        ],
-        [
-         469,
-         35
-        ],
-        [
-         470,
-         35
-        ],
-        [
-         471,
-         28
-        ],
-        [
-         472,
-         41
-        ],
-        [
-         473,
-         35
-        ],
-        [
-         474,
-         27
-        ],
-        [
-         475,
-         32
-        ],
-        [
-         476,
-         34
-        ],
-        [
-         477,
-         34
-        ],
-        [
-         478,
-         29
-        ],
-        [
-         479,
-         26
-        ],
-        [
-         480,
+         407,
          19
         ],
         [
-         481,
-         14
+         408,
+         19
         ],
         [
-         482,
-         18
-        ],
-        [
-         483,
-         13
-        ],
-        [
-         484,
-         18
-        ],
-        [
-         485,
-         9
-        ],
-        [
-         486,
-         7
-        ],
-        [
-         487,
-         14
-        ],
-        [
-         488,
-         12
-        ],
-        [
-         489,
+         409,
          16
         ],
         [
-         490,
+         410,
+         10
+        ],
+        [
+         411,
+         6
+        ],
+        [
+         412,
+         12
+        ],
+        [
+         413,
+         10
+        ],
+        [
+         414,
          14
+        ],
+        [
+         415,
+         12
+        ],
+        [
+         416,
+         18
+        ],
+        [
+         417,
+         19
+        ],
+        [
+         418,
+         12
+        ],
+        [
+         419,
+         19
+        ],
+        [
+         420,
+         18
+        ],
+        [
+         421,
+         21
+        ],
+        [
+         422,
+         26
+        ],
+        [
+         423,
+         21
+        ],
+        [
+         424,
+         33
+        ],
+        [
+         425,
+         37
+        ],
+        [
+         426,
+         49
+        ],
+        [
+         427,
+         43
+        ],
+        [
+         428,
+         37
+        ],
+        [
+         429,
+         31
+        ],
+        [
+         430,
+         33
+        ],
+        [
+         431,
+         27
+        ],
+        [
+         432,
+         36
+        ],
+        [
+         433,
+         31
+        ],
+        [
+         434,
+         37
+        ],
+        [
+         435,
+         29
+        ],
+        [
+         436,
+         28
+        ],
+        [
+         437,
+         27
+        ],
+        [
+         438,
+         36
+        ],
+        [
+         439,
+         40
+        ],
+        [
+         440,
+         58
+        ],
+        [
+         441,
+         71
+        ],
+        [
+         442,
+         110
+        ],
+        [
+         443,
+         129
+        ],
+        [
+         444,
+         104
+        ],
+        [
+         445,
+         127
+        ],
+        [
+         446,
+         167
+        ],
+        [
+         447,
+         152
+        ],
+        [
+         448,
+         142
+        ],
+        [
+         449,
+         159
+        ],
+        [
+         450,
+         165
+        ],
+        [
+         451,
+         134
+        ],
+        [
+         452,
+         126
+        ],
+        [
+         453,
+         135
+        ],
+        [
+         454,
+         109
+        ],
+        [
+         455,
+         90
+        ],
+        [
+         456,
+         77
+        ],
+        [
+         457,
+         94
+        ],
+        [
+         458,
+         77
+        ],
+        [
+         459,
+         89
+        ],
+        [
+         460,
+         89
+        ],
+        [
+         461,
+         89
+        ],
+        [
+         462,
+         107
+        ],
+        [
+         463,
+         115
+        ],
+        [
+         464,
+         133
+        ],
+        [
+         465,
+         138
+        ],
+        [
+         466,
+         176
+        ],
+        [
+         467,
+         143
+        ],
+        [
+         468,
+         169
+        ],
+        [
+         469,
+         161
+        ],
+        [
+         470,
+         145
+        ],
+        [
+         471,
+         131
+        ],
+        [
+         472,
+         130
+        ],
+        [
+         473,
+         137
+        ],
+        [
+         474,
+         107
+        ],
+        [
+         475,
+         96
+        ],
+        [
+         476,
+         104
+        ],
+        [
+         477,
+         108
+        ],
+        [
+         478,
+         96
+        ],
+        [
+         479,
+         72
+        ],
+        [
+         480,
+         65
+        ],
+        [
+         481,
+         51
+        ],
+        [
+         482,
+         56
+        ],
+        [
+         483,
+         62
+        ],
+        [
+         484,
+         46
+        ],
+        [
+         485,
+         37
+        ],
+        [
+         486,
+         53
+        ],
+        [
+         487,
+         49
+        ],
+        [
+         488,
+         31
+        ],
+        [
+         489,
+         43
+        ],
+        [
+         490,
+         31
         ],
         [
          491,
-         15
+         30
         ],
         [
          492,
-         14
+         30
         ],
         [
          493,
-         5
+         10
         ],
         [
          494,
-         7
+         13
         ],
         [
          495,
-         5
+         10
         ],
         [
          496,
-         3
+         4
         ],
         [
          497,
-         5
+         8
         ],
         [
          498,
-         1
+         7
         ],
         [
          499,
          2
         ],
         [
-         501,
+         500,
          1
         ],
         [
-         503,
+         501,
+         5
+        ],
+        [
+         502,
          2
         ],
         [
-         507,
+         503,
+         3
+        ],
+        [
+         505,
          1
         ],
         [
-         508,
+         506,
          1
+        ],
+        [
+         507,
+         2
+        ],
+        [
+         508,
+         4
         ],
         [
          509,
@@ -127379,7 +128892,51 @@
          1
         ],
         [
+         511,
+         1
+        ],
+        [
+         512,
+         1
+        ],
+        [
+         513,
+         1
+        ],
+        [
+         514,
+         1
+        ],
+        [
+         515,
+         1
+        ],
+        [
          517,
+         3
+        ],
+        [
+         518,
+         2
+        ],
+        [
+         520,
+         1
+        ],
+        [
+         521,
+         2
+        ],
+        [
+         522,
+         1
+        ],
+        [
+         523,
+         2
+        ],
+        [
+         525,
          2
         ],
         [
@@ -127388,18 +128945,30 @@
         ],
         [
          527,
-         1
+         5
         ],
         [
          528,
-         1
+         2
+        ],
+        [
+         529,
+         2
         ],
         [
          531,
+         3
+        ],
+        [
+         532,
          1
         ],
         [
          533,
+         1
+        ],
+        [
+         535,
          1
         ],
         [
@@ -127415,7 +128984,19 @@
          1
         ],
         [
+         541,
+         1
+        ],
+        [
+         542,
+         2
+        ],
+        [
          543,
+         1
+        ],
+        [
+         544,
          1
         ],
         [
@@ -127423,19 +129004,35 @@
          2
         ],
         [
+         548,
+         1
+        ],
+        [
+         550,
+         1
+        ],
+        [
+         552,
+         1
+        ],
+        [
+         555,
+         1
+        ],
+        [
          562,
          1
         ]
        ],
-       "input_tokens": 51011582,
-       "output_tokens": 1622544,
-       "total_tokens": 52634126,
-       "token_sample_count": 1286,
+       "input_tokens": 253901005,
+       "output_tokens": 8052805,
+       "total_tokens": 261953810,
+       "token_sample_count": 6370,
        "token_coverage": 1.0,
-       "failed_input_tokens": 0,
+       "failed_input_tokens": 6108,
        "failed_output_tokens": 0,
-       "failed_total_tokens": 0,
-       "failed_token_sample_count": 10
+       "failed_total_tokens": 6108,
+       "failed_token_sample_count": 11
       }
      ],
      "slow_requests": [
@@ -127444,6 +129041,38 @@
        "call_id": "832581ab-576b-4ce9-ab5e-dc58d3219f63",
        "start_time": "2026-11-28T17:29:25.545+00:00",
        "duration_ms": 69213,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "dc4b5f92d43e40a794d264ebb10f0087",
+       "call_id": "3f8af538-94c0-410b-9141-ae0a8895c5a1",
+       "start_time": "2026-11-28T18:11:01.251+00:00",
+       "duration_ms": 59424,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "abacba935cb4414b9fb46f50e7cfc5db",
+       "call_id": "22c37a28-8ab2-468a-91c7-52a6e113e96d",
+       "start_time": "2026-11-28T18:11:05.616+00:00",
+       "duration_ms": 55891,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "41ce03210c84472fa1dda0cb5a52e4a3",
+       "call_id": "0f60d995-1ec1-40a0-a05b-85bcd1fbd7c2",
+       "start_time": "2026-11-28T20:13:29.926+00:00",
+       "duration_ms": 54156,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "d32cae9097694a1ebcf1438813d16a07",
+       "call_id": "f704c54a-9a55-4214-afa6-fee6728288a5",
+       "start_time": "2026-11-28T20:19:08.970+00:00",
+       "duration_ms": 52524,
        "status": "success",
        "reason": null
       },
@@ -127464,10 +129093,42 @@
        "reason": null
       },
       {
+       "request_id": "98055db9fe9440c5b1e2fd416ea0166c",
+       "call_id": "a0f0dfb4-7d7d-462f-bc22-6b2bdf619057",
+       "start_time": "2026-11-28T19:08:21.421+00:00",
+       "duration_ms": 48053,
+       "status": "success",
+       "reason": null
+      },
+      {
        "request_id": "f58e1931cab14ac1b286e3425cc4f223",
        "call_id": "42280774-a67f-48ce-96ce-2048f705a71e",
        "start_time": "2026-11-28T16:08:22.806+00:00",
        "duration_ms": 47360,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "8a612c6407704989863e4eb5e20be7bb",
+       "call_id": "44f19e6d-f603-414a-96a5-3121d71aba3d",
+       "start_time": "2026-11-28T18:59:34.991+00:00",
+       "duration_ms": 46624,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "1cfdb0ae33b34d41a711f5f7a1f54217",
+       "call_id": "57b96466-de16-4630-988e-f4f23ddb5527",
+       "start_time": "2026-11-28T21:59:37.710+00:00",
+       "duration_ms": 46532,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "cacf92c5e0114fb3816684ae31ec141a",
+       "call_id": "555bc14b-d40e-4226-852e-a18ad0a7402e",
+       "start_time": "2026-11-28T22:08:19.581+00:00",
+       "duration_ms": 45359,
        "status": "success",
        "reason": null
       },
@@ -127496,10 +129157,26 @@
        "reason": null
       },
       {
+       "request_id": "ad44e1e84e54418f955632fd5dba3e14",
+       "call_id": "6a06e45f-54f8-4215-91b2-e4e3a156da3a",
+       "start_time": "2026-11-28T19:40:54.260+00:00",
+       "duration_ms": 40422,
+       "status": "success",
+       "reason": null
+      },
+      {
        "request_id": "53062b65bbc4460a9d98629b516da9df",
        "call_id": "c605616b-fc97-4ea4-b014-35f57942a599",
        "start_time": "2026-11-28T17:19:12.630+00:00",
        "duration_ms": 38799,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "dc6d2007d91142dba176aa9ec2c34ace",
+       "call_id": "b55454c6-d708-43f4-99d7-a76000ef3c34",
+       "start_time": "2026-11-28T22:41:13.014+00:00",
+       "duration_ms": 38359,
        "status": "success",
        "reason": null
       },
@@ -127512,10 +129189,74 @@
        "reason": null
       },
       {
+       "request_id": "009f3530834d4908a08f1d8f2afcd850",
+       "call_id": "54e5ce30-2206-4cd8-a542-e31939408e8f",
+       "start_time": "2026-11-28T21:59:08.751+00:00",
+       "duration_ms": 37564,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "79c16a8803954525a4e9417c5299776c",
+       "call_id": "11d7ed4d-be2f-4d62-a874-05c0ac188980",
+       "start_time": "2026-11-28T18:59:03.074+00:00",
+       "duration_ms": 37104,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "276821e0a5b549bf9ab0831b47d3600a",
+       "call_id": "006f1159-c5f2-4e72-a743-6bf982c4fb69",
+       "start_time": "2026-11-28T21:58:59.688+00:00",
+       "duration_ms": 35553,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "aeeda22ef18746fea7ee2f33a63bbac5",
+       "call_id": "53f30db4-1da8-4992-817f-070970e8ba05",
+       "start_time": "2026-11-28T21:12:42.979+00:00",
+       "duration_ms": 35550,
+       "status": "success",
+       "reason": null
+      },
+      {
        "request_id": "ccf7e7b62ecd4146b13087fb25dfa321",
        "call_id": "254b7a9e-fd52-4ef5-973d-541a6845a70f",
        "start_time": "2026-11-28T17:19:16.233+00:00",
        "duration_ms": 34966,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "c8556af3fb384ec8bc19abdbd2f24a5e",
+       "call_id": "f5f61633-0313-4ab3-9e32-87fa178d7f8f",
+       "start_time": "2026-11-28T23:29:33.533+00:00",
+       "duration_ms": 34927,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "6f56d6a6d4514d17b39fc2c6dc12c38e",
+       "call_id": "afbd5420-2536-49c6-9460-cfd441cc83f7",
+       "start_time": "2026-11-28T21:11:24.277+00:00",
+       "duration_ms": 34646,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "e596fbc0336d498b84e45cc8e7f325b1",
+       "call_id": "83ac8270-2151-4d96-9cae-0b719609c36d",
+       "start_time": "2026-11-28T22:41:04.569+00:00",
+       "duration_ms": 34615,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "bcf0653a3796471b8c09122673c57016",
+       "call_id": "ad1f69d9-c7bb-4116-81d7-8860e5001949",
+       "start_time": "2026-11-28T21:48:40.970+00:00",
+       "duration_ms": 34458,
        "status": "success",
        "reason": null
       },
@@ -127528,10 +129269,98 @@
        "reason": null
       },
       {
+       "request_id": "789c6a47f02d407baa64b8bf7b314381",
+       "call_id": "49a18d9f-10d6-499b-9837-0600b9eccbd5",
+       "start_time": "2026-11-28T22:08:31.195+00:00",
+       "duration_ms": 34216,
+       "status": "success",
+       "reason": null
+      },
+      {
        "request_id": "7de46266dd684d1899833f90eb1fec3b",
        "call_id": "d41b4f6d-7122-4899-8c8d-ffc88e37c22e",
        "start_time": "2026-11-28T16:43:02.336+00:00",
        "duration_ms": 33650,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "fa9ee915f89a435ca93f9a981d2413b2",
+       "call_id": "13e945ee-2a3d-4c6b-b7ec-b58dd15574f5",
+       "start_time": "2026-11-28T20:29:51.247+00:00",
+       "duration_ms": 33105,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "266d4a6d489a4cc0bb6ea499f30094f4",
+       "call_id": "ab32ec8f-2ee2-4326-a6b9-e254c90f5ef0",
+       "start_time": "2026-11-28T18:49:28.583+00:00",
+       "duration_ms": 32762,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "e9cedf73fa5e4812ae5eb516f773480e",
+       "call_id": "7f1358bf-b0cf-4d96-ad05-2abbebe2d662",
+       "start_time": "2026-11-28T20:28:59.715+00:00",
+       "duration_ms": 31989,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "f7fa7db0d6c74ad3bf6a09cb765b1ddf",
+       "call_id": "c5565e36-8f2a-45cf-988d-181c99f99564",
+       "start_time": "2026-11-28T18:11:07.598+00:00",
+       "duration_ms": 31931,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "c6b29e17521a4386bf720737184e1f67",
+       "call_id": "8b30fe69-64a9-48cc-b360-6657bbf9a0b7",
+       "start_time": "2026-11-28T21:59:09.165+00:00",
+       "duration_ms": 31217,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "705590705ee7480fa7022c293bd02615",
+       "call_id": "b67d6f82-ce48-4134-8707-87226917e75f",
+       "start_time": "2026-11-28T21:59:46.003+00:00",
+       "duration_ms": 30732,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "acb41c779d6c408f9edab10742551637",
+       "call_id": "1656502d-98ff-42ef-a38a-1592c943f86b",
+       "start_time": "2026-11-28T18:49:36.598+00:00",
+       "duration_ms": 30565,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "8b9dd70af42b402a83f6a353bc72c5b2",
+       "call_id": "72ffdb8a-7dcb-4a50-87bd-f330bfdd0a91",
+       "start_time": "2026-11-28T21:43:54.094+00:00",
+       "duration_ms": 29930,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "66b27eb8c2f743819276d63a9dc9c312",
+       "call_id": "5391054b-e938-4a49-8a5f-3bae08793b16",
+       "start_time": "2026-11-28T21:21:51.727+00:00",
+       "duration_ms": 28810,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "0835172714a64f3ea81644aa14436866",
+       "call_id": "3b9561f8-50dd-444e-a087-c29a21ecff59",
+       "start_time": "2026-11-28T22:42:36.122+00:00",
+       "duration_ms": 28590,
        "status": "success",
        "reason": null
       },
@@ -127544,6 +129373,14 @@
        "reason": null
       },
       {
+       "request_id": "a68e63efc5c9428b96e3ac99db48ad41",
+       "call_id": "e1a0d180-d6dc-4b2f-89ba-156d7b2223db",
+       "start_time": "2026-11-28T21:12:53.819+00:00",
+       "duration_ms": 28164,
+       "status": "success",
+       "reason": null
+      },
+      {
        "request_id": "f63fbc9b537b4990b3d44a70ca088666",
        "call_id": "e67b1269-85dd-4167-b3b8-41b2cd34215b",
        "start_time": "2026-11-28T17:19:24.267+00:00",
@@ -127552,290 +129389,50 @@
        "reason": null
       },
       {
+       "request_id": "ca7c1c50d02c4fe28b6dfe9d56d6233f",
+       "call_id": "f63b9b53-7ffc-4a5a-a789-40d2a9db8fa4",
+       "start_time": "2026-11-28T20:27:04.371+00:00",
+       "duration_ms": 27110,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "c987a6efbcef48fa94a8238d5d6a164f",
+       "call_id": "f09c4b87-7b7d-4d16-9f40-32725064a7bc",
+       "start_time": "2026-11-28T20:19:20.963+00:00",
+       "duration_ms": 26653,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "72af9f7f7bdd4f0c93e19bc0866fb20a",
+       "call_id": "b12e0fed-6e7c-47c4-8b37-93fa07e0f2c4",
+       "start_time": "2026-11-28T19:19:26.240+00:00",
+       "duration_ms": 26267,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "17e42879af64499294480154a4c3a635",
+       "call_id": "6b18ef5f-18e1-4185-ac14-f2fe631e13de",
+       "start_time": "2026-11-28T18:44:10.193+00:00",
+       "duration_ms": 25751,
+       "status": "success",
+       "reason": null
+      },
+      {
+       "request_id": "8cfabf5b75aa4f7abf03073dab4ccde0",
+       "call_id": "6eb35e5c-05d9-4d46-a83d-0d323eed6441",
+       "start_time": "2026-11-28T22:19:45.541+00:00",
+       "duration_ms": 25059,
+       "status": "success",
+       "reason": null
+      },
+      {
        "request_id": "4e4310476a7442dfba821e2b6195937f",
        "call_id": "59dd4ecf-88bd-4cc4-98b2-f0d34bcff9e5",
        "start_time": "2026-11-28T17:17:57.122+00:00",
        "duration_ms": 24676,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "9820bfc785a84ec2ab7d0b753f7d2687",
-       "call_id": "14760319-9e7e-4803-8a5b-aee21a64c4a1",
-       "start_time": "2026-11-28T16:34:38.298+00:00",
-       "duration_ms": 24108,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "7d961322ee4c4b658c40fca9bdfad676",
-       "call_id": "1cbe9756-0fd7-4874-8cd4-baa357959b2c",
-       "start_time": "2026-11-28T16:20:23.420+00:00",
-       "duration_ms": 23499,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "971251f492124e28a2c8c964da2bd917",
-       "call_id": "c73f8f49-58b0-49a1-b0e4-96f3ae2252a0",
-       "start_time": "2026-11-28T16:05:11.038+00:00",
-       "duration_ms": 23164,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "bd290bf347fb41eb8712f8cf11d53ccf",
-       "call_id": "4d5b876e-86ac-4372-8c23-3869f94873a3",
-       "start_time": "2026-11-28T17:30:08.097+00:00",
-       "duration_ms": 21509,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "55cc5cbf7efb4f0b8279e4872ca9cb98",
-       "call_id": "290598ef-9cc8-45ff-8357-1b82ee138d38",
-       "start_time": "2026-11-28T16:01:10.105+00:00",
-       "duration_ms": 21461,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "7ed3e694480145d393d5c7b3528bd93f",
-       "call_id": "5b620a78-e285-43b9-8e13-f24fb787c8d1",
-       "start_time": "2026-11-28T16:04:03.859+00:00",
-       "duration_ms": 20484,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "6bd64549e1be4d72924295c878043981",
-       "call_id": "c915c89f-b50d-441a-8fd1-4a6f92fd5640",
-       "start_time": "2026-11-28T17:05:24.829+00:00",
-       "duration_ms": 19838,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "9cd4285366854170859618a1828d041d",
-       "call_id": "e115ac8f-645b-4ad0-9089-b37adb975401",
-       "start_time": "2026-11-28T16:41:39.874+00:00",
-       "duration_ms": 19742,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "0cfbac93f4ec4b0186697d135eb38cf3",
-       "call_id": "e00ebf57-924f-4285-be47-be6b9e931a1d",
-       "start_time": "2026-11-28T17:26:30.885+00:00",
-       "duration_ms": 19195,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "a1eebfb081a5490bb9c5706fd540fcaf",
-       "call_id": "f9ab2a48-1240-4053-86e5-7f8020a04620",
-       "start_time": "2026-11-28T17:04:40.157+00:00",
-       "duration_ms": 19077,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "9fd5e5f6cd664e3184e1d82fcc26520b",
-       "call_id": "4e542881-a2b7-4b70-a4c9-977c165e4a0e",
-       "start_time": "2026-11-28T16:27:09.225+00:00",
-       "duration_ms": 19024,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "408d36d9b0894ef29c3265402783b77c",
-       "call_id": "ca93a7b2-07d4-467e-b7db-ec4f0bbf966b",
-       "start_time": "2026-11-28T17:22:03.779+00:00",
-       "duration_ms": 18994,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "d5393d01996d4244b380485c807697f9",
-       "call_id": "ddfb48e7-491d-409f-9e19-a0a7a7c4dcb6",
-       "start_time": "2026-11-28T16:21:54.062+00:00",
-       "duration_ms": 18933,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "f21e59f13521478aa52b5b0741b4ec5a",
-       "call_id": "4d6eb6fd-3da4-4f4a-a6a1-962cb6162aff",
-       "start_time": "2026-11-28T16:11:11.896+00:00",
-       "duration_ms": 18884,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "73499416ec044c4d9a8efba2ed75e134",
-       "call_id": "a8907ba7-458a-4306-aa65-f315b539f374",
-       "start_time": "2026-11-28T16:47:50.395+00:00",
-       "duration_ms": 18755,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "3240588f33fb4f9f9d567ddf7f3a764a",
-       "call_id": "9ff543bb-ffee-4254-837a-37b2b3b294e5",
-       "start_time": "2026-11-28T17:13:01.365+00:00",
-       "duration_ms": 18583,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "17acfce37043496eb0a7d9419478c92e",
-       "call_id": "afcbeb5c-7841-4988-ac26-4545d2f2d2de",
-       "start_time": "2026-11-28T17:13:44.269+00:00",
-       "duration_ms": 18525,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "73f12cd3bc5a41dcaab28034c4330be6",
-       "call_id": "51d5e838-f076-486b-b910-8616e852a60b",
-       "start_time": "2026-11-28T17:01:36.393+00:00",
-       "duration_ms": 18367,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "91786b21cfb14773be1e2b49cff2dab6",
-       "call_id": "5e9fa5ac-0140-4668-9e5b-97aea2e0b6fe",
-       "start_time": "2026-11-28T16:03:20.787+00:00",
-       "duration_ms": 18340,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "5f8d6ded44804fb8ac810f17277661e2",
-       "call_id": "e2c27077-9d52-4013-aea1-ac4165bfc22d",
-       "start_time": "2026-11-28T16:00:43.918+00:00",
-       "duration_ms": 18328,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "e53e6e89b0d5402989bdb70f5ef23b0c",
-       "call_id": "54355d90-090c-4f4a-8920-c2895adae04c",
-       "start_time": "2026-11-28T16:11:58.003+00:00",
-       "duration_ms": 18234,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "352dcfc24a4f4de2a54a919a2559f1df",
-       "call_id": "63737b39-a29e-4f5b-9b78-5396ead1d3b5",
-       "start_time": "2026-11-28T16:02:12.382+00:00",
-       "duration_ms": 18234,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "1e3fbc8dc3764502be3e883165468da4",
-       "call_id": "2b74bccb-efe6-44ca-987e-d72974885165",
-       "start_time": "2026-11-28T16:00:30.017+00:00",
-       "duration_ms": 17958,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "36d4e36d023f4801974bd8afe3ae7599",
-       "call_id": "6fba68da-0222-41ba-a619-234c695a9188",
-       "start_time": "2026-11-28T17:17:25.640+00:00",
-       "duration_ms": 17930,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "fce46255e0544aa3b541330d9b80b1d2",
-       "call_id": "9c354d49-d17d-41c3-9871-50c971d26e4b",
-       "start_time": "2026-11-28T17:00:09.147+00:00",
-       "duration_ms": 17922,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "07d7bb2380da44be8c8f0fa6eb413f67",
-       "call_id": "3f96137e-f69a-4b0c-8a2b-127a9e9325e2",
-       "start_time": "2026-11-28T17:03:07.765+00:00",
-       "duration_ms": 17841,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "a440ae57960b438f9a2d35984d13975a",
-       "call_id": "4f8d7612-d34a-4b5c-8957-dc297abdae43",
-       "start_time": "2026-11-28T16:29:23.800+00:00",
-       "duration_ms": 17793,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "f6a4e4cc1ecf4a8785c2890e7486b9dc",
-       "call_id": "d19fee3f-a6bf-4eaa-ad4e-df9b4acf1d77",
-       "start_time": "2026-11-28T16:10:29.055+00:00",
-       "duration_ms": 17768,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "478fef8891e74730a1c5102692fd944a",
-       "call_id": "ce33f086-c67f-4812-898d-8dbaa556d181",
-       "start_time": "2026-11-28T16:04:48.803+00:00",
-       "duration_ms": 17763,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "b6c446e3122d4aa58e6b0c0eaa3b2e4b",
-       "call_id": "0617e273-3b1c-48ed-aeb0-436f5adcc6f6",
-       "start_time": "2026-11-28T16:27:01.606+00:00",
-       "duration_ms": 17638,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "c0c3baa72a324eeaa58f0b1fec75fa09",
-       "call_id": "9e1142a9-b55a-4c28-baaa-aa759351e8e3",
-       "start_time": "2026-11-28T16:31:41.912+00:00",
-       "duration_ms": 17520,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "7885f9a80a7740a49882d000e9ee2627",
-       "call_id": "e0a33004-4f1d-4956-a93b-c0d8a9fc616a",
-       "start_time": "2026-11-28T17:24:17.171+00:00",
-       "duration_ms": 17488,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "cf26362dd6bd457e89d470eadd3b51dd",
-       "call_id": "aa2ee4ac-992c-4d42-93a6-24cf97d2854c",
-       "start_time": "2026-11-28T16:39:53.689+00:00",
-       "duration_ms": 17441,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "2cfb7dc81c564b06997b1bff18f0ad32",
-       "call_id": "18cd24d9-e383-4336-a712-fa772e262c4b",
-       "start_time": "2026-11-28T17:25:44.745+00:00",
-       "duration_ms": 17381,
-       "status": "success",
-       "reason": null
-      },
-      {
-       "request_id": "41db8006fb9948fca116ee35a834d3aa",
-       "call_id": "801fed1d-bb9f-453a-b904-91d0fe795b16",
-       "start_time": "2026-11-28T17:06:55.357+00:00",
-       "duration_ms": 17362,
        "status": "success",
        "reason": null
       }
@@ -127847,403 +129444,455 @@
     "date": "2026-11-29",
     "status": "COMPLETED",
     "partial": true,
-    "query_ms": 10701,
-    "duration_sum_ms": 13760994,
-    "duration_sample_count": 1286,
-    "duration_p50_ms": 10444,
-    "duration_p95_ms": 16938,
+    "query_ms": 9475,
+    "duration_sum_ms": 60355643,
+    "duration_sample_count": 6370,
+    "duration_p50_ms": 8988,
+    "duration_p95_ms": 15553,
     "duration_histogram": [
      [
-      403,
-      1
-     ],
-     [
-      406,
+      397,
       2
      ],
      [
-      408,
+      398,
       2
      ],
      [
-      409,
+      399,
       3
      ],
      [
-      410,
-      1
-     ],
-     [
-      411,
-      1
-     ],
-     [
-      412,
-      4
-     ],
-     [
-      413,
-      3
-     ],
-     [
-      414,
-      3
-     ],
-     [
-      415,
-      2
-     ],
-     [
-      416,
-      3
-     ],
-     [
-      417,
+      400,
       6
      ],
      [
-      418,
-      4
+      401,
+      8
      ],
      [
-      419,
-      1
-     ],
-     [
-      420,
-      2
-     ],
-     [
-      421,
-      5
-     ],
-     [
-      422,
-      2
-     ],
-     [
-      423,
-      3
-     ],
-     [
-      424,
-      5
-     ],
-     [
-      425,
-      4
-     ],
-     [
-      426,
-      6
-     ],
-     [
-      427,
-      6
-     ],
-     [
-      428,
+      402,
       13
      ],
      [
-      429,
-      2
-     ],
-     [
-      430,
-      5
-     ],
-     [
-      431,
-      6
-     ],
-     [
-      432,
-      5
-     ],
-     [
-      433,
+      403,
       11
      ],
      [
-      434,
-      12
+      404,
+      11
      ],
      [
-      435,
-      6
-     ],
-     [
-      436,
-      8
-     ],
-     [
-      437,
-      5
-     ],
-     [
-      438,
-      6
-     ],
-     [
-      439,
-      1
-     ],
-     [
-      440,
+      405,
       7
      ],
      [
-      441,
-      3
-     ],
-     [
-      442,
-      8
-     ],
-     [
-      443,
-      8
-     ],
-     [
-      444,
-      4
-     ],
-     [
-      445,
-      8
-     ],
-     [
-      446,
-      8
-     ],
-     [
-      447,
-      16
-     ],
-     [
-      448,
-      7
-     ],
-     [
-      449,
-      25
-     ],
-     [
-      450,
-      31
-     ],
-     [
-      451,
-      21
-     ],
-     [
-      452,
-      35
-     ],
-     [
-      453,
-      28
-     ],
-     [
-      454,
-      33
-     ],
-     [
-      455,
-      26
-     ],
-     [
-      456,
-      16
-     ],
-     [
-      457,
-      30
-     ],
-     [
-      458,
-      17
-     ],
-     [
-      459,
+      406,
       12
      ],
      [
-      460,
-      20
-     ],
-     [
-      461,
-      15
-     ],
-     [
-      462,
-      22
-     ],
-     [
-      463,
-      15
-     ],
-     [
-      464,
-      20
-     ],
-     [
-      465,
-      25
-     ],
-     [
-      466,
-      25
-     ],
-     [
-      467,
-      28
-     ],
-     [
-      468,
-      36
-     ],
-     [
-      469,
-      35
-     ],
-     [
-      470,
-      35
-     ],
-     [
-      471,
-      28
-     ],
-     [
-      472,
-      41
-     ],
-     [
-      473,
-      35
-     ],
-     [
-      474,
-      27
-     ],
-     [
-      475,
-      32
-     ],
-     [
-      476,
-      34
-     ],
-     [
-      477,
-      34
-     ],
-     [
-      478,
-      29
-     ],
-     [
-      479,
-      26
-     ],
-     [
-      480,
+      407,
       19
      ],
      [
-      481,
-      14
+      408,
+      19
      ],
      [
-      482,
-      18
-     ],
-     [
-      483,
-      13
-     ],
-     [
-      484,
-      18
-     ],
-     [
-      485,
-      9
-     ],
-     [
-      486,
-      7
-     ],
-     [
-      487,
-      14
-     ],
-     [
-      488,
-      12
-     ],
-     [
-      489,
+      409,
       16
      ],
      [
-      490,
+      410,
+      10
+     ],
+     [
+      411,
+      6
+     ],
+     [
+      412,
+      12
+     ],
+     [
+      413,
+      10
+     ],
+     [
+      414,
       14
+     ],
+     [
+      415,
+      12
+     ],
+     [
+      416,
+      18
+     ],
+     [
+      417,
+      19
+     ],
+     [
+      418,
+      12
+     ],
+     [
+      419,
+      19
+     ],
+     [
+      420,
+      18
+     ],
+     [
+      421,
+      21
+     ],
+     [
+      422,
+      26
+     ],
+     [
+      423,
+      21
+     ],
+     [
+      424,
+      33
+     ],
+     [
+      425,
+      37
+     ],
+     [
+      426,
+      49
+     ],
+     [
+      427,
+      43
+     ],
+     [
+      428,
+      37
+     ],
+     [
+      429,
+      31
+     ],
+     [
+      430,
+      33
+     ],
+     [
+      431,
+      27
+     ],
+     [
+      432,
+      36
+     ],
+     [
+      433,
+      31
+     ],
+     [
+      434,
+      37
+     ],
+     [
+      435,
+      29
+     ],
+     [
+      436,
+      28
+     ],
+     [
+      437,
+      27
+     ],
+     [
+      438,
+      36
+     ],
+     [
+      439,
+      40
+     ],
+     [
+      440,
+      58
+     ],
+     [
+      441,
+      71
+     ],
+     [
+      442,
+      110
+     ],
+     [
+      443,
+      129
+     ],
+     [
+      444,
+      104
+     ],
+     [
+      445,
+      127
+     ],
+     [
+      446,
+      167
+     ],
+     [
+      447,
+      152
+     ],
+     [
+      448,
+      142
+     ],
+     [
+      449,
+      159
+     ],
+     [
+      450,
+      165
+     ],
+     [
+      451,
+      134
+     ],
+     [
+      452,
+      126
+     ],
+     [
+      453,
+      135
+     ],
+     [
+      454,
+      109
+     ],
+     [
+      455,
+      90
+     ],
+     [
+      456,
+      77
+     ],
+     [
+      457,
+      94
+     ],
+     [
+      458,
+      77
+     ],
+     [
+      459,
+      89
+     ],
+     [
+      460,
+      89
+     ],
+     [
+      461,
+      89
+     ],
+     [
+      462,
+      107
+     ],
+     [
+      463,
+      115
+     ],
+     [
+      464,
+      133
+     ],
+     [
+      465,
+      138
+     ],
+     [
+      466,
+      176
+     ],
+     [
+      467,
+      143
+     ],
+     [
+      468,
+      169
+     ],
+     [
+      469,
+      161
+     ],
+     [
+      470,
+      145
+     ],
+     [
+      471,
+      131
+     ],
+     [
+      472,
+      130
+     ],
+     [
+      473,
+      137
+     ],
+     [
+      474,
+      107
+     ],
+     [
+      475,
+      96
+     ],
+     [
+      476,
+      104
+     ],
+     [
+      477,
+      108
+     ],
+     [
+      478,
+      96
+     ],
+     [
+      479,
+      72
+     ],
+     [
+      480,
+      65
+     ],
+     [
+      481,
+      51
+     ],
+     [
+      482,
+      56
+     ],
+     [
+      483,
+      62
+     ],
+     [
+      484,
+      46
+     ],
+     [
+      485,
+      37
+     ],
+     [
+      486,
+      53
+     ],
+     [
+      487,
+      49
+     ],
+     [
+      488,
+      31
+     ],
+     [
+      489,
+      43
+     ],
+     [
+      490,
+      31
      ],
      [
       491,
-      15
+      30
      ],
      [
       492,
-      14
+      30
      ],
      [
       493,
-      5
+      10
      ],
      [
       494,
-      7
+      13
      ],
      [
       495,
-      5
+      10
      ],
      [
       496,
-      3
+      4
      ],
      [
       497,
-      5
+      8
      ],
      [
       498,
-      1
+      7
      ],
      [
       499,
       2
      ],
      [
-      501,
+      500,
       1
      ],
      [
-      503,
+      501,
+      5
+     ],
+     [
+      502,
       2
      ],
      [
-      507,
+      503,
+      3
+     ],
+     [
+      505,
       1
      ],
      [
-      508,
+      506,
       1
+     ],
+     [
+      507,
+      2
+     ],
+     [
+      508,
+      4
      ],
      [
       509,
@@ -128254,7 +129903,51 @@
       1
      ],
      [
+      511,
+      1
+     ],
+     [
+      512,
+      1
+     ],
+     [
+      513,
+      1
+     ],
+     [
+      514,
+      1
+     ],
+     [
+      515,
+      1
+     ],
+     [
       517,
+      3
+     ],
+     [
+      518,
+      2
+     ],
+     [
+      520,
+      1
+     ],
+     [
+      521,
+      2
+     ],
+     [
+      522,
+      1
+     ],
+     [
+      523,
+      2
+     ],
+     [
+      525,
       2
      ],
      [
@@ -128263,18 +129956,30 @@
      ],
      [
       527,
-      1
+      5
      ],
      [
       528,
-      1
+      2
+     ],
+     [
+      529,
+      2
      ],
      [
       531,
+      3
+     ],
+     [
+      532,
       1
      ],
      [
       533,
+      1
+     ],
+     [
+      535,
       1
      ],
      [
@@ -128290,7 +129995,19 @@
       1
      ],
      [
+      541,
+      1
+     ],
+     [
+      542,
+      2
+     ],
+     [
       543,
+      1
+     ],
+     [
+      544,
       1
      ],
      [
@@ -128298,20 +130015,37 @@
       2
      ],
      [
+      548,
+      1
+     ],
+     [
+      550,
+      1
+     ],
+     [
+      552,
+      1
+     ],
+     [
+      555,
+      1
+     ],
+     [
       562,
       1
      ]
     ],
-    "success_count": 1286,
-    "query_count": 1296,
+    "success_count": 6370,
+    "query_count": 6381,
     "run_id": "prod-adx-jiuwen",
     "commit": "",
-    "finished_at": "2026-11-28T17:34:50Z",
-    "failed_queries": 10,
+    "finished_at": "2026-11-28T23:41:58Z",
+    "failed_queries": 11,
     "unknown_status_count": 0,
     "blocked_queries": 0,
     "failure_reasons": {
-     "budget": 10
+     "budget": 10,
+     "rate_limit": 1
     },
     "timeout_count": 0,
     "latency_max_ms": 69213,
@@ -128323,8 +130057,8 @@
      "status": "success",
      "reason": null
     },
-    "slow_count": 65,
-    "slow_threshold_ms": 16938,
+    "slow_count": 320,
+    "slow_threshold_ms": 15549,
     "hours": [
      {
       "hour": 0,
@@ -128336,19 +130070,67 @@
      },
      {
       "hour": 1,
-      "calls": 473,
-      "success_count": 473,
-      "duration_sum_ms": 5246018,
-      "duration_sample_count": 473,
+      "calls": 820,
+      "success_count": 820,
+      "duration_sum_ms": 8708557,
+      "duration_sample_count": 820,
+      "failed": 0
+     },
+     {
+      "hour": 2,
+      "calls": 820,
+      "success_count": 819,
+      "duration_sum_ms": 8426162,
+      "duration_sample_count": 819,
+      "failed": 1
+     },
+     {
+      "hour": 3,
+      "calls": 830,
+      "success_count": 830,
+      "duration_sum_ms": 7830068,
+      "duration_sample_count": 830,
+      "failed": 0
+     },
+     {
+      "hour": 4,
+      "calls": 833,
+      "success_count": 833,
+      "duration_sum_ms": 7527781,
+      "duration_sample_count": 833,
+      "failed": 0
+     },
+     {
+      "hour": 5,
+      "calls": 835,
+      "success_count": 835,
+      "duration_sum_ms": 7288739,
+      "duration_sample_count": 835,
+      "failed": 0
+     },
+     {
+      "hour": 6,
+      "calls": 835,
+      "success_count": 835,
+      "duration_sum_ms": 7179416,
+      "duration_sample_count": 835,
+      "failed": 0
+     },
+     {
+      "hour": 7,
+      "calls": 585,
+      "success_count": 585,
+      "duration_sum_ms": 4879944,
+      "duration_sample_count": 585,
       "failed": 0
      }
     ],
     "benchmark_models": [
      {
       "model": "openai/deepseek-v4.1-flash-1017",
-      "call_count": 1296,
-      "success_count": 1286,
-      "failed_count": 10,
+      "call_count": 6381,
+      "success_count": 6370,
+      "failed_count": 11,
       "unknown_status_count": 0,
       "ttft_avg_ms": null,
       "ttft_sample_count": 0,
@@ -128357,7 +130139,7 @@
       "ttft_estimated_sample_count": 0,
       "ttft_estimated_sum_ms": null,
       "ttft_estimated_histogram": [],
-      "ttft_filtered_count": 651,
+      "ttft_filtered_count": 3175,
       "tpot_avg_ms": null,
       "tpot_sample_count": 0,
       "tpot_decode_sum_ms": null,
@@ -128368,403 +130150,455 @@
       "tpot_estimated_weight_tokens": 0,
       "tpot_histogram": [],
       "tpot_estimated_histogram": [],
-      "tpot_filtered_count": 651,
-      "duration_sum_ms": 13760994,
-      "duration_p50_ms": 10444,
-      "duration_p95_ms": 16938,
-      "duration_sample_count": 1286,
+      "tpot_filtered_count": 3175,
+      "duration_sum_ms": 60355643,
+      "duration_p50_ms": 8988,
+      "duration_p95_ms": 15553,
+      "duration_sample_count": 6370,
       "duration_histogram": [
        [
-        403,
-        1
-       ],
-       [
-        406,
+        397,
         2
        ],
        [
-        408,
+        398,
         2
        ],
        [
-        409,
+        399,
         3
        ],
        [
-        410,
-        1
-       ],
-       [
-        411,
-        1
-       ],
-       [
-        412,
-        4
-       ],
-       [
-        413,
-        3
-       ],
-       [
-        414,
-        3
-       ],
-       [
-        415,
-        2
-       ],
-       [
-        416,
-        3
-       ],
-       [
-        417,
+        400,
         6
        ],
        [
-        418,
-        4
+        401,
+        8
        ],
        [
-        419,
-        1
-       ],
-       [
-        420,
-        2
-       ],
-       [
-        421,
-        5
-       ],
-       [
-        422,
-        2
-       ],
-       [
-        423,
-        3
-       ],
-       [
-        424,
-        5
-       ],
-       [
-        425,
-        4
-       ],
-       [
-        426,
-        6
-       ],
-       [
-        427,
-        6
-       ],
-       [
-        428,
+        402,
         13
        ],
        [
-        429,
-        2
-       ],
-       [
-        430,
-        5
-       ],
-       [
-        431,
-        6
-       ],
-       [
-        432,
-        5
-       ],
-       [
-        433,
+        403,
         11
        ],
        [
-        434,
-        12
+        404,
+        11
        ],
        [
-        435,
-        6
-       ],
-       [
-        436,
-        8
-       ],
-       [
-        437,
-        5
-       ],
-       [
-        438,
-        6
-       ],
-       [
-        439,
-        1
-       ],
-       [
-        440,
+        405,
         7
        ],
        [
-        441,
-        3
-       ],
-       [
-        442,
-        8
-       ],
-       [
-        443,
-        8
-       ],
-       [
-        444,
-        4
-       ],
-       [
-        445,
-        8
-       ],
-       [
-        446,
-        8
-       ],
-       [
-        447,
-        16
-       ],
-       [
-        448,
-        7
-       ],
-       [
-        449,
-        25
-       ],
-       [
-        450,
-        31
-       ],
-       [
-        451,
-        21
-       ],
-       [
-        452,
-        35
-       ],
-       [
-        453,
-        28
-       ],
-       [
-        454,
-        33
-       ],
-       [
-        455,
-        26
-       ],
-       [
-        456,
-        16
-       ],
-       [
-        457,
-        30
-       ],
-       [
-        458,
-        17
-       ],
-       [
-        459,
+        406,
         12
        ],
        [
-        460,
-        20
-       ],
-       [
-        461,
-        15
-       ],
-       [
-        462,
-        22
-       ],
-       [
-        463,
-        15
-       ],
-       [
-        464,
-        20
-       ],
-       [
-        465,
-        25
-       ],
-       [
-        466,
-        25
-       ],
-       [
-        467,
-        28
-       ],
-       [
-        468,
-        36
-       ],
-       [
-        469,
-        35
-       ],
-       [
-        470,
-        35
-       ],
-       [
-        471,
-        28
-       ],
-       [
-        472,
-        41
-       ],
-       [
-        473,
-        35
-       ],
-       [
-        474,
-        27
-       ],
-       [
-        475,
-        32
-       ],
-       [
-        476,
-        34
-       ],
-       [
-        477,
-        34
-       ],
-       [
-        478,
-        29
-       ],
-       [
-        479,
-        26
-       ],
-       [
-        480,
+        407,
         19
        ],
        [
-        481,
-        14
+        408,
+        19
        ],
        [
-        482,
-        18
-       ],
-       [
-        483,
-        13
-       ],
-       [
-        484,
-        18
-       ],
-       [
-        485,
-        9
-       ],
-       [
-        486,
-        7
-       ],
-       [
-        487,
-        14
-       ],
-       [
-        488,
-        12
-       ],
-       [
-        489,
+        409,
         16
        ],
        [
-        490,
+        410,
+        10
+       ],
+       [
+        411,
+        6
+       ],
+       [
+        412,
+        12
+       ],
+       [
+        413,
+        10
+       ],
+       [
+        414,
         14
+       ],
+       [
+        415,
+        12
+       ],
+       [
+        416,
+        18
+       ],
+       [
+        417,
+        19
+       ],
+       [
+        418,
+        12
+       ],
+       [
+        419,
+        19
+       ],
+       [
+        420,
+        18
+       ],
+       [
+        421,
+        21
+       ],
+       [
+        422,
+        26
+       ],
+       [
+        423,
+        21
+       ],
+       [
+        424,
+        33
+       ],
+       [
+        425,
+        37
+       ],
+       [
+        426,
+        49
+       ],
+       [
+        427,
+        43
+       ],
+       [
+        428,
+        37
+       ],
+       [
+        429,
+        31
+       ],
+       [
+        430,
+        33
+       ],
+       [
+        431,
+        27
+       ],
+       [
+        432,
+        36
+       ],
+       [
+        433,
+        31
+       ],
+       [
+        434,
+        37
+       ],
+       [
+        435,
+        29
+       ],
+       [
+        436,
+        28
+       ],
+       [
+        437,
+        27
+       ],
+       [
+        438,
+        36
+       ],
+       [
+        439,
+        40
+       ],
+       [
+        440,
+        58
+       ],
+       [
+        441,
+        71
+       ],
+       [
+        442,
+        110
+       ],
+       [
+        443,
+        129
+       ],
+       [
+        444,
+        104
+       ],
+       [
+        445,
+        127
+       ],
+       [
+        446,
+        167
+       ],
+       [
+        447,
+        152
+       ],
+       [
+        448,
+        142
+       ],
+       [
+        449,
+        159
+       ],
+       [
+        450,
+        165
+       ],
+       [
+        451,
+        134
+       ],
+       [
+        452,
+        126
+       ],
+       [
+        453,
+        135
+       ],
+       [
+        454,
+        109
+       ],
+       [
+        455,
+        90
+       ],
+       [
+        456,
+        77
+       ],
+       [
+        457,
+        94
+       ],
+       [
+        458,
+        77
+       ],
+       [
+        459,
+        89
+       ],
+       [
+        460,
+        89
+       ],
+       [
+        461,
+        89
+       ],
+       [
+        462,
+        107
+       ],
+       [
+        463,
+        115
+       ],
+       [
+        464,
+        133
+       ],
+       [
+        465,
+        138
+       ],
+       [
+        466,
+        176
+       ],
+       [
+        467,
+        143
+       ],
+       [
+        468,
+        169
+       ],
+       [
+        469,
+        161
+       ],
+       [
+        470,
+        145
+       ],
+       [
+        471,
+        131
+       ],
+       [
+        472,
+        130
+       ],
+       [
+        473,
+        137
+       ],
+       [
+        474,
+        107
+       ],
+       [
+        475,
+        96
+       ],
+       [
+        476,
+        104
+       ],
+       [
+        477,
+        108
+       ],
+       [
+        478,
+        96
+       ],
+       [
+        479,
+        72
+       ],
+       [
+        480,
+        65
+       ],
+       [
+        481,
+        51
+       ],
+       [
+        482,
+        56
+       ],
+       [
+        483,
+        62
+       ],
+       [
+        484,
+        46
+       ],
+       [
+        485,
+        37
+       ],
+       [
+        486,
+        53
+       ],
+       [
+        487,
+        49
+       ],
+       [
+        488,
+        31
+       ],
+       [
+        489,
+        43
+       ],
+       [
+        490,
+        31
        ],
        [
         491,
-        15
+        30
        ],
        [
         492,
-        14
+        30
        ],
        [
         493,
-        5
+        10
        ],
        [
         494,
-        7
+        13
        ],
        [
         495,
-        5
+        10
        ],
        [
         496,
-        3
+        4
        ],
        [
         497,
-        5
+        8
        ],
        [
         498,
-        1
+        7
        ],
        [
         499,
         2
        ],
        [
-        501,
+        500,
         1
        ],
        [
-        503,
+        501,
+        5
+       ],
+       [
+        502,
         2
        ],
        [
-        507,
+        503,
+        3
+       ],
+       [
+        505,
         1
        ],
        [
-        508,
+        506,
         1
+       ],
+       [
+        507,
+        2
+       ],
+       [
+        508,
+        4
        ],
        [
         509,
@@ -128775,7 +130609,51 @@
         1
        ],
        [
+        511,
+        1
+       ],
+       [
+        512,
+        1
+       ],
+       [
+        513,
+        1
+       ],
+       [
+        514,
+        1
+       ],
+       [
+        515,
+        1
+       ],
+       [
         517,
+        3
+       ],
+       [
+        518,
+        2
+       ],
+       [
+        520,
+        1
+       ],
+       [
+        521,
+        2
+       ],
+       [
+        522,
+        1
+       ],
+       [
+        523,
+        2
+       ],
+       [
+        525,
         2
        ],
        [
@@ -128784,18 +130662,30 @@
        ],
        [
         527,
-        1
+        5
        ],
        [
         528,
-        1
+        2
+       ],
+       [
+        529,
+        2
        ],
        [
         531,
+        3
+       ],
+       [
+        532,
         1
        ],
        [
         533,
+        1
+       ],
+       [
+        535,
         1
        ],
        [
@@ -128811,7 +130701,19 @@
         1
        ],
        [
+        541,
+        1
+       ],
+       [
+        542,
+        2
+       ],
+       [
         543,
+        1
+       ],
+       [
+        544,
         1
        ],
        [
@@ -128819,19 +130721,35 @@
         2
        ],
        [
+        548,
+        1
+       ],
+       [
+        550,
+        1
+       ],
+       [
+        552,
+        1
+       ],
+       [
+        555,
+        1
+       ],
+       [
         562,
         1
        ]
       ],
-      "input_tokens": 51011582,
-      "output_tokens": 1622544,
-      "total_tokens": 52634126,
-      "token_sample_count": 1286,
+      "input_tokens": 253901005,
+      "output_tokens": 8052805,
+      "total_tokens": 261953810,
+      "token_sample_count": 6370,
       "token_coverage": 1.0,
-      "failed_input_tokens": 0,
+      "failed_input_tokens": 6108,
       "failed_output_tokens": 0,
-      "failed_total_tokens": 0,
-      "failed_token_sample_count": 10
+      "failed_total_tokens": 6108,
+      "failed_token_sample_count": 11
      }
     ],
     "slow_requests": [
@@ -128840,6 +130758,38 @@
       "call_id": "832581ab-576b-4ce9-ab5e-dc58d3219f63",
       "start_time": "2026-11-28T17:29:25.545+00:00",
       "duration_ms": 69213,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "dc4b5f92d43e40a794d264ebb10f0087",
+      "call_id": "3f8af538-94c0-410b-9141-ae0a8895c5a1",
+      "start_time": "2026-11-28T18:11:01.251+00:00",
+      "duration_ms": 59424,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "abacba935cb4414b9fb46f50e7cfc5db",
+      "call_id": "22c37a28-8ab2-468a-91c7-52a6e113e96d",
+      "start_time": "2026-11-28T18:11:05.616+00:00",
+      "duration_ms": 55891,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "41ce03210c84472fa1dda0cb5a52e4a3",
+      "call_id": "0f60d995-1ec1-40a0-a05b-85bcd1fbd7c2",
+      "start_time": "2026-11-28T20:13:29.926+00:00",
+      "duration_ms": 54156,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "d32cae9097694a1ebcf1438813d16a07",
+      "call_id": "f704c54a-9a55-4214-afa6-fee6728288a5",
+      "start_time": "2026-11-28T20:19:08.970+00:00",
+      "duration_ms": 52524,
       "status": "success",
       "reason": null
      },
@@ -128860,10 +130810,42 @@
       "reason": null
      },
      {
+      "request_id": "98055db9fe9440c5b1e2fd416ea0166c",
+      "call_id": "a0f0dfb4-7d7d-462f-bc22-6b2bdf619057",
+      "start_time": "2026-11-28T19:08:21.421+00:00",
+      "duration_ms": 48053,
+      "status": "success",
+      "reason": null
+     },
+     {
       "request_id": "f58e1931cab14ac1b286e3425cc4f223",
       "call_id": "42280774-a67f-48ce-96ce-2048f705a71e",
       "start_time": "2026-11-28T16:08:22.806+00:00",
       "duration_ms": 47360,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "8a612c6407704989863e4eb5e20be7bb",
+      "call_id": "44f19e6d-f603-414a-96a5-3121d71aba3d",
+      "start_time": "2026-11-28T18:59:34.991+00:00",
+      "duration_ms": 46624,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "1cfdb0ae33b34d41a711f5f7a1f54217",
+      "call_id": "57b96466-de16-4630-988e-f4f23ddb5527",
+      "start_time": "2026-11-28T21:59:37.710+00:00",
+      "duration_ms": 46532,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "cacf92c5e0114fb3816684ae31ec141a",
+      "call_id": "555bc14b-d40e-4226-852e-a18ad0a7402e",
+      "start_time": "2026-11-28T22:08:19.581+00:00",
+      "duration_ms": 45359,
       "status": "success",
       "reason": null
      },
@@ -128892,10 +130874,26 @@
       "reason": null
      },
      {
+      "request_id": "ad44e1e84e54418f955632fd5dba3e14",
+      "call_id": "6a06e45f-54f8-4215-91b2-e4e3a156da3a",
+      "start_time": "2026-11-28T19:40:54.260+00:00",
+      "duration_ms": 40422,
+      "status": "success",
+      "reason": null
+     },
+     {
       "request_id": "53062b65bbc4460a9d98629b516da9df",
       "call_id": "c605616b-fc97-4ea4-b014-35f57942a599",
       "start_time": "2026-11-28T17:19:12.630+00:00",
       "duration_ms": 38799,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "dc6d2007d91142dba176aa9ec2c34ace",
+      "call_id": "b55454c6-d708-43f4-99d7-a76000ef3c34",
+      "start_time": "2026-11-28T22:41:13.014+00:00",
+      "duration_ms": 38359,
       "status": "success",
       "reason": null
      },
@@ -128908,10 +130906,74 @@
       "reason": null
      },
      {
+      "request_id": "009f3530834d4908a08f1d8f2afcd850",
+      "call_id": "54e5ce30-2206-4cd8-a542-e31939408e8f",
+      "start_time": "2026-11-28T21:59:08.751+00:00",
+      "duration_ms": 37564,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "79c16a8803954525a4e9417c5299776c",
+      "call_id": "11d7ed4d-be2f-4d62-a874-05c0ac188980",
+      "start_time": "2026-11-28T18:59:03.074+00:00",
+      "duration_ms": 37104,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "276821e0a5b549bf9ab0831b47d3600a",
+      "call_id": "006f1159-c5f2-4e72-a743-6bf982c4fb69",
+      "start_time": "2026-11-28T21:58:59.688+00:00",
+      "duration_ms": 35553,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "aeeda22ef18746fea7ee2f33a63bbac5",
+      "call_id": "53f30db4-1da8-4992-817f-070970e8ba05",
+      "start_time": "2026-11-28T21:12:42.979+00:00",
+      "duration_ms": 35550,
+      "status": "success",
+      "reason": null
+     },
+     {
       "request_id": "ccf7e7b62ecd4146b13087fb25dfa321",
       "call_id": "254b7a9e-fd52-4ef5-973d-541a6845a70f",
       "start_time": "2026-11-28T17:19:16.233+00:00",
       "duration_ms": 34966,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "c8556af3fb384ec8bc19abdbd2f24a5e",
+      "call_id": "f5f61633-0313-4ab3-9e32-87fa178d7f8f",
+      "start_time": "2026-11-28T23:29:33.533+00:00",
+      "duration_ms": 34927,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "6f56d6a6d4514d17b39fc2c6dc12c38e",
+      "call_id": "afbd5420-2536-49c6-9460-cfd441cc83f7",
+      "start_time": "2026-11-28T21:11:24.277+00:00",
+      "duration_ms": 34646,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "e596fbc0336d498b84e45cc8e7f325b1",
+      "call_id": "83ac8270-2151-4d96-9cae-0b719609c36d",
+      "start_time": "2026-11-28T22:41:04.569+00:00",
+      "duration_ms": 34615,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "bcf0653a3796471b8c09122673c57016",
+      "call_id": "ad1f69d9-c7bb-4116-81d7-8860e5001949",
+      "start_time": "2026-11-28T21:48:40.970+00:00",
+      "duration_ms": 34458,
       "status": "success",
       "reason": null
      },
@@ -128924,10 +130986,98 @@
       "reason": null
      },
      {
+      "request_id": "789c6a47f02d407baa64b8bf7b314381",
+      "call_id": "49a18d9f-10d6-499b-9837-0600b9eccbd5",
+      "start_time": "2026-11-28T22:08:31.195+00:00",
+      "duration_ms": 34216,
+      "status": "success",
+      "reason": null
+     },
+     {
       "request_id": "7de46266dd684d1899833f90eb1fec3b",
       "call_id": "d41b4f6d-7122-4899-8c8d-ffc88e37c22e",
       "start_time": "2026-11-28T16:43:02.336+00:00",
       "duration_ms": 33650,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "fa9ee915f89a435ca93f9a981d2413b2",
+      "call_id": "13e945ee-2a3d-4c6b-b7ec-b58dd15574f5",
+      "start_time": "2026-11-28T20:29:51.247+00:00",
+      "duration_ms": 33105,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "266d4a6d489a4cc0bb6ea499f30094f4",
+      "call_id": "ab32ec8f-2ee2-4326-a6b9-e254c90f5ef0",
+      "start_time": "2026-11-28T18:49:28.583+00:00",
+      "duration_ms": 32762,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "e9cedf73fa5e4812ae5eb516f773480e",
+      "call_id": "7f1358bf-b0cf-4d96-ad05-2abbebe2d662",
+      "start_time": "2026-11-28T20:28:59.715+00:00",
+      "duration_ms": 31989,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "f7fa7db0d6c74ad3bf6a09cb765b1ddf",
+      "call_id": "c5565e36-8f2a-45cf-988d-181c99f99564",
+      "start_time": "2026-11-28T18:11:07.598+00:00",
+      "duration_ms": 31931,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "c6b29e17521a4386bf720737184e1f67",
+      "call_id": "8b30fe69-64a9-48cc-b360-6657bbf9a0b7",
+      "start_time": "2026-11-28T21:59:09.165+00:00",
+      "duration_ms": 31217,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "705590705ee7480fa7022c293bd02615",
+      "call_id": "b67d6f82-ce48-4134-8707-87226917e75f",
+      "start_time": "2026-11-28T21:59:46.003+00:00",
+      "duration_ms": 30732,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "acb41c779d6c408f9edab10742551637",
+      "call_id": "1656502d-98ff-42ef-a38a-1592c943f86b",
+      "start_time": "2026-11-28T18:49:36.598+00:00",
+      "duration_ms": 30565,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "8b9dd70af42b402a83f6a353bc72c5b2",
+      "call_id": "72ffdb8a-7dcb-4a50-87bd-f330bfdd0a91",
+      "start_time": "2026-11-28T21:43:54.094+00:00",
+      "duration_ms": 29930,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "66b27eb8c2f743819276d63a9dc9c312",
+      "call_id": "5391054b-e938-4a49-8a5f-3bae08793b16",
+      "start_time": "2026-11-28T21:21:51.727+00:00",
+      "duration_ms": 28810,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "0835172714a64f3ea81644aa14436866",
+      "call_id": "3b9561f8-50dd-444e-a087-c29a21ecff59",
+      "start_time": "2026-11-28T22:42:36.122+00:00",
+      "duration_ms": 28590,
       "status": "success",
       "reason": null
      },
@@ -128940,6 +131090,14 @@
       "reason": null
      },
      {
+      "request_id": "a68e63efc5c9428b96e3ac99db48ad41",
+      "call_id": "e1a0d180-d6dc-4b2f-89ba-156d7b2223db",
+      "start_time": "2026-11-28T21:12:53.819+00:00",
+      "duration_ms": 28164,
+      "status": "success",
+      "reason": null
+     },
+     {
       "request_id": "f63fbc9b537b4990b3d44a70ca088666",
       "call_id": "e67b1269-85dd-4167-b3b8-41b2cd34215b",
       "start_time": "2026-11-28T17:19:24.267+00:00",
@@ -128948,290 +131106,50 @@
       "reason": null
      },
      {
+      "request_id": "ca7c1c50d02c4fe28b6dfe9d56d6233f",
+      "call_id": "f63b9b53-7ffc-4a5a-a789-40d2a9db8fa4",
+      "start_time": "2026-11-28T20:27:04.371+00:00",
+      "duration_ms": 27110,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "c987a6efbcef48fa94a8238d5d6a164f",
+      "call_id": "f09c4b87-7b7d-4d16-9f40-32725064a7bc",
+      "start_time": "2026-11-28T20:19:20.963+00:00",
+      "duration_ms": 26653,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "72af9f7f7bdd4f0c93e19bc0866fb20a",
+      "call_id": "b12e0fed-6e7c-47c4-8b37-93fa07e0f2c4",
+      "start_time": "2026-11-28T19:19:26.240+00:00",
+      "duration_ms": 26267,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "17e42879af64499294480154a4c3a635",
+      "call_id": "6b18ef5f-18e1-4185-ac14-f2fe631e13de",
+      "start_time": "2026-11-28T18:44:10.193+00:00",
+      "duration_ms": 25751,
+      "status": "success",
+      "reason": null
+     },
+     {
+      "request_id": "8cfabf5b75aa4f7abf03073dab4ccde0",
+      "call_id": "6eb35e5c-05d9-4d46-a83d-0d323eed6441",
+      "start_time": "2026-11-28T22:19:45.541+00:00",
+      "duration_ms": 25059,
+      "status": "success",
+      "reason": null
+     },
+     {
       "request_id": "4e4310476a7442dfba821e2b6195937f",
       "call_id": "59dd4ecf-88bd-4cc4-98b2-f0d34bcff9e5",
       "start_time": "2026-11-28T17:17:57.122+00:00",
       "duration_ms": 24676,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "9820bfc785a84ec2ab7d0b753f7d2687",
-      "call_id": "14760319-9e7e-4803-8a5b-aee21a64c4a1",
-      "start_time": "2026-11-28T16:34:38.298+00:00",
-      "duration_ms": 24108,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "7d961322ee4c4b658c40fca9bdfad676",
-      "call_id": "1cbe9756-0fd7-4874-8cd4-baa357959b2c",
-      "start_time": "2026-11-28T16:20:23.420+00:00",
-      "duration_ms": 23499,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "971251f492124e28a2c8c964da2bd917",
-      "call_id": "c73f8f49-58b0-49a1-b0e4-96f3ae2252a0",
-      "start_time": "2026-11-28T16:05:11.038+00:00",
-      "duration_ms": 23164,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "bd290bf347fb41eb8712f8cf11d53ccf",
-      "call_id": "4d5b876e-86ac-4372-8c23-3869f94873a3",
-      "start_time": "2026-11-28T17:30:08.097+00:00",
-      "duration_ms": 21509,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "55cc5cbf7efb4f0b8279e4872ca9cb98",
-      "call_id": "290598ef-9cc8-45ff-8357-1b82ee138d38",
-      "start_time": "2026-11-28T16:01:10.105+00:00",
-      "duration_ms": 21461,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "7ed3e694480145d393d5c7b3528bd93f",
-      "call_id": "5b620a78-e285-43b9-8e13-f24fb787c8d1",
-      "start_time": "2026-11-28T16:04:03.859+00:00",
-      "duration_ms": 20484,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "6bd64549e1be4d72924295c878043981",
-      "call_id": "c915c89f-b50d-441a-8fd1-4a6f92fd5640",
-      "start_time": "2026-11-28T17:05:24.829+00:00",
-      "duration_ms": 19838,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "9cd4285366854170859618a1828d041d",
-      "call_id": "e115ac8f-645b-4ad0-9089-b37adb975401",
-      "start_time": "2026-11-28T16:41:39.874+00:00",
-      "duration_ms": 19742,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "0cfbac93f4ec4b0186697d135eb38cf3",
-      "call_id": "e00ebf57-924f-4285-be47-be6b9e931a1d",
-      "start_time": "2026-11-28T17:26:30.885+00:00",
-      "duration_ms": 19195,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "a1eebfb081a5490bb9c5706fd540fcaf",
-      "call_id": "f9ab2a48-1240-4053-86e5-7f8020a04620",
-      "start_time": "2026-11-28T17:04:40.157+00:00",
-      "duration_ms": 19077,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "9fd5e5f6cd664e3184e1d82fcc26520b",
-      "call_id": "4e542881-a2b7-4b70-a4c9-977c165e4a0e",
-      "start_time": "2026-11-28T16:27:09.225+00:00",
-      "duration_ms": 19024,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "408d36d9b0894ef29c3265402783b77c",
-      "call_id": "ca93a7b2-07d4-467e-b7db-ec4f0bbf966b",
-      "start_time": "2026-11-28T17:22:03.779+00:00",
-      "duration_ms": 18994,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "d5393d01996d4244b380485c807697f9",
-      "call_id": "ddfb48e7-491d-409f-9e19-a0a7a7c4dcb6",
-      "start_time": "2026-11-28T16:21:54.062+00:00",
-      "duration_ms": 18933,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "f21e59f13521478aa52b5b0741b4ec5a",
-      "call_id": "4d6eb6fd-3da4-4f4a-a6a1-962cb6162aff",
-      "start_time": "2026-11-28T16:11:11.896+00:00",
-      "duration_ms": 18884,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "73499416ec044c4d9a8efba2ed75e134",
-      "call_id": "a8907ba7-458a-4306-aa65-f315b539f374",
-      "start_time": "2026-11-28T16:47:50.395+00:00",
-      "duration_ms": 18755,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "3240588f33fb4f9f9d567ddf7f3a764a",
-      "call_id": "9ff543bb-ffee-4254-837a-37b2b3b294e5",
-      "start_time": "2026-11-28T17:13:01.365+00:00",
-      "duration_ms": 18583,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "17acfce37043496eb0a7d9419478c92e",
-      "call_id": "afcbeb5c-7841-4988-ac26-4545d2f2d2de",
-      "start_time": "2026-11-28T17:13:44.269+00:00",
-      "duration_ms": 18525,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "73f12cd3bc5a41dcaab28034c4330be6",
-      "call_id": "51d5e838-f076-486b-b910-8616e852a60b",
-      "start_time": "2026-11-28T17:01:36.393+00:00",
-      "duration_ms": 18367,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "91786b21cfb14773be1e2b49cff2dab6",
-      "call_id": "5e9fa5ac-0140-4668-9e5b-97aea2e0b6fe",
-      "start_time": "2026-11-28T16:03:20.787+00:00",
-      "duration_ms": 18340,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "5f8d6ded44804fb8ac810f17277661e2",
-      "call_id": "e2c27077-9d52-4013-aea1-ac4165bfc22d",
-      "start_time": "2026-11-28T16:00:43.918+00:00",
-      "duration_ms": 18328,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "e53e6e89b0d5402989bdb70f5ef23b0c",
-      "call_id": "54355d90-090c-4f4a-8920-c2895adae04c",
-      "start_time": "2026-11-28T16:11:58.003+00:00",
-      "duration_ms": 18234,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "352dcfc24a4f4de2a54a919a2559f1df",
-      "call_id": "63737b39-a29e-4f5b-9b78-5396ead1d3b5",
-      "start_time": "2026-11-28T16:02:12.382+00:00",
-      "duration_ms": 18234,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "1e3fbc8dc3764502be3e883165468da4",
-      "call_id": "2b74bccb-efe6-44ca-987e-d72974885165",
-      "start_time": "2026-11-28T16:00:30.017+00:00",
-      "duration_ms": 17958,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "36d4e36d023f4801974bd8afe3ae7599",
-      "call_id": "6fba68da-0222-41ba-a619-234c695a9188",
-      "start_time": "2026-11-28T17:17:25.640+00:00",
-      "duration_ms": 17930,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "fce46255e0544aa3b541330d9b80b1d2",
-      "call_id": "9c354d49-d17d-41c3-9871-50c971d26e4b",
-      "start_time": "2026-11-28T17:00:09.147+00:00",
-      "duration_ms": 17922,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "07d7bb2380da44be8c8f0fa6eb413f67",
-      "call_id": "3f96137e-f69a-4b0c-8a2b-127a9e9325e2",
-      "start_time": "2026-11-28T17:03:07.765+00:00",
-      "duration_ms": 17841,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "a440ae57960b438f9a2d35984d13975a",
-      "call_id": "4f8d7612-d34a-4b5c-8957-dc297abdae43",
-      "start_time": "2026-11-28T16:29:23.800+00:00",
-      "duration_ms": 17793,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "f6a4e4cc1ecf4a8785c2890e7486b9dc",
-      "call_id": "d19fee3f-a6bf-4eaa-ad4e-df9b4acf1d77",
-      "start_time": "2026-11-28T16:10:29.055+00:00",
-      "duration_ms": 17768,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "478fef8891e74730a1c5102692fd944a",
-      "call_id": "ce33f086-c67f-4812-898d-8dbaa556d181",
-      "start_time": "2026-11-28T16:04:48.803+00:00",
-      "duration_ms": 17763,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "b6c446e3122d4aa58e6b0c0eaa3b2e4b",
-      "call_id": "0617e273-3b1c-48ed-aeb0-436f5adcc6f6",
-      "start_time": "2026-11-28T16:27:01.606+00:00",
-      "duration_ms": 17638,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "c0c3baa72a324eeaa58f0b1fec75fa09",
-      "call_id": "9e1142a9-b55a-4c28-baaa-aa759351e8e3",
-      "start_time": "2026-11-28T16:31:41.912+00:00",
-      "duration_ms": 17520,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "7885f9a80a7740a49882d000e9ee2627",
-      "call_id": "e0a33004-4f1d-4956-a93b-c0d8a9fc616a",
-      "start_time": "2026-11-28T17:24:17.171+00:00",
-      "duration_ms": 17488,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "cf26362dd6bd457e89d470eadd3b51dd",
-      "call_id": "aa2ee4ac-992c-4d42-93a6-24cf97d2854c",
-      "start_time": "2026-11-28T16:39:53.689+00:00",
-      "duration_ms": 17441,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "2cfb7dc81c564b06997b1bff18f0ad32",
-      "call_id": "18cd24d9-e383-4336-a712-fa772e262c4b",
-      "start_time": "2026-11-28T17:25:44.745+00:00",
-      "duration_ms": 17381,
-      "status": "success",
-      "reason": null
-     },
-     {
-      "request_id": "41db8006fb9948fca116ee35a834d3aa",
-      "call_id": "801fed1d-bb9f-453a-b904-91d0fe795b16",
-      "start_time": "2026-11-28T17:06:55.357+00:00",
-      "duration_ms": 17362,
       "status": "success",
       "reason": null
      }
