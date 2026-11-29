@@ -123215,16 +123215,16 @@
  "cloud_reply_daily": {
   "schema": "digitalmate/cloud-reply-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-11-29T08:01:06.706590+00:00",
+  "observed_at": "2026-11-29T09:00:59.901041+00:00",
   "source": "production_runtime_profile_events",
   "coverage": {
    "expected_nodes": 6,
    "read_nodes": 6,
    "expected_bindings": 229,
-   "files": 90,
-   "bytes": 5467715,
-   "read_bytes": 5467715,
-   "matched_environments": 45
+   "files": 92,
+   "bytes": 5575154,
+   "read_bytes": 5575154,
+   "matched_environments": 46
   },
   "rejected": {
    "ambiguous_receive": 3
@@ -124201,14 +124201,18 @@
    {
     "date": "2026-11-29",
     "partial": true,
-    "received": 83,
+    "received": 90,
     "normal_response": {
-     "n": 69,
-     "sum_ms": 1495944,
-     "mean_ms": 21680.347826086956,
+     "n": 75,
+     "sum_ms": 1621208,
+     "mean_ms": 21616.106666666667,
      "p50_ms": 20200,
      "p95_ms": 54089,
      "histogram": [
+      [
+       313,
+       1
+      ],
       [
        414,
        1
@@ -124255,7 +124259,7 @@
       ],
       [
        462,
-       2
+       3
       ],
       [
        463,
@@ -124267,6 +124271,10 @@
       ],
       [
        467,
+       1
+      ],
+      [
+       468,
        1
       ],
       [
@@ -124359,7 +124367,7 @@
       ],
       [
        510,
-       1
+       2
       ],
       [
        512,
@@ -124399,10 +124407,14 @@
       ],
       [
        530,
-       1
+       2
       ],
       [
        532,
+       1
+      ],
+      [
+       540,
        1
       ],
       [
@@ -124432,10 +124444,10 @@
      ]
     },
     "quick_send": {
-     "n": 39,
-     "sum_ms": 168446,
-     "mean_ms": 4319.128205128205,
-     "p50_ms": 4498,
+     "n": 43,
+     "sum_ms": 193553,
+     "mean_ms": 4501.232558139535,
+     "p50_ms": 4550,
      "p95_ms": 7025,
      "histogram": [
       [
@@ -124484,7 +124496,7 @@
       ],
       [
        415,
-       1
+       2
       ],
       [
        417,
@@ -124532,10 +124544,14 @@
       ],
       [
        440,
-       2
+       3
       ],
       [
        441,
+       1
+      ],
+      [
+       442,
        1
       ],
       [
@@ -124548,6 +124564,10 @@
       ],
       [
        451,
+       1
+      ],
+      [
+       458,
        1
       ]
      ]
