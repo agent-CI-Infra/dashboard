@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-11-29T06:11:19Z",
+  "updatedAt": "2026-11-29T16:09:54Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -259,6 +259,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 46281540599,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46281540599",
+      "createdAt": "2026-11-29T16:00:36Z",
+      "headSha": "640ca0b2eeaa",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Image build failed: agent_bridge force-include missing dm_model_continuation (release context); fix PR #3007 open, not merged.",
+          "ST/component/E2E/live-wire/Bench all skipped by image needs; artifacts missing (#1710)."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 46231554827,
       "attempt": 1,
