@@ -1,6 +1,381 @@
 {
-  "generatedAt": "2026-11-28T22:00:28.685Z",
+  "generatedAt": "2026-11-29T22:00:21.280Z",
   "items": [
+    {
+      "number": 1605,
+      "title": "[Bug]: Files written before a cancelled run stay in the workspace and never appear as artifacts, with no notice",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T15:44:06Z",
+      "closedAt": null,
+      "waitingHours": 6.270911111111111,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1605"
+    },
+    {
+      "number": 1601,
+      "title": "[Bug]: A run can stay blocked for 20 minutes while the UI still shows it as running, with no reason and no way out",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T14:33:42Z",
+      "closedAt": null,
+      "waitingHours": 7.444244444444444,
+      "comments": 3,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1601"
+    },
+    {
+      "number": 1599,
+      "title": "[Bug]: One request raised five approval cards and each refusal just made the agent try another tool",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T14:08:13Z",
+      "closedAt": null,
+      "waitingHours": 7.868966666666667,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "need-human",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-needs-human"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1599"
+    },
+    {
+      "number": 1598,
+      "title": "[Bug]: Denying a workspace-write approval five times still leaves the file in the workspace through an ungated artifact path",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T14:08:09Z",
+      "closedAt": "2026-11-29T14:18:39Z",
+      "waitingHours": null,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "needs info",
+        "need-human",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-needs-human"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1598"
+    },
+    {
+      "number": 1594,
+      "title": "[Bug]: A run under no-network mode still reaches the network through an invisible one-time grant",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:43:30Z",
+      "closedAt": null,
+      "waitingHours": 8.280911111111111,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1594"
+    },
+    {
+      "number": 1593,
+      "title": "[Bug]: Under the same no-network sandbox policy the same command fails two different ways, one of them looking like DNS trouble",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:43:25Z",
+      "closedAt": null,
+      "waitingHours": 8.2823,
+      "comments": 1,
+      "labels": [
+        "bug",
+        "confirmed",
+        "need-human",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-needs-human"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1593"
+    },
+    {
+      "number": 1592,
+      "title": "[Bug]: The sidebar toggle is named after the action in one state and after the state in the other",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:41Z",
+      "closedAt": "2026-11-29T13:30:56Z",
+      "waitingHours": null,
+      "comments": 0,
+      "labels": [
+        "bug",
+        "bug/P3"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1592"
+    },
+    {
+      "number": 1591,
+      "title": "[Bug]: The row menu on sub-session rows is hover-only, so it cannot be reached by keyboard or touch",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:37Z",
+      "closedAt": "2026-11-29T13:44:05Z",
+      "waitingHours": null,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "bug/P2",
+        "bot-reviewed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1591"
+    },
+    {
+      "number": 1590,
+      "title": "[Bug]: The workspace panel takes 1.5-2.9 s to open and renders every session group at once",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:33Z",
+      "closedAt": null,
+      "waitingHours": 8.630077777777778,
+      "comments": 1,
+      "labels": [
+        "bug",
+        "needs info",
+        "bug/P2",
+        "bot-reviewed",
+        "performance",
+        "bot-needs-human"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1590"
+    },
+    {
+      "number": 1589,
+      "title": "[Bug]: Install-source options are hard-coded English labels in the Chinese settings UI",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:24Z",
+      "closedAt": null,
+      "waitingHours": 8.632577777777778,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P3",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1589"
+    },
+    {
+      "number": 1588,
+      "title": "[Bug]: Settings - Skills lists 17 switches that cannot be operated on the native executor",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:20Z",
+      "closedAt": "2026-11-29T13:31:19Z",
+      "waitingHours": null,
+      "comments": 1,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P3",
+        "bot-reviewed",
+        "bot-needs-human"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1588"
+    },
+    {
+      "number": 1587,
+      "title": "[Bug]: Settings - Web search is a dead page on the native backend even though that backend has configurable search",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:17Z",
+      "closedAt": null,
+      "waitingHours": 8.634522222222222,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P3",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1587"
+    },
+    {
+      "number": 1586,
+      "title": "[Bug]: Test connection saves the model before testing and Cancel does not roll the record back",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:08Z",
+      "closedAt": null,
+      "waitingHours": 8.637022222222223,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1586"
+    },
+    {
+      "number": 1585,
+      "title": "[Bug]: A failed model connection test shows an untranslated sentence with a vague support-is-unknown verdict",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:03Z",
+      "closedAt": "2026-11-29T13:44:07Z",
+      "waitingHours": null,
+      "comments": 3,
+      "labels": [
+        "bug",
+        "bug/P2",
+        "bot-reviewed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1585"
+    },
+    {
+      "number": 1584,
+      "title": "[Bug]: Editing one line of a report takes 4m55s because the reviewer re-proves numbers the same turn computed",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:22:00Z",
+      "closedAt": "2026-11-29T13:54:39Z",
+      "waitingHours": null,
+      "comments": 1,
+      "labels": [
+        "bug",
+        "need-human",
+        "bug/P2",
+        "bot-reviewed",
+        "performance",
+        "bot-needs-human"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1584"
+    },
+    {
+      "number": 1583,
+      "title": "[Bug]: A turn that stops after its first tool calls is reported as completed, with no hint that nothing was produced",
+      "author": "HongyeZhou",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T13:20:14Z",
+      "closedAt": null,
+      "waitingHours": 8.668688888888889,
+      "comments": 3,
+      "labels": [
+        "bug",
+        "confirmed",
+        "need-human",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1583"
+    },
+    {
+      "number": 1582,
+      "title": "[Feature]: [Tracking] 超限会话的冻结快照降级选项（②不写快照记 omission / ③快速失败本地化）",
+      "author": "yuanzhou75",
+      "contributionType": "internal",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T12:36:46Z",
+      "closedAt": null,
+      "waitingHours": 9.393133333333333,
+      "comments": 1,
+      "labels": [
+        "feature",
+        "bot-reviewed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1582"
+    },
+    {
+      "number": 1576,
+      "title": "[Bug]: Saving proxy settings collapses \"Advanced: saved proxies\", so issue-143-proxy-settings fails when the save finishes first",
+      "author": "zhaozhaozz",
+      "contributionType": "internal",
+      "state": "closed",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T09:41:08Z",
+      "closedAt": "2026-11-29T11:17:18Z",
+      "waitingHours": null,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1576"
+    },
+    {
+      "number": 1561,
+      "title": "[Bug]: Project Skill Library proposals are marked as published, but the skills are missing from the Web UI",
+      "author": "Yunnnning",
+      "contributionType": "external",
+      "state": "open",
+      "isPullRequest": false,
+      "createdAt": "2026-11-29T07:06:29Z",
+      "closedAt": null,
+      "waitingHours": 14.897855555555555,
+      "comments": 2,
+      "labels": [
+        "bug",
+        "confirmed",
+        "bug/P2",
+        "bot-reviewed",
+        "bot-developed"
+      ],
+      "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1561"
+    },
     {
       "number": 1559,
       "title": "[Bug]: The web client continues a degraded research copy with no warning",
@@ -10,7 +385,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T14:27:03Z",
       "closedAt": null,
-      "waitingHours": 7.557134722222222,
+      "waitingHours": 31.55507777777778,
       "comments": 2,
       "labels": [
         "bug",
@@ -29,7 +404,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T09:27:58Z",
       "closedAt": null,
-      "waitingHours": 12.541856944444444,
+      "waitingHours": 36.5398,
       "comments": 2,
       "labels": [
         "bug",
@@ -86,7 +461,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T08:05:58Z",
       "closedAt": null,
-      "waitingHours": 13.90852361111111,
+      "waitingHours": 37.90646666666667,
       "comments": 2,
       "labels": [
         "bug",
@@ -127,8 +502,8 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T08:01:16Z",
       "closedAt": null,
-      "waitingHours": 13.986856944444444,
-      "comments": 2,
+      "waitingHours": 37.9848,
+      "comments": 9,
       "labels": [
         "bug",
         "confirmed",
@@ -147,7 +522,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T07:39:17Z",
       "closedAt": null,
-      "waitingHours": 14.353245833333334,
+      "waitingHours": 38.35118888888889,
       "comments": 2,
       "labels": [
         "bug",
@@ -189,7 +564,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T07:22:46Z",
       "closedAt": null,
-      "waitingHours": 14.628523611111111,
+      "waitingHours": 38.626466666666666,
       "comments": 5,
       "labels": [
         "bug",
@@ -227,7 +602,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T06:50:58Z",
       "closedAt": null,
-      "waitingHours": 15.15852361111111,
+      "waitingHours": 39.15646666666667,
       "comments": 2,
       "labels": [
         "bug",
@@ -247,7 +622,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T06:50:48Z",
       "closedAt": null,
-      "waitingHours": 15.161301388888889,
+      "waitingHours": 39.15924444444445,
       "comments": 2,
       "labels": [
         "bug",
@@ -308,7 +683,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T06:49:37Z",
       "closedAt": null,
-      "waitingHours": 15.181023611111112,
+      "waitingHours": 39.17896666666667,
       "comments": 1,
       "labels": [
         "bug",
@@ -324,18 +699,17 @@
       "title": "[Bug]: Desktop mocked E2E panel-interactions version-menu assertion is stale, failing every merge group based on 1d2c8726d",
       "author": "agent-ci-infra-bot[bot]",
       "contributionType": "unknown",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-28T05:52:15Z",
-      "closedAt": null,
-      "waitingHours": 16.13713472222222,
-      "comments": 3,
+      "closedAt": "2026-11-29T09:03:45Z",
+      "waitingHours": null,
+      "comments": 5,
       "labels": [
         "bug",
         "confirmed",
         "bug/P1",
-        "bot-reviewed",
-        "bot-developing"
+        "bot-reviewed"
       ],
       "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/1522"
     },
@@ -363,11 +737,11 @@
       "title": "[Feature]: Search finds Sessions by name and title only; message content is never searched",
       "author": "yuanzhou75",
       "contributionType": "internal",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-28T03:37:35Z",
-      "closedAt": null,
-      "waitingHours": 18.38157916666667,
+      "closedAt": "2026-11-29T10:29:32Z",
+      "waitingHours": null,
       "comments": 2,
       "labels": [
         "feature",
@@ -405,7 +779,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T02:23:15Z",
       "closedAt": null,
-      "waitingHours": 19.620468055555556,
+      "waitingHours": 43.61841111111111,
       "comments": 1,
       "labels": [
         "documentation",
@@ -424,7 +798,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-28T02:23:13Z",
       "closedAt": null,
-      "waitingHours": 19.62102361111111,
+      "waitingHours": 43.618966666666665,
       "comments": 1,
       "labels": [
         "enhancement",
@@ -496,12 +870,12 @@
       "title": "Release L5 real E2E: a Biomni case that passed only after its retry is reported MISSING_OR_DUPLICATE_METRICS, so real-report fails and the release is not published",
       "author": "agent-ci-infra-bot[bot]",
       "contributionType": "unknown",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-27T07:20:55Z",
-      "closedAt": null,
-      "waitingHours": 38.65935694444445,
-      "comments": 3,
+      "closedAt": "2026-11-29T08:47:10Z",
+      "waitingHours": null,
+      "comments": 4,
       "labels": [
         "bug",
         "ci-failed",
@@ -543,7 +917,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-27T06:40:18Z",
       "closedAt": null,
-      "waitingHours": 39.33630138888889,
+      "waitingHours": 63.334244444444444,
       "comments": 3,
       "labels": [
         "bug",
@@ -559,11 +933,11 @@
       "title": "[Bug]: The desktop settings surface is modal for the pointer but not for the keyboard",
       "author": "yuanzhou75",
       "contributionType": "internal",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-27T06:39:44Z",
-      "closedAt": null,
-      "waitingHours": 39.34574583333333,
+      "closedAt": "2026-11-29T10:58:29Z",
+      "waitingHours": null,
       "comments": 3,
       "labels": [
         "bug",
@@ -651,12 +1025,12 @@
       "title": "[Bug]: the session's Idea Tree research list still re-reads every research's full tree every 5 s",
       "author": "HongyeZhou",
       "contributionType": "internal",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-26T16:00:53Z",
-      "closedAt": null,
-      "waitingHours": 53.99324583333333,
-      "comments": 2,
+      "closedAt": "2026-11-29T01:29:45Z",
+      "waitingHours": null,
+      "comments": 3,
       "labels": [
         "bug",
         "confirmed",
@@ -672,12 +1046,12 @@
       "title": "[Bug]: OpenEvolve budget stops still report cancelled work as an empty reply, lose the held-out score and say max_iters",
       "author": "HongyeZhou",
       "contributionType": "internal",
-      "state": "open",
+      "state": "closed",
       "isPullRequest": false,
       "createdAt": "2026-11-26T15:18:52Z",
-      "closedAt": null,
-      "waitingHours": 54.69352361111111,
-      "comments": 1,
+      "closedAt": "2026-11-29T11:32:15Z",
+      "waitingHours": null,
+      "comments": 2,
       "labels": [
         "bug",
         "confirmed",
@@ -875,7 +1249,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-26T07:27:33Z",
       "closedAt": null,
-      "waitingHours": 62.54880138888889,
+      "waitingHours": 86.54674444444444,
       "comments": 2,
       "labels": [
         "bug",
@@ -896,7 +1270,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-26T06:49:11Z",
       "closedAt": null,
-      "waitingHours": 63.18824583333333,
+      "waitingHours": 87.18618888888889,
       "comments": 2,
       "labels": [
         "bug",
@@ -1510,8 +1884,8 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T15:58:31Z",
       "closedAt": null,
-      "waitingHours": 102.03269027777777,
-      "comments": 1,
+      "waitingHours": 126.03063333333333,
+      "comments": 3,
       "labels": [
         "bug",
         "bot-develop"
@@ -1728,7 +2102,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T06:02:19Z",
       "closedAt": null,
-      "waitingHours": 111.96935694444444,
+      "waitingHours": 135.9673,
       "comments": 3,
       "labels": [
         "bug",
@@ -1769,8 +2143,8 @@
       "isPullRequest": false,
       "createdAt": "2026-11-24T02:24:46Z",
       "closedAt": null,
-      "waitingHours": 115.59519027777777,
-      "comments": 0,
+      "waitingHours": 139.59313333333333,
+      "comments": 1,
       "labels": [
         "bug"
       ],
@@ -2051,8 +2425,8 @@
       "isPullRequest": false,
       "createdAt": "2026-11-22T08:18:05Z",
       "closedAt": null,
-      "waitingHours": 157.70657916666667,
-      "comments": 2,
+      "waitingHours": 181.7045222222222,
+      "comments": 6,
       "labels": [
         "bug",
         "confirmed",
@@ -2091,8 +2465,8 @@
       "isPullRequest": false,
       "createdAt": "2026-11-22T08:10:07Z",
       "closedAt": null,
-      "waitingHours": 157.83935694444443,
-      "comments": 1,
+      "waitingHours": 181.8373,
+      "comments": 2,
       "labels": [
         "bug",
         "confirmed",
@@ -2171,8 +2545,8 @@
       "isPullRequest": false,
       "createdAt": "2026-11-22T04:59:56Z",
       "closedAt": null,
-      "waitingHours": 161.00907916666668,
-      "comments": 1,
+      "waitingHours": 185.00702222222222,
+      "comments": 2,
       "labels": [
         "bug",
         "confirmed",
@@ -2568,7 +2942,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-18T20:05:06Z",
       "closedAt": null,
-      "waitingHours": 241.92296805555554,
+      "waitingHours": 265.92091111111114,
       "comments": 4,
       "labels": [
         "ci-failed",
@@ -2605,7 +2979,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-18T19:43:11Z",
       "closedAt": null,
-      "waitingHours": 242.28824583333332,
+      "waitingHours": 266.2861888888889,
       "comments": 5,
       "labels": [
         "bot-developed"
@@ -2899,7 +3273,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-17T07:11:08Z",
       "closedAt": null,
-      "waitingHours": 278.8224125,
+      "waitingHours": 302.8203555555556,
       "comments": 1,
       "labels": [
         "feature",
@@ -4006,7 +4380,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-09T12:31:23Z",
       "closedAt": null,
-      "waitingHours": 465.4849125,
+      "waitingHours": 489.48285555555555,
       "comments": 1,
       "labels": [
         "bot-develop"
@@ -5732,7 +6106,7 @@
       "isPullRequest": false,
       "createdAt": "2026-11-04T01:45:26Z",
       "closedAt": null,
-      "waitingHours": 596.2507458333333,
+      "waitingHours": 620.2486888888889,
       "comments": 2,
       "labels": [
         "feature",
@@ -6734,7 +7108,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-29T04:57:50Z",
       "closedAt": null,
-      "waitingHours": 737.0440791666666,
+      "waitingHours": 761.0420222222223,
       "comments": 1,
       "labels": [],
       "url": "https://github.com/openJiuwen-ai/sciencediscovery/issues/673"
@@ -6778,7 +7152,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-29T04:46:08Z",
       "closedAt": null,
-      "waitingHours": 737.2390791666667,
+      "waitingHours": 761.2370222222222,
       "comments": 0,
       "labels": [
         "enhancement"
@@ -6794,7 +7168,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-29T04:46:06Z",
       "closedAt": null,
-      "waitingHours": 737.2396347222223,
+      "waitingHours": 761.2375777777778,
       "comments": 0,
       "labels": [
         "enhancement"
@@ -7142,7 +7516,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-28T12:03:04Z",
       "closedAt": null,
-      "waitingHours": 753.9568569444444,
+      "waitingHours": 777.9548,
       "comments": 0,
       "labels": [
         "feature"
@@ -7158,7 +7532,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-28T11:44:51Z",
       "closedAt": null,
-      "waitingHours": 754.2604680555555,
+      "waitingHours": 778.2584111111111,
       "comments": 0,
       "labels": [
         "feature",
@@ -7206,7 +7580,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-27T12:03:20Z",
       "closedAt": null,
-      "waitingHours": 777.9524125,
+      "waitingHours": 801.9503555555556,
       "comments": 1,
       "labels": [
         "enhancement",
@@ -7259,7 +7633,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-27T11:44:49Z",
       "closedAt": null,
-      "waitingHours": 778.2610236111111,
+      "waitingHours": 802.2589666666667,
       "comments": 0,
       "labels": [
         "feature",
@@ -7345,7 +7719,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-27T09:14:55Z",
       "closedAt": null,
-      "waitingHours": 780.7593569444444,
+      "waitingHours": 804.7573,
       "comments": 1,
       "labels": [
         "feature"
@@ -7427,7 +7801,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-27T03:00:18Z",
       "closedAt": null,
-      "waitingHours": 787.0029680555556,
+      "waitingHours": 811.0009111111111,
       "comments": 1,
       "labels": [
         "feature",
@@ -7461,7 +7835,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-27T02:59:44Z",
       "closedAt": null,
-      "waitingHours": 787.0124125,
+      "waitingHours": 811.0103555555555,
       "comments": 0,
       "labels": [
         "feature",
@@ -7648,7 +8022,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-27T02:56:16Z",
       "closedAt": null,
-      "waitingHours": 787.0701902777778,
+      "waitingHours": 811.0681333333333,
       "comments": 1,
       "labels": [
         "feature",
@@ -7838,7 +8212,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-23T02:45:21Z",
       "closedAt": null,
-      "waitingHours": 883.2521347222222,
+      "waitingHours": 907.2500777777777,
       "comments": 5,
       "labels": [
         "enhancement",
@@ -8290,7 +8664,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-20T13:21:16Z",
       "closedAt": null,
-      "waitingHours": 944.6535236111112,
+      "waitingHours": 968.6514666666667,
       "comments": 2,
       "labels": [
         "enhancement",
@@ -8474,7 +8848,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-20T06:54:20Z",
       "closedAt": null,
-      "waitingHours": 951.1024125,
+      "waitingHours": 975.1003555555556,
       "comments": 2,
       "labels": [
         "enhancement",
@@ -8628,7 +9002,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-19T15:11:03Z",
       "closedAt": null,
-      "waitingHours": 966.8238013888889,
+      "waitingHours": 990.8217444444444,
       "comments": 1,
       "labels": [
         "enhancement",
@@ -8829,7 +9203,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-19T02:34:05Z",
       "closedAt": null,
-      "waitingHours": 979.4399125,
+      "waitingHours": 1003.4378555555555,
       "comments": 3,
       "labels": [
         "enhancement",
@@ -9511,7 +9885,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-15T03:28:33Z",
       "closedAt": null,
-      "waitingHours": 1074.5321347222223,
+      "waitingHours": 1098.5300777777777,
       "comments": 3,
       "labels": [
         "enhancement"
@@ -9915,7 +10289,7 @@
       "isPullRequest": false,
       "createdAt": "2026-10-11T06:46:31Z",
       "closedAt": null,
-      "waitingHours": 1167.2326902777777,
+      "waitingHours": 1191.2306333333333,
       "comments": 3,
       "labels": [
         "enhancement",
@@ -10216,7 +10590,7 @@
       "isPullRequest": false,
       "createdAt": "2026-09-27T07:56:55Z",
       "closedAt": null,
-      "waitingHours": 1502.0593569444445,
+      "waitingHours": 1526.0573,
       "comments": 0,
       "labels": [
         "feature"
@@ -10368,7 +10742,7 @@
       "isPullRequest": false,
       "createdAt": "2026-09-22T12:03:57Z",
       "closedAt": null,
-      "waitingHours": 1617.9421347222221,
+      "waitingHours": 1641.9400777777778,
       "comments": 0,
       "labels": [
         "feature",
@@ -10711,7 +11085,7 @@
       "isPullRequest": false,
       "createdAt": "2026-09-20T11:25:35Z",
       "closedAt": null,
-      "waitingHours": 1666.5815791666666,
+      "waitingHours": 1690.5795222222223,
       "comments": 5,
       "labels": [
         "help wanted",
@@ -11084,7 +11458,7 @@
       "isPullRequest": false,
       "createdAt": "2026-09-17T00:50:20Z",
       "closedAt": null,
-      "waitingHours": 1749.1690791666667,
+      "waitingHours": 1773.1670222222222,
       "comments": 0,
       "labels": [
         "feature"
@@ -11355,7 +11729,7 @@
       "isPullRequest": false,
       "createdAt": "2026-09-16T09:28:29Z",
       "closedAt": null,
-      "waitingHours": 1764.5332458333332,
+      "waitingHours": 1788.531188888889,
       "comments": 0,
       "labels": [
         "feature"
@@ -11371,7 +11745,7 @@
       "isPullRequest": false,
       "createdAt": "2026-09-16T09:28:26Z",
       "closedAt": null,
-      "waitingHours": 1764.5340791666667,
+      "waitingHours": 1788.5320222222222,
       "comments": 0,
       "labels": [
         "feature",
