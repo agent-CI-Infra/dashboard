@@ -1,9 +1,9 @@
 {
  "schema": "digitalmate/test-matrix@1",
- "generatedAt": "2026-11-29T12:41:52.996Z",
+ "generatedAt": "2026-11-29T20:58:29.148Z",
  "source": {
   "repository": "openJiuwen-ai/DigitalMate",
-  "main": "761a1bc3",
+  "main": "966ef56e",
   "refs": [
    {
     "label": "test/st-complete-coverage",
@@ -25,16 +25,16 @@
   "e2e": 27
  },
  "nightly": {
-  "createdAt": "2026-11-29T06:00:37Z",
-  "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46231554827",
+  "createdAt": "2026-11-29T18:00:28Z",
+  "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46292738929",
   "jobs": {
    "Update HK DigitalMate (latest main)": "failure",
    "Finalize archived REMINDER evidence": "skipped",
    "DigitalMate ST live-wire (Windows)": "failure",
    "Nightly report": "success",
    "Bench (full)": "skipped",
-   "E2E (${{ (inputs.e2e_case || 'all') }})": "skipped",
    "DigitalMate ST (Windows)": "skipped",
+   "E2E (${{ (inputs.e2e_case || 'all') }})": "skipped",
    "DigitalMate ST component (Windows)": "failure"
   }
  },
@@ -78,14 +78,14 @@
  "summary": {
   "layers": {
    "UT": {
-    "cases": 302,
-    "tests": 3503,
+    "cases": 304,
+    "tests": 3517,
     "byStatus": {
-     "ci_lane": 302
+     "ci_lane": 304
     },
     "bySuite": {},
     "byImpl": {
-     "main": 302
+     "main": 304
     }
    },
    "REG": {
@@ -950,6 +950,27 @@
    "title": "ci",
    "module": "ci",
    "file": "tests/unit/ci-gate.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
+   "tests": 6,
+   "layer": "UT",
+   "id": "city-location-access.test.mjs",
+   "title": "city",
+   "module": "city",
+   "file": "tests/unit/city-location-access.test.mjs",
    "impl": "main",
    "status": "ci_lane",
    "lane": "ut.yml"
@@ -4745,7 +4766,7 @@
    "evidence": null,
    "issue": null,
    "note": "",
-   "tests": 16,
+   "tests": 19,
    "layer": "UT",
    "id": "local-calendar-reader.test.mjs",
    "title": "local",
@@ -5381,6 +5402,27 @@
    "title": "mobile",
    "module": "mobile",
    "file": "tests/unit/mobile-conversation-cleanup.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
+   "tests": 5,
+   "layer": "UT",
+   "id": "mobile-device-access-integration.test.mjs",
+   "title": "mobile",
+   "module": "mobile",
+   "file": "tests/unit/mobile-device-access-integration.test.mjs",
    "impl": "main",
    "status": "ci_lane",
    "lane": "ut.yml"
