@@ -123215,16 +123215,16 @@
  "cloud_reply_daily": {
   "schema": "digitalmate/cloud-reply-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-11-30T01:00:57.550152+00:00",
+  "observed_at": "2026-11-30T02:01:05.702537+00:00",
   "source": "production_runtime_profile_events",
   "coverage": {
-   "expected_nodes": 5,
-   "read_nodes": 5,
+   "expected_nodes": 6,
+   "read_nodes": 6,
    "expected_bindings": 230,
-   "files": 0,
-   "bytes": 0,
-   "read_bytes": 0,
-   "matched_environments": 0
+   "files": 268,
+   "bytes": 186736,
+   "read_bytes": 581681,
+   "matched_environments": 133
   },
   "rejected": {
    "ambiguous_receive": 4
@@ -124761,14 +124761,30 @@
    {
     "date": "2026-11-30",
     "partial": true,
-    "received": 35,
+    "received": 44,
     "normal_response": {
-     "n": 20,
-     "sum_ms": 796424,
-     "mean_ms": 39821.2,
-     "p50_ms": 32084,
+     "n": 29,
+     "sum_ms": 990970,
+     "mean_ms": 34171.379310344826,
+     "p50_ms": 27320,
      "p95_ms": 85322,
      "histogram": [
+      [
+       430,
+       1
+      ],
+      [
+       460,
+       1
+      ],
+      [
+       465,
+       1
+      ],
+      [
+       473,
+       1
+      ],
       [
        475,
        1
@@ -124779,6 +124795,10 @@
       ],
       [
        484,
+       1
+      ],
+      [
+       487,
        1
       ],
       [
@@ -124795,7 +124815,11 @@
       ],
       [
        515,
-       2
+       3
+      ],
+      [
+       521,
+       1
       ],
       [
        523,
@@ -124807,6 +124831,14 @@
       ],
       [
        527,
+       1
+      ],
+      [
+       537,
+       1
+      ],
+      [
+       538,
        1
       ],
       [
@@ -124840,10 +124872,10 @@
      ]
     },
     "quick_send": {
-     "n": 14,
-     "sum_ms": 57189,
-     "mean_ms": 4084.9285714285716,
-     "p50_ms": 3936,
+     "n": 17,
+     "sum_ms": 66822,
+     "mean_ms": 3930.705882352941,
+     "p50_ms": 3794,
      "p95_ms": 5899,
      "histogram": [
       [
@@ -124856,11 +124888,19 @@
       ],
       [
        404,
+       2
+      ],
+      [
+       405,
        1
       ],
       [
        410,
        2
+      ],
+      [
+       413,
+       1
       ],
       [
        416,
