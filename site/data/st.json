@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-01T19:06:00.000Z",
+  "updatedAt": "2026-12-01T23:04:51.837Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -337,6 +337,351 @@
         "cases": [],
         "liveWire": null,
         "component": null
+      }
+    },
+    {
+      "runId": 46606410585,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46606410585",
+      "createdAt": "2026-12-01T08:22:55Z",
+      "headSha": "da723f08c72f",
+      "conclusion": "failure",
+      "st": {
+        "runId": "markdown-b7c41865e1ac7b94d15085c3960288bf",
+        "status": "passed",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [],
+        "liveWire": [],
+        "component": [
+          {
+            "suite": "markdown",
+            "title": "Markdown 渲染",
+            "status": "passed",
+            "runId": "markdown-b7c41865e1ac7b94d15085c3960288bf",
+            "issues": [],
+            "cases": [],
+            "fixtures": [
+              {
+                "name": "dash-value",
+                "title": "dash-value",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "three-dash-value",
+                "title": "three-dash-value",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "malformed-separator",
+                "title": "malformed-separator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "short-final-row",
+                "title": "short-final-row",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "open-final-pipe",
+                "title": "open-final-pipe",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "sole-operator",
+                "title": "sole-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "padded-operator",
+                "title": "padded-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "orphan-leading",
+                "title": "orphan-leading",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "orphan-trailing",
+                "title": "orphan-trailing",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "fenced-table",
+                "title": "fenced-table",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "fenced-operator",
+                "title": "fenced-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "comparison",
+                "title": "comparison",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "stream-pending",
+                "title": "stream-pending",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "stream-boundary",
+                "title": "stream-boundary",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-prose-period",
+                "title": "link-prose-period",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-markdown-period",
+                "title": "link-markdown-period",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-balanced-parens",
+                "title": "link-balanced-parens",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-brace-boundary",
+                "title": "link-brace-boundary",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-unmatched-open",
+                "title": "link-unmatched-open",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              }
+            ]
+          },
+          {
+            "suite": "session-proximity",
+            "title": "会话邻近契约",
+            "status": "failed",
+            "runId": "ST-1796106533524-9f61bd",
+            "issues": [
+              "﻿Tool exit code -1.   Property 'action' does not exist on type 'DigitalMateHiveParams'. At File: C:/Users/Administrator/AppData/Local/Temp/DigitalMateDeviceST/9cad1c71fb7546f5ac7a6c3a37ac1b0d/entry/src/ohosTest/ets/test/SessionProximity.test.ets:36:93\n\n\n14 ERROR: 10505001 ArkTS Compiler Error\nError ",
+              "Missing device report or run ID mismatch; stale results are rejected.",
+              "native_topic_projection: missing, duplicate, or invalid case result",
+              "native_capacity_draft: missing, duplicate, or invalid case result",
+              "native_capacity_controls: missing, duplicate, or invalid case result"
+            ],
+            "cases": [
+              {
+                "name": "native_topic_projection",
+                "title": "主题投影",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "native_capacity_draft",
+                "title": "容量与草稿",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "native_capacity_controls",
+                "title": "容量与控件",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              }
+            ],
+            "fixtures": []
+          },
+          {
+            "suite": "suggestions",
+            "title": "建议协议与按钮",
+            "status": "failed",
+            "runId": "suggestions-eb70ee7c3971097666a21253cfed6533",
+            "issues": [
+              "ENOENT: no such file or directory, open 'C:\\actions-runner\\_work\\DigitalMate\\DigitalMate\\client\\harmonyos\\cloud-adapter\\src\\main\\ets\\digitalmate\\DigitalMateProtocol.ets'"
+            ],
+            "cases": [],
+            "fixtures": []
+          }
+        ],
+        "cases": [
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          },
+          {
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": null,
+            "stage": "",
+            "detail": "Parser contract and native rendered text verified"
+          }
+        ]
       }
     },
     {
