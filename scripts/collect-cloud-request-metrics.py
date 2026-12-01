@@ -877,6 +877,9 @@ def with_workspace_traces(previous, traces):
         existing[day['date']] = dict(day)
     result['days'] = [existing[key] for key in sorted(existing)]
     result['cloud_trace_collection'] = traces
+    observed_at = traces.get('generated_at')
+    if isinstance(observed_at, str) and observed_at:
+        result['generated_at'] = observed_at
     if any(isinstance(day.get('anomaly'), dict) for day in traces.get('request_daily_metrics', [])):
         result['anomaly_version'] = 3
         result['definitions'] = {**result.get('definitions', {}),

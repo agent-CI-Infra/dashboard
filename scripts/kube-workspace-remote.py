@@ -72,7 +72,11 @@ def diagnose(names):
     counts = {'workspaces': len(names), 'workspace_missing': 0, 'digitalmate_missing': 0,
               'workswarm_missing': 0, 'process_log_missing': 0, 'process_logs': 0,
               'oversized_process_logs': 0, 'rotated_log_workspaces': 0, 'rotated_log_files': 0,
-              'largest_process_log_bytes': 0, 'oversized_tail_dispatches': 0}
+              'largest_process_log_bytes': 0, 'oversized_tail_dispatches': 0,
+              'oversized_tail_dispatch_id_missing': 0, 'oversized_tail_dispatch_id_valid': 0,
+              'oversized_tail_dispatch_id_other': 0, 'oversized_tail_stream_terminals': 0,
+              'oversized_tail_terminal_id_missing': 0, 'oversized_tail_terminal_id_valid': 0,
+              'oversized_tail_terminal_id_other': 0}
     latest_mtime = None
     latest_oversized_tail_day = None
     tail_bytes = 8 * 1024 * 1024
@@ -136,6 +140,16 @@ def diagnose(names):
                 latest_oversized_tail_day = max(latest_oversized_tail_day or day, day)
                 if b'[MessageHandler] dispatch:' in line:
                     counts['oversized_tail_dispatches'] += 1
+                    marker = re.search(rb'request_id=([^\s,;]+)', line)
+                    kind = ('missing' if not marker else 'valid' if re.fullmatch(
+                        rb'digitalmate-[A-Za-z0-9_-]{1,128}', marker.group(1)) else 'other')
+                    counts['oversized_tail_dispatch_id_' + kind] += 1
+                if b'[MessageHandler] Stream ' in line and b'total_chunks=' in line:
+                    counts['oversized_tail_stream_terminals'] += 1
+                    marker = re.search(rb'request_id=([^\s,;]+)', line)
+                    kind = ('missing' if not marker else 'valid' if re.fullmatch(
+                        rb'digitalmate-[A-Za-z0-9_-]{1,128}', marker.group(1)) else 'other')
+                    counts['oversized_tail_terminal_id_' + kind] += 1
 
     if latest_mtime is not None:
         counts['latest_process_log_mtime_day'] = dt.datetime.fromtimestamp(
