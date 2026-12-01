@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-01T04:13:53Z",
+  "updatedAt": "2026-12-01T06:03:52Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -259,6 +259,248 @@
     }
   ],
   "runs": [
+    {
+      "runId": 46572868244,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46572868244",
+      "createdAt": "2026-12-01T04:00:44Z",
+      "headSha": "cd6c90e3afdb2afc2f55821de1860080b9143bde",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "nightly-46572868244-1",
+        "status": "failed",
+        "mode": "business",
+        "runner": "digitalmate-win-st-01",
+        "machine": "PC-20261103OHIZ",
+        "issues": [
+          "ST 8/13: 5 timeouts (txt download, file-to-file, structured_choice, reset_detached_recovery, skill_default_generation); tracked #2139/#2138.",
+          "E2E blocked at install: sign info inconsistent; 0 cases executed.",
+          "live-wire 5/6 passed; artifact blocked by device PDF capability.",
+          "component 5/5 passed; image PASS; archive e2e lane missing."
+        ],
+        "cases": [
+          {
+            "name": "real_model_text_reply",
+            "key": "text",
+            "title": "文本回复",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 2578,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "生成可投递文档并下载校验（PDF+DOCX）",
+            "key": "",
+            "title": "生成可投递文档并下载校验（PDF+DOCX）",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 245776,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "real_model_multi_turn",
+            "key": "multi",
+            "title": "三轮对话与上下文更新",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 16303,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "文件 → 文本",
+            "key": "",
+            "title": "文件 → 文本",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 8551,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "文件 → 文件",
+            "key": "",
+            "title": "文件 → 文件",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 250566,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "结构化选项交互",
+            "key": "",
+            "title": "结构化选项交互",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 308064,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "real_model_structured_choice_home",
+            "key": "",
+            "title": "real_model_structured_choice_home",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 17846,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "reset_detached_recovery",
+            "key": "",
+            "title": "reset_detached_recovery",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 307281,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "附件元数据冲突",
+            "key": "",
+            "title": "附件元数据冲突",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 8502,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "attachment_corrupt_recovery",
+            "key": "attachment-corrupt-recovery",
+            "title": "损坏图片与文本恢复",
+            "coverageId": "ATT-02",
+            "status": "passed",
+            "elapsedMs": 3723,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "原图内容理解",
+            "key": "",
+            "title": "原图内容理解",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 4519,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "skill_default_generation",
+            "key": "",
+            "title": "skill_default_generation",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 600001,
+            "stage": "business",
+            "detail": ""
+          },
+          {
+            "name": "skill_default_parsing",
+            "key": "",
+            "title": "skill_default_parsing",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 12088,
+            "stage": "business",
+            "detail": ""
+          }
+        ],
+        "liveWire": [
+          {
+            "suite": "connection",
+            "caseName": "gateway_connection",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "business",
+            "caseName": "business",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "identity",
+            "caseName": "identity",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "forward",
+            "caseName": "forward",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "chunks",
+            "caseName": "chunks",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "artifact",
+            "caseName": "artifact-receipt-matrix",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "Device PDF capability missing: PdfDocument undefined (ART-01)."
+            ]
+          }
+        ],
+        "component": [
+          {
+            "suite": "artifact-versions",
+            "title": "产物版本与分组",
+            "status": "passed",
+            "runId": "",
+            "issues": [],
+            "cases": []
+          },
+          {
+            "suite": "attachment-policy",
+            "title": "本地附件策略",
+            "status": "passed",
+            "runId": "",
+            "issues": [],
+            "cases": []
+          },
+          {
+            "suite": "markdown",
+            "title": "Markdown 渲染",
+            "status": "passed",
+            "runId": "",
+            "issues": [],
+            "cases": []
+          },
+          {
+            "suite": "session-proximity",
+            "title": "会话邻近契约",
+            "status": "passed",
+            "runId": "",
+            "issues": [],
+            "cases": []
+          },
+          {
+            "suite": "suggestions",
+            "title": "建议协议与按钮",
+            "status": "passed",
+            "runId": "",
+            "issues": [],
+            "cases": []
+          }
+        ]
+      }
+    },
     {
       "runId": 46363360239,
       "attempt": 1,
