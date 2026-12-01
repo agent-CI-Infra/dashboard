@@ -72,13 +72,13 @@ def diagnose(names):
     counts = {'workspaces': len(names), 'workspace_missing': 0, 'digitalmate_missing': 0,
               'workswarm_missing': 0, 'process_log_missing': 0, 'process_logs': 0,
               'oversized_process_logs': 0, 'rotated_log_workspaces': 0, 'rotated_log_files': 0,
-              'largest_process_log_bytes': 0, 'oversized_tail_dispatches': 0,
-              'oversized_tail_dispatch_id_missing': 0, 'oversized_tail_dispatch_id_valid': 0,
-              'oversized_tail_dispatch_id_other': 0, 'oversized_tail_stream_terminals': 0,
-              'oversized_tail_terminal_id_missing': 0, 'oversized_tail_terminal_id_valid': 0,
-              'oversized_tail_terminal_id_other': 0}
+              'largest_process_log_bytes': 0, 'large_process_logs': 0,
+              'large_tail_dispatches': 0, 'large_tail_dispatch_id_missing': 0,
+              'large_tail_dispatch_id_valid': 0, 'large_tail_dispatch_id_other': 0,
+              'large_tail_stream_terminals': 0, 'large_tail_terminal_id_missing': 0,
+              'large_tail_terminal_id_valid': 0, 'large_tail_terminal_id_other': 0}
     latest_mtime = None
-    latest_oversized_tail_day = None
+    latest_large_tail_day = None
     tail_bytes = 8 * 1024 * 1024
     for name in names:
         try:
@@ -122,10 +122,15 @@ def diagnose(names):
         counts['process_logs'] += 1
         counts['largest_process_log_bytes'] = max(counts['largest_process_log_bytes'], size)
         latest_mtime = max(latest_mtime or stat.st_mtime, stat.st_mtime)
-        if size <= MAX_LOG:
+        if size > MAX_LOG:
+            counts['oversized_process_logs'] += 1
+        # Inspect the tail of logs that exceeded the collector's former 200 MB
+        # limit even when the current parser can now read them. This diagnostic
+        # is aggregate-only and runs only for an explicit validation dispatch.
+        if size <= 200_000_000:
             continue
 
-        counts['oversized_process_logs'] += 1
+        counts['large_process_logs'] += 1
         offset = max(0, size - tail_bytes)
         with process_log.open('rb') as handle:
             handle.seek(offset)
@@ -137,25 +142,25 @@ def diagnose(names):
                 except (UnicodeDecodeError, ValueError):
                     continue
                 day = timestamp.date().isoformat()
-                latest_oversized_tail_day = max(latest_oversized_tail_day or day, day)
+                latest_large_tail_day = max(latest_large_tail_day or day, day)
                 if b'[MessageHandler] dispatch:' in line:
-                    counts['oversized_tail_dispatches'] += 1
+                    counts['large_tail_dispatches'] += 1
                     marker = re.search(rb'request_id=([^\s,;]+)', line)
                     kind = ('missing' if not marker else 'valid' if re.fullmatch(
                         rb'digitalmate-[A-Za-z0-9_-]{1,128}', marker.group(1)) else 'other')
-                    counts['oversized_tail_dispatch_id_' + kind] += 1
+                    counts['large_tail_dispatch_id_' + kind] += 1
                 if b'[MessageHandler] Stream ' in line and b'total_chunks=' in line:
-                    counts['oversized_tail_stream_terminals'] += 1
+                    counts['large_tail_stream_terminals'] += 1
                     marker = re.search(rb'request_id=([^\s,;]+)', line)
                     kind = ('missing' if not marker else 'valid' if re.fullmatch(
                         rb'digitalmate-[A-Za-z0-9_-]{1,128}', marker.group(1)) else 'other')
-                    counts['oversized_tail_terminal_id_' + kind] += 1
+                    counts['large_tail_terminal_id_' + kind] += 1
 
     if latest_mtime is not None:
         counts['latest_process_log_mtime_day'] = dt.datetime.fromtimestamp(
             latest_mtime, dt.timezone.utc).date().isoformat()
-    if latest_oversized_tail_day is not None:
-        counts['latest_oversized_tail_day'] = latest_oversized_tail_day
+    if latest_large_tail_day is not None:
+        counts['latest_large_tail_day'] = latest_large_tail_day
     return counts
 
 

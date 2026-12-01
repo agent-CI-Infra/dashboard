@@ -307,8 +307,12 @@ def collect_with_fallback():
         try:
             return collect()
         except (Exception, SystemExit) as sfs_error:
-            print(f'SFS collection unavailable ({type(sfs_error).__name__}); trying the direct production workspace API',
+            reason = safe_sfs_failure_reason(sfs_error)
+            print(f'SFS collection unavailable ({reason});',
                   file=sys.stderr, flush=True)
+            if validation_only_requested():
+                raise SystemExit(f'SFS validation-only stopped before API fallback ({reason})')
+            print('Trying the direct production workspace API.', file=sys.stderr, flush=True)
             try:
                 result = collector.traces.collect()
                 count, read, coverage = log_request_coverage('Production workspace API', result)
@@ -334,6 +338,28 @@ def collect_with_fallback():
             return result
     finally:
         _restore_kube_fallback(temp_path, original_kubeconfig, original_fallback)
+
+
+def safe_sfs_failure_reason(error):
+    """Expose only allowlisted SFS failure categories and numeric coverage."""
+    message = str(error)
+    ssh = re.fullmatch(
+        r'SFS SSH collection failed \((authentication|host verification|transport|remote reader)\); '
+        r'previous snapshot retained', message)
+    if ssh:
+        return f'SFS SSH {ssh.group(1)} failure'
+    if message == 'SFS SSH returned invalid collection data':
+        return 'SFS SSH returned invalid collection data'
+    coverage = re.fullmatch(
+        r'(SFS|Hive SFS) coverage below 95% \((\d+)/(\d+), (?:unavailable|\d+(?:\.\d+)?%)\); '
+        r'previous snapshot retained', message)
+    if coverage:
+        return f'{coverage.group(1)} coverage below 95% ({coverage.group(2)}/{coverage.group(3)})'
+    if message in ('no production bindings', 'no unambiguous production workspaces',
+                   'ADX_TOKEN is required to select production bindings',
+                   'SFS_SSH_KEY_FILE and SFS_KNOWN_HOSTS_FILE are required'):
+        return message
+    return type(error).__name__
 
 
 def main():
