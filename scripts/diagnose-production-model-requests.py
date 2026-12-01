@@ -50,9 +50,9 @@ def target_list(value):
     for raw in value.split(','):
         date_text, separator, request_id = raw.strip().partition(':')
         if not separator or not REQUEST_ID.fullmatch(request_id):
-            raise ValueError('Each target must be YYYY-MM-DD:request_id')
-        day = datetime.strptime(date_text, '%Y-%m-%d').date()
-        target = (day, request_id)
+            raise ValueError('Each target must be YYYY-MM-DDTHH-MM:request_id')
+        at = datetime.strptime(date_text, '%Y-%m-%dT%H-%M').replace(tzinfo=SHANGHAI)
+        target = (at, request_id)
         if target not in targets:
             targets.append(target)
     if not targets or len(targets) > 5:
@@ -89,17 +89,17 @@ def main():
     key = os.environ['PRODUCTION_GATEWAY_KEY']
     collector = load_collector()
     output = []
-    for day, request_id in target_list(sys.argv[1]):
-        local_start = datetime.combine(day, time.min, SHANGHAI)
-        start = local_start.astimezone(timezone.utc)
-        end = (local_start + timedelta(days=1)).astimezone(timezone.utc)
+    for at, request_id in target_list(sys.argv[1]):
+        start = (at - timedelta(minutes=10)).astimezone(timezone.utc)
+        end = (at + timedelta(minutes=10)).astimezone(timezone.utc)
+        print(json.dumps({'query_start': start.isoformat(), 'query_end': end.isoformat()}), flush=True)
         rows = collector.fetch_rows(key, start, end)
         matches = []
         for row in rows:
             metadata = row.get('metadata') if isinstance(row.get('metadata'), dict) else {}
             if row.get('request_id') == request_id or metadata.get('litellm_call_id') == request_id:
                 matches.append(safe_row(row, collector))
-        output.append({'date': day.isoformat(), 'found': len(matches) == 1,
+        output.append({'date': at.date().isoformat(), 'found': len(matches) == 1,
                        'match_count': len(matches), 'request': matches[0] if len(matches) == 1 else None})
     print(json.dumps(output, ensure_ascii=False, sort_keys=True))
 
