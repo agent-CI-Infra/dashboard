@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-01T16:12:00Z",
+  "updated_at": "2026-12-01T19:06:00Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-46709858972-1",
+      "branch": "main",
+      "createdAt": "2026-12-01T18:01:12Z",
+      "status": "blocked",
+      "reason": "Simulator driver incompatible with HM-C1 (#2578); E2E skipped, 0 cases; ST/component historical archive prep failed; no E2E verdict."
+    },
     {
       "run_id": "nightly-46686236188-1",
       "branch": "release_v0.1.13",
