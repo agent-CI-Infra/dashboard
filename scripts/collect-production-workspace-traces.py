@@ -213,6 +213,8 @@ def read_log(item, *, request_inventory=None):
     correlations = {}
     usage = {}
     parse_diagnostics = collections.Counter()
+    dispatch_days = collections.Counter()
+    terminal_days = collections.Counter()
     today = dt.datetime.now(CST).date()
     cutoff = dt.datetime.combine(today - dt.timedelta(days=SUMMARY_DAYS - 1), dt.time.min, CST).timestamp()
     for line in download_log(query):
@@ -233,8 +235,10 @@ def read_log(item, *, request_inventory=None):
                 parse_diagnostics['future_timestamp_lines'] += 1
             if '[MessageHandler] dispatch:' in line:
                 parse_diagnostics['dispatch_marker_lines'] += 1
+                dispatch_days[day.isoformat()] += 1
             if '[MessageHandler] Stream ' in line and 'total_chunks=' in line:
                 parse_diagnostics['terminal_marker_lines'] += 1
+                terminal_days[day.isoformat()] += 1
         if day <= today and ('llm_call_error' in line or '[MessageHandler] Stream 异常:' in line):
             record_timeout(usage.setdefault(day.isoformat(), new_usage()), line)
         if day <= today and "[JiuWenSwarmDeepAdapter] llm_usage chunk: type='llm_usage'" in line:
@@ -338,6 +342,8 @@ def read_log(item, *, request_inventory=None):
                                                      and span[1] >= span[0] for span in requests.values())
         parse_diagnostics['recent_inventory_requests'] = len(inventory)
         parse_diagnostics['metric_rows'] = len(result)
+        parse_diagnostics.update({'dispatch_day_' + day: count for day, count in dispatch_days.items()})
+        parse_diagnostics.update({'terminal_day_' + day: count for day, count in terminal_days.items()})
         usage['_request_log_diagnostics'] = dict(parse_diagnostics)
     return query, result, 'ok', dict(usage)
 
