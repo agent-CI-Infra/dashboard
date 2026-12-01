@@ -264,7 +264,7 @@ def _build_hive_request_lifecycle(con, candidate, start_ms, end_ms):
                     and start_ms <= user[1] <= delivery[0]):
                 claim = reply[0] if reply and _valid_stamp(reply[0]) and user[1] <= reply[0] <= delivery[0] else None
                 quick = reply[1] if (reply and reply[2] == 'COMMITTED' and _valid_stamp(reply[1])
-                                     and user[1] <= reply[1] <= delivery[0]) else None
+                                     and user[1] <= reply[1] <= ended) else None
                 beebou = {'input_ms': user[1], 'claim_ms': claim, 'quick_ms': quick,
                           'dispatch_ms': delivery[0], 'session_ref': session_ref}
     origin = min(value for value in (
