@@ -35,6 +35,14 @@ def safe_count(value):
     return value if type(value) is int and value >= 0 else None
 
 
+def safe_attempt_count(value):
+    if type(value) is int and value >= 0:
+        return value
+    if isinstance(value, (list, dict)):
+        return len(value)
+    return None
+
+
 def safe_duration(value):
     if isinstance(value, bool):
         return None
@@ -66,6 +74,16 @@ def safe_row(row, collector):
     first = row.get('completionStartTime')
     end = row.get('endTime')
     spend = metadata.get('spend_logs_metadata')
+    completion_tokens = safe_count(row.get('completion_tokens'))
+    after_first_token_ms = elapsed_ms(first, end, collector)
+    usage_counts = {}
+    for container_name in ('additional_usage_values', 'usage_object'):
+        container = metadata.get(container_name)
+        if isinstance(container, dict):
+            for key, value in container.items():
+                if (re.search(r'token|duration|time|_ms$', str(key), re.I)
+                        and type(value) in (int, float) and math.isfinite(value) and value >= 0):
+                    usage_counts[f'{container_name}.{key}'] = value
     return {
         'request_id': row.get('request_id'),
         'litellm_call_id': metadata.get('litellm_call_id'),
@@ -77,11 +95,21 @@ def safe_row(row, collector):
         'status': str(row.get('status') or ''),
         'stream': collector.stream_state(row),
         'prompt_tokens': safe_count(row.get('prompt_tokens')),
-        'completion_tokens': safe_count(row.get('completion_tokens')),
+        'completion_tokens': completion_tokens,
         'ttft_ms': elapsed_ms(start, first, collector),
-        'after_first_token_ms': elapsed_ms(first, end, collector),
-        'metadata_field_names': sorted(str(key) for key in metadata),
-        'spend_metadata_field_names': sorted(str(key) for key in spend) if isinstance(spend, dict) else [],
+        'after_first_token_ms': after_first_token_ms,
+        'completion_tokens_per_second': round(completion_tokens / (after_first_token_ms / 1000), 2)
+        if completion_tokens and after_first_token_ms else None,
+        'litellm_overhead_time_ms': safe_duration(metadata.get('litellm_overhead_time_ms')),
+        'attempted_retries_count': safe_attempt_count(metadata.get('attempted_retries')),
+        'attempted_fallbacks_count': safe_attempt_count(metadata.get('attempted_fallbacks')),
+        'max_retries': safe_count(metadata.get('max_retries')),
+        'routing_decision_fields': sorted(str(key) for key in metadata.get('routing_decision', {}))
+        if isinstance(metadata.get('routing_decision'), dict) else [],
+        'router_metadata_fields': sorted(str(key) for key in metadata.get('router_metadata', {}))
+        if isinstance(metadata.get('router_metadata'), dict) else [],
+        'additional_usage_counts': usage_counts,
+        'spend_metadata_fields': sorted(str(key) for key in spend) if isinstance(spend, dict) else [],
     }
 
 
