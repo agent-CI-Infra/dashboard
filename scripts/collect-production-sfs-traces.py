@@ -380,7 +380,8 @@ def main():
     if hive_daily is not None:
         result['hive_daily'] = retain_hive_daily(previous.get('hive_daily'), hive_daily)
     Path(sys.argv[1]).write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-    print('SFS collection complete; sanitized aggregate prepared', file=sys.stderr)
+    print(f'{traces.get("collection_source", "unknown")} collection complete; sanitized aggregate prepared',
+          file=sys.stderr)
 
 
 if __name__ == '__main__':
