@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-01T06:03:52Z",
+  "updatedAt": "2026-12-01T06:43:13.129Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -67,6 +67,15 @@
       "requirement": ""
     },
     {
+      "name": "session_isolation_parallel",
+      "key": "session-isolation-parallel",
+      "title": "双会话并发隔离",
+      "coverageId": "CON-01",
+      "group": "business",
+      "nightly": true,
+      "requirement": ""
+    },
+    {
       "name": "duplicate_downlink_idempotent",
       "key": "duplicate-downlink-idempotent",
       "title": "同一真实确认帧三次下行与幂等恢复",
@@ -76,10 +85,28 @@
       "requirement": "live-wire"
     },
     {
+      "name": "protocol_invalid_task_identity",
+      "key": "protocol-invalid-task-identity",
+      "title": "当前真实下行 task_id 八种异常与原事件恢复",
+      "coverageId": "PRO-02",
+      "group": "business",
+      "nightly": false,
+      "requirement": "live-wire"
+    },
+    {
       "name": "protocol_unknown_event_forward_compat",
       "key": "protocol-unknown-event-forward-compat",
       "title": "当前真实事件的未知类型和新增字段兼容",
       "coverageId": "PRO-03",
+      "group": "business",
+      "nightly": false,
+      "requirement": "live-wire"
+    },
+    {
+      "name": "protocol_malformed_optional_fields",
+      "key": "protocol-malformed-optional-fields",
+      "title": "不同实时增量的 segment_id/earlier 八种类型异常",
+      "coverageId": "PRO-01",
       "group": "business",
       "nightly": false,
       "requirement": "live-wire"
@@ -101,6 +128,15 @@
       "group": "business",
       "nightly": true,
       "requirement": ""
+    },
+    {
+      "name": "artifact_receipt_required",
+      "key": "artifact-receipt-required",
+      "title": "真实产物的缺失回执、无效 ID、不可读内容与恢复",
+      "coverageId": "ART-01",
+      "group": "business",
+      "nightly": false,
+      "requirement": "live-wire"
     },
     {
       "name": "attachment_metadata_conflict",
@@ -259,6 +295,25 @@
     }
   ],
   "runs": [
+    {
+      "runId": 46587441195,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46587441195",
+      "createdAt": "2026-12-01T06:02:49Z",
+      "headSha": "a5faee80b4e6",
+      "conclusion": "failure",
+      "st": {
+        "runId": "",
+        "status": "failed",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "digitalmate-st artifact has no summary.json (ST job failed before report generation)"
+        ],
+        "cases": []
+      }
+    },
     {
       "runId": 46572868244,
       "attempt": 1,
