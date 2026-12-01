@@ -66,6 +66,32 @@ when all distributions are valid and there are at least 20 samples; it never
 averages daily percentiles. Retained rows preserve their original observation
 timestamp and whole cohort instead of combining overlapping old and new data.
 
+## Per-request lifecycle traces
+
+The same Hive image also produces a bounded per-request trace sample. It is
+**not** an OTel span tree: every entry is a lifecycle interval read from
+`digitalmate.db`. The sample keeps the slowest completed Runs in the last seven
+days (100 published, 200 candidates per workspace, 5000 overall) and joins them
+without publishing content or ownership identifiers:
+
+1. `dm_hive_bee_run_runtimes.request_id` identifies the Run request.
+2. `dm_hive_runs` and `dm_hive_turn_queue` give the Bee queue wait and Run
+   duration.
+3. `dm_hive_bee_contexts.input_seq` resolves the Bee inbound message and its
+   `dm_hive_deliveries` row must come from BeeBou and carry the same task.
+4. `dm_hive_beebou_context_runs` is searched for the exact `dispatch` tool
+   result for that message; its `source_seq` resolves the user input and
+   `dm_hive_reply_records` supplies claim/quick-commit timestamps.
+
+The published spans are `BeeBou 普通回合认领`, `BeeBou 快回提交`,
+`BeeBou 处理与派发`, `Bee 排队等待` and `Bee Run 执行`. Timestamps must be
+monotonic; a valid Bee chain without a matching BeeBou dispatch is published as
+`chain: "bee"` with `partial: true`, while an invalid Run clock is dropped and
+counted in `request_errors`. The sample exports no workspace, session, run,
+task, message IDs, text, prompts, tool arguments or raw errors. The page labels
+these as lifecycle timestamps, not OTel spans, and does not claim model/tool
+detail or user end-to-end first-token latency.
+
 ## Validation
 
 The collector tests exercise DB-only Hive workspaces, older schemas, repeating

@@ -1118,6 +1118,63 @@ function hiveDailyPanel(doc, range, today, completeThrough) {
     <details class="env-call-detail" open><summary>每日 Hive 时序与样本量</summary><div class="table-wrap"><table class="history-table"><thead><tr><th>北京时间</th><th>用户输入</th><th>活跃工作区</th><th>Run 启动 / 未结束</th><th>排队 平均 / P50 / P95（s）</th><th>自然结束 Run 平均 / P50 / P95（s）</th><th>快回提交 平均 / P50 / P95（s）</th></tr></thead><tbody>${daily}</tbody></table></div></details></section>`;
 }
 
+// Hive lifecycle traces are built from digitalmate.db timestamps, not OTel
+// spans. Keep the same waterfall language as the native trace, but never
+// imply that these are agent/tool/model spans.
+function hiveTraceRows(item) {
+  const total = item?.duration_ms;
+  if (!Number.isFinite(total) || total <= 0 || !Array.isArray(item.spans)) return [];
+  const rows = [{label: '本轮请求', start: 0, duration: total, kind: 'total', detail: 'BeeBou 用户输入入库 → Bee Run 结束'}];
+  for (const span of item.spans) {
+    if (!span || typeof span.label !== 'string' || !span.label) continue;
+    if (!Number.isFinite(span.start_ms) || !Number.isFinite(span.duration_ms)
+        || span.start_ms < 0 || span.duration_ms < 0 || span.start_ms + span.duration_ms > total + 0.0015) continue;
+    rows.push({label: span.label, start: span.start_ms, duration: span.duration_ms,
+      kind: 'lifecycle', layer: span.layer === 'beebou' ? 'beebou' : 'bee',
+      detail: typeof span.detail === 'string' ? span.detail : 'Hive 生命周期时间戳，不是 OTel span'});
+  }
+  return [rows[0], ...rows.slice(1).sort((a, b) => a.start - b.start)];
+}
+
+function hiveTraceHtml(item) {
+  if (!item) return '<p class="empty">所选范围没有可用的 Hive 请求生命周期。</p>';
+  const rows = hiveTraceRows(item);
+  if (!rows.length) return '<p class="empty">该请求没有可绘制的生命周期时间戳。</p>';
+  const total = rows[0].duration;
+  const styleFor = (row) => `left:${(100 * row.start / total).toFixed(3)}%;width:${(100 * row.duration / total).toFixed(3)}%`;
+  const marks = rows.slice(1).map((row) => `<span class="trace-overview-mark trace-${row.kind}${row.duration === 0 ? ' trace-point' : ''}" style="${styleFor(row)}" title="${esc(row.label)}"></span>`).join('');
+  const bars = rows.slice(1).map((row) => `<div class="trace-event-row" title="${esc(row.detail)}"><span class="trace-event-name">${esc(row.label)}</span><span class="trace-event-track"><span class="trace-bar trace-${row.kind}${row.duration === 0 ? ' trace-point' : ''}" style="${styleFor(row)}"></span></span><span class="trace-duration">${row.duration === 0 ? '时间点' : fmtDuration(row.duration)}</span></div>`).join('');
+  const ticks = [0, .25, .5, .75, 1].map((fraction) => `<span>${fmtDuration(total * fraction)}</span>`).join('');
+  const chain = item.chain === 'beebou+bee'
+    ? 'BeeBou 认领与派发 → Bee 排队与 Run'
+    : 'Bee 排队与 Run（未匹配到 BeeBou 派发链，可能只采集到 Bee 侧）';
+  return `<div class="trajectory-head"><div><strong>Hive 生命周期轨迹</strong><span class="muted">${fmtDuration(total)} · ${rows.length - 1} 条记录</span></div><p>${esc(chain)}。来自 digitalmate.db 的认领/派发/排队/Run 时间戳，不是 OTel span；不含模型和工具明细；阶段可重叠。</p></div>
+    <div class="trace-overview" aria-label="生命周期总览"><div class="trace-overview-total"></div><div class="trace-overview-events">${marks}</div></div>
+    <div class="trajectory-legend"><span><i class="legend-dot total-dot"></i>本轮请求</span><span><i class="legend-dot lifecycle-dot"></i>生命周期</span></div>
+    <div class="trajectory-table"><div class="trajectory-columns"><span>事件</span><span class="trajectory-ticks">${ticks}</span><span>耗时</span></div><details class="trace-group" open><summary class="trace-root-row"><span>本轮请求 <small>${rows.length - 1}</small></span><span class="trace-root-track"><span class="trace-bar trace-total"></span></span><span class="trace-duration">${fmtDuration(total)}</span></summary><div class="trace-event-list">${bars}</div></details></div>`;
+}
+
+function hiveRequestTracePanel(doc, rangeDays, today, completeThrough = null) {
+  if (doc?.schema !== 'digitalmate/hive-request-lifecycle@1') return '';
+  const scoped = cloudTraceScopedDays(doc.requests, rangeDays, today, Number(rangeDays) === 0 ? today : completeThrough);
+  const requests = scoped.filter((row) => row && typeof row.request_id === 'string' && Number.isFinite(row.duration_ms))
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || b.duration_ms - a.duration_ms);
+  const c = doc.coverage || {};
+  const title = '<h3>Hive 请求生命周期轨迹</h3>';
+  const summary = `采集于 ${esc(fmtDateTime(doc.observed_at))} · ${esc(doc.window?.start || '')} 至 ${esc(doc.window?.end || '')} · ${fmtCount(requests.length)} 条 · 工作区 ${fmtCount(c.read)}/${fmtCount(c.expected)}${c.beebou_chain ? ` · 含 BeeBou 派发链 ${fmtCount(c.beebou_chain)} 条` : ''}`;
+  if (!requests.length) return `<section class="env-anomaly hive-request-traces">${title}<p class="data-freshness">${summary}</p><p class="empty">所选范围没有可用的 Hive 请求生命周期样本。</p></section>`;
+  const selectedId = state.hiveTraceId && requests.some((row) => row.request_id === state.hiveTraceId)
+    ? state.hiveTraceId : requests[0].request_id;
+  const selected = requests.find((row) => row.request_id === selectedId);
+  const options = requests.slice(0, 100).map((row) => `<option value="${esc(row.request_id)}"${row.request_id === selectedId ? ' selected' : ''}>${esc(row.date)} · ${esc(fmtDuration(row.duration_ms))} · ${esc(row.request_id)}</option>`).join('');
+  return `<section class="env-anomaly hive-request-traces">${title}
+    <p class="data-freshness">${summary} · 稳定副本观测，非原子快照</p>
+    <p class="section-note">取自 Hive 的 BeeBou 认领/派发与 Bee 排队/Run 时间戳；不是 OTel span，不包含模型调用和工具明细；阶段可重叠，不代表用户端到端首吐字。</p>
+    <label class="trace-select-label" for="hive-trace-select">选择请求 <select id="hive-trace-select">${options}</select></label>
+    <div id="hive-trace-result" aria-live="polite">${hiveTraceHtml(selected)}</div>
+  </section>`;
+}
+
 function summarizePrefixCache(groups) {
   const totals = { calls: 0, known: 0, input_tokens: 0, cache_read_tokens: 0, miss_eligible: 0, near_miss: 0 };
   const histogram = new Map();
@@ -4168,7 +4225,8 @@ function renderEnv() {
   const freshness = `<div class="env-data-notes" aria-label="数据说明"><div><strong>数据更新</strong><span>${timeText} · 定时采集，并非实时流</span></div>${warnings.length ? `<div><strong>数据限制</strong><span>${warnings.join('；')}。</span></div>` : ''}<div><strong>覆盖标记</strong><span>* 表示部分日或日志覆盖不全。</span></div></div>`;
   const prefixCache = prefixCachePanel(daily.prefix_cache, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
   const hiveDaily = hiveDailyPanel(daily.hive_daily, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
-  target.innerHTML = `${hiveDaily}${hiveDaily ? '<h3>旧链路网关与流式指标</h3>' : ''}${freshness}${envSummary(scoped)}${prefixCache}${envAnomaly(scoped)}${envCallTrend(scoped)}${envLatencyTrend(scoped)}${envFirstTokenTrend(scoped)}${envAnswerFirstTrend(scoped)}${envReactTrend(scoped)}${envToolTrend(scoped)}${envTpotTrend(scoped)}${envCallDetail(scoped)}`;
+  const hiveRequests = hiveRequestTracePanel(daily.hive_requests, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
+  target.innerHTML = `${hiveDaily}${hiveRequests}${hiveDaily || hiveRequests ? '<h3>旧链路网关与流式指标</h3>' : ''}${freshness}${envSummary(scoped)}${prefixCache}${envAnomaly(scoped)}${envCallTrend(scoped)}${envLatencyTrend(scoped)}${envFirstTokenTrend(scoped)}${envAnswerFirstTrend(scoped)}${envReactTrend(scoped)}${envToolTrend(scoped)}${envTpotTrend(scoped)}${envCallDetail(scoped)}`;
   refineCharts(target);
 }
 
@@ -4329,6 +4387,15 @@ $('env-latency').addEventListener('click', (event) => {
   document.querySelectorAll(`#env-latency [data-env-series="${key}"]`).forEach((node) => {
     node.classList.toggle('is-hidden', hide);
   });
+});
+
+$('env-latency').addEventListener('change', (event) => {
+  if (event.target.id !== 'hive-trace-select') return;
+  const requests = state.envDaily?.hive_requests?.requests;
+  const item = Array.isArray(requests) ? requests.find((row) => row.request_id === event.target.value) : null;
+  state.hiveTraceId = event.target.value;
+  const result = $('hive-trace-result');
+  if (result) result.innerHTML = hiveTraceHtml(item);
 });
 
 // One hover readout for every chart: a crosshair snaps to the nearest date and
