@@ -339,13 +339,13 @@ def read_native_by_request_ids(query, request_ids):
         return {}
 
 
-def run_collector(names, source):
+def run_collector(names, source, validation_diagnostics=False):
     if len(names) != len(set(names)) or any(not NAME.fullmatch(n) for n in names):
         raise ValueError('invalid workspace allowlist')
     namespace = {'__name__': 'kube_traces', '__file__': 'collect-production-workspace-traces.py'}
     exec(compile(source, namespace['__file__'], 'exec'), namespace)
     namespace['TOKEN'] = 'not-used'
-    namespace['VALIDATION_DIAGNOSTICS'] = bool(command.get('validation_diagnostics'))
+    namespace['VALIDATION_DIAGNOSTICS'] = bool(validation_diagnostics)
     # The SFS reader streams lines on the production node, so allow the
     # bounded file size observed on the mounted filesystem without moving the
     # raw log through the runner.
@@ -414,7 +414,7 @@ def main():
     elif command.get('mode') == 'diagnose':
         output = diagnose(command['names'])
     elif command.get('mode') == 'collect':
-        output = run_collector(command['names'], command['source'])
+        output = run_collector(command['names'], command['source'], command.get('validation_diagnostics', False))
         if command.get('prefix_cache'):
             output['prefix_cache'] = collect_prefix_cache(command['names'], path_for)
     else:
