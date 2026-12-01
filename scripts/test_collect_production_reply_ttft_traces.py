@@ -152,6 +152,20 @@ class TestProductionReplyTtft(unittest.TestCase):
         self.assertEqual(obs['home_response']['n'], 1)
         self.assertEqual(obs['home_response']['mean_ms'], 1850.0)
 
+    def test_groups_samples_by_stamped_cloud_build_version(self):
+        ts = dt.datetime(2026, 12, 1, 2, 0, 0, tzinfo=dt.timezone.utc).timestamp()
+        new = _record('quick_reply', 'm-new', start_t=ts, ttft_ms=900.0)
+        new['build_version'] = 'a12a11422087'
+        old = _record('quick_reply', 'm-old', start_t=ts, ttft_ms=1500.0)
+        bad = _record('final_reply', 'r-bad', start_t=ts, ttft_ms=9000.0)
+        bad['build_version'] = 'has spaces <script>'
+        self._write_jsonl('w-1', 'reply-ttft-2026-12-01.jsonl', [new, old, bad])
+        doc = mod.collect_reply_ttft_daily(['w-1'], self._path_for, now=self.now)
+        day = doc['days'][0]
+        self.assertEqual(day['build_versions'], {'a12a11422087': 1, 'unknown': 2})
+        self.assertEqual(day['metrics_by_version']['a12a11422087']['quick_reply']['mean_ms'], 900.0)
+        self.assertEqual(day['metrics_by_version']['unknown']['final_reply']['n'], 1)
+
 
 if __name__ == '__main__':
     unittest.main()

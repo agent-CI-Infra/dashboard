@@ -1171,6 +1171,25 @@ function replyTtftPanel(doc, range, today) {
   </section>`;
 }
 
+// Deployed cloud builds behind the samples (DigitalMate stamps `build_version`; older records are 'unknown').
+function cloudVersionCounts(rows) {
+  const counts = new Map();
+  for (const row of rows || []) {
+    for (const [version, n] of Object.entries(row?.build_versions || {})) {
+      if (Number.isFinite(n) && n > 0) counts.set(version, (counts.get(version) || 0) + n);
+    }
+  }
+  return counts;
+}
+
+function fmtCloudVersionMix(counts, limit = 3) {
+  const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
+  if (!total) return '';
+  const label = (version) => (version === 'unknown' ? '未标注版本' : version);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit)
+    .map(([version, n]) => `${esc(label(version))} ${Math.round((n / total) * 100)}%`).join(' · ');
+}
+
 function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
   const ttftDoc = daily?.reply_ttft_daily?.schema === 'digitalmate/reply-ttft-daily@1' ? daily.reply_ttft_daily : null;
   const replyDoc = daily?.cloud_reply_daily?.schema === 'digitalmate/cloud-reply-daily@1' ? daily.cloud_reply_daily : null;
@@ -1195,6 +1214,7 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
     r.partial ||= Boolean(d.partial);
     r.quick_log = d.quick_send;
     r.normal = d.normal_response;
+    r.versions_log = d.build_versions;
   }
   for (const d of ttftDays) {
     const r = ensure(d.date);
@@ -1204,6 +1224,7 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
     r.bee_final = d.metrics?.final_reply;
     r.tool_calls = d.cloud_observations?.tool_calls;
     r.admissions = d.cloud_observations?.product_admissions;
+    r.versions_ttft = d.build_versions;
   }
   for (const d of hiveDays) {
     const r = ensure(d.date);
@@ -1242,6 +1263,8 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
   }
 
   const hasTools = rows.some((r) => r.tool_calls?.n > 0);
+  const versionsOf = (r) => cloudVersionCounts([{ build_versions: r.versions_ttft || r.versions_log }]);
+  const hasVersions = rows.some((r) => versionsOf(r).size > 0);
   const body = rows.map((r) => {
     const quick = r.quick_ttft?.n > 0 ? r.quick_ttft : r.quick_log;
     const inputCell = (Number.isFinite(r.inputs) || Number.isFinite(r.workspaces))
@@ -1253,6 +1276,7 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
       : '';
     return `<tr>
       <td>${esc(r.date)}${r.partial ? '*' : ''}</td>
+      ${hasVersions ? `<td>${fmtCloudVersionMix(versionsOf(r)) || '—'}</td>` : ''}
       <td>${inputCell}</td>
       <td>${runCell}</td>
       <td>${fmtMsPair(r.uplink)}</td>
@@ -1273,6 +1297,7 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
           <thead>
             <tr>
               <th>北京时间</th>
+              ${hasVersions ? '<th>云侧版本（样本占比）</th>' : ''}
               <th>用户输入 / 工作区</th>
               <th>Bee Run (启动/未结束)</th>
               <th>N1 上行 P50/P95 (ms)</th>
@@ -1495,14 +1520,15 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
   const uplink = netSummary.uplink_send || { n: 0 };
   const downFirst = netSummary.downlink_first_text || { n: 0 };
   const downTerm = netSummary.downlink_terminal || { n: 0 };
+  const versionMix = fmtCloudVersionMix(cloudVersionCounts(ttftDays.length ? ttftDays : replyDays));
 
   return `<section class="timeline-overview" aria-label="端到端时序总览与顶部预览">
     <div class="timeline-overview-head">
       <div>
-        <span class="timeline-badge">DigitalMate release_v0.1.14 架构口径</span>
+        <span class="timeline-badge">DigitalMate release_v0.1.13+ 架构口径</span>
         <h3>端到端时序图与核心预览（端云时延 → BeeBou 快回复 → Bee 最终答复）</h3>
       </div>
-      <span class="muted">按请求生命周期串联 · 缺失样本显示 —，不补 0</span>
+      <span class="muted">${versionMix ? `<span class="cloud-version-mix">云侧版本：${versionMix}</span> · ` : ''}按请求生命周期串联 · 缺失样本显示 —，不补 0</span>
     </div>
 
     <details class="sequence-diagram-card" open>

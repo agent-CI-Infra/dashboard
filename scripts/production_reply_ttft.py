@@ -36,6 +36,14 @@ TOOL_CALLS_FILE_RE = re.compile(r'tool-calls-(\d{4}-\d{2}-\d{2})\.jsonl')
 ADMISSIONS_FILE_RE = re.compile(r'product-admissions-(\d{4}-\d{2}-\d{2})\.jsonl')
 TURNS_FILE_RE = re.compile(r'product-turns-(\d{4}-\d{2}-\d{2})\.jsonl')
 REPLY_TTFT_HASH_RE = re.compile(r'[0-9a-f]{64}')
+BUILD_VERSION_RE = re.compile(r'[A-Za-z0-9._:/-]{1,128}')
+UNKNOWN_VERSION = 'unknown'
+
+
+def _record_version(row):
+    """The cloud build stamped by DigitalMate (`build_version`); records from older builds are 'unknown'."""
+    value = row.get('build_version') if isinstance(row, dict) else None
+    return value if isinstance(value, str) and BUILD_VERSION_RE.fullmatch(value) else UNKNOWN_VERSION
 
 
 def _finite_number(value):
@@ -251,7 +259,7 @@ def _read_workspace_reply_ttft(workswarm_dir, *, low_s, high_s, min_utc_date, ma
                             continue
                         prev = observed.get(sample_id)
                         if prev is None or ttft_ms < prev[2]:
-                            observed[sample_id] = (metric, start_t, ttft_ms)
+                            observed[sample_id] = (metric, start_t, ttft_ms, _record_version(row))
                         non_observed.pop(sample_id, None)
                     elif status in ('missing_source', 'missing_start', 'invalid_clock'):
                         if sample_id not in observed:
@@ -274,6 +282,7 @@ def collect_reply_ttft_daily(names, path_for, *, now=None):
 
     days = collections.defaultdict(lambda: {
         'samples': collections.defaultdict(list),
+        'by_version': collections.defaultdict(lambda: collections.defaultdict(list)),
         'tool_samples': [],
         'tool_status': collections.Counter(),
         'admission_samples': [],
@@ -314,10 +323,11 @@ def collect_reply_ttft_daily(names, path_for, *, now=None):
             coverage['read'] += 1
         if result is not None:
             coverage['with_reply_ttft'] += 1
-            for _sample_id, (metric, start_t, ttft_ms) in result['observed'].items():
+            for _sample_id, (metric, start_t, ttft_ms, version) in result['observed'].items():
                 date = dt.datetime.fromtimestamp(start_t, REPLY_TTFT_TZ).date().isoformat()
                 day = days[date]
                 day['samples'][metric].append(ttft_ms)
+                day['by_version'][version][metric].append(ttft_ms)
                 day['workspaces'].add(name)
             for _sample_id, (_metric, status) in result['non_observed'].items():
                 status_counts[status] += 1
@@ -351,6 +361,15 @@ def collect_reply_ttft_daily(names, path_for, *, now=None):
             'metrics': {
                 metric: reply_ttft_bucket(day['samples'][metric])
                 for metric in REPLY_TTFT_METRICS
+            },
+            # Samples per deployed cloud build ('unknown' = produced before build stamping).
+            'build_versions': {
+                version: sum(len(values) for values in per_metric.values())
+                for version, per_metric in sorted(day['by_version'].items())
+            },
+            'metrics_by_version': {
+                version: {metric: reply_ttft_bucket(per_metric[metric]) for metric in REPLY_TTFT_METRICS}
+                for version, per_metric in sorted(day['by_version'].items())
             },
             'cloud_observations': {
                 'tool_calls': tool_bucket,

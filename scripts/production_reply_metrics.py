@@ -72,7 +72,7 @@ def read_node_replies(environments, *, directory='/work/runtime-logs'):
                     continue
                 clean = {key: row[key] for key in (
                     'event_type', 'message_id', 'at_ms', 'phase', 'via', 'text_chars',
-                    'process_instance', 'observed_monotonic_ns') if key in row}
+                    'process_instance', 'observed_monotonic_ns', 'build_version') if key in row}
                 clean['scope'] = environments[environment]
                 events.append(clean)
                 if len(events) > REPLY_MAX_EVENTS:
@@ -109,6 +109,9 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
         if any(type(v) is int and low <= v < high for v in stamps):
             records[key] = {'start': row.get('start'), 'ends': dict(row.get('ends', {})),
                             'ambiguous': bool(row.get('ambiguous', False))}
+            version = row.get('version')
+            if isinstance(version, str) and re.fullmatch(r'[A-Za-z0-9._:/-]{1,128}', version):
+                records[key]['version'] = version
     for event in events:
         stamp = event.get('at_ms')
         if type(stamp) is not int or not low <= stamp < high:
@@ -129,6 +132,9 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
                 row['start'] = stamp
                 if valid_mono:
                     row['start_mono'] = [inst, mono]
+                version = event.get('build_version')
+                if isinstance(version, str) and re.fullmatch(r'[A-Za-z0-9._:/-]{1,128}', version):
+                    row['version'] = version
         elif event.get('event_type') == 'digitalmate_hive_reply_visible':
             if type(event.get('text_chars')) is not int or event['text_chars'] <= 0:
                 continue
@@ -142,7 +148,8 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
                     row['ends'][metric] = stamp
                     if valid_mono:
                         row.setdefault('end_monos', {})[metric] = [inst, mono]
-    days = collections.defaultdict(lambda: {'samples': collections.defaultdict(list), 'scopes': set(), 'received': 0})
+    days = collections.defaultdict(lambda: {'samples': collections.defaultdict(list), 'scopes': set(), 'received': 0,
+                                            'versions': collections.Counter()})
     rejected = collections.Counter()
     for key, row in records.items():
         start = row['start']
@@ -157,6 +164,7 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
         date = dt.datetime.fromtimestamp(start / 1000, REPLY_TZ).date().isoformat()
         day = days[date]
         day['received'] += 1
+        day['versions'][row.get('version') or 'unknown'] += 1
         start_mono = row.get('start_mono')
         end_monos = row.get('end_monos') or {}
         for metric, end in row['ends'].items():
@@ -174,6 +182,7 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
                 continue
             day['samples'][metric].append(elapsed)
     rows = [{'date': date, 'partial': date == today.isoformat(), 'received': day['received'],
+             'build_versions': dict(sorted(day['versions'].items())),
              **{metric: reply_bucket(day['samples'][metric]) for metric in REPLY_METRICS}}
             for date, day in sorted(days.items())]
     doc = {'schema': REPLY_SCHEMA, 'timezone': 'Asia/Shanghai', 'observed_at': now.isoformat(),
