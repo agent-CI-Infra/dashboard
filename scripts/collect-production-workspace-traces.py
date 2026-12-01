@@ -195,7 +195,14 @@ def download_log(query):
 
 def read_log(item, *, request_inventory=None):
     query = query_for(item)
-    files = listing(query, 'workswarm')
+    try:
+        files = listing(query, 'workswarm')
+    except urllib.error.HTTPError as error:
+        # A bound production workspace without a WorkSwarm directory has no
+        # request-log source; do not count it as an unread log.
+        if error.code == 404:
+            return query, [], 'missing', {}
+        raise
     logfile = next((f for f in files if f.get('name') == 'process.log' and f.get('type') == 'file'), None)
     if not logfile:
         return query, [], 'missing', {}

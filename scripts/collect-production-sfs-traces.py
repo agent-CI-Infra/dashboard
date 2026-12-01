@@ -30,9 +30,11 @@ ISO_DAY = re.compile(r'\d{4}-\d{2}-\d{2}')
 
 def log_request_coverage(source, result):
     count, read = result.get('binding_count'), result.get('read_log_count')
-    coverage = read / count if type(count) is int and count > 0 and type(read) is int else None
-    coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
     errors = result.get('errors')
+    missing = errors.get('missing', 0) if isinstance(errors, dict) else 0
+    eligible = count - missing if type(count) is int and type(missing) is int and 0 <= missing <= count else count
+    coverage = read / eligible if type(eligible) is int and eligible > 0 and type(read) is int else None
+    coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
     safe_errors = {}
     if isinstance(errors, dict):
         for key, value in errors.items():
@@ -42,7 +44,8 @@ def log_request_coverage(source, result):
              if isinstance(row, dict) and isinstance(row.get('date'), str)
              and ISO_DAY.fullmatch(row['date'])]
     latest_day = max(dates, default='none')
-    print(f'{source} request log coverage: read={read!r}/{count!r} ({coverage_label}); '
+    print(f'{source} request log coverage: read={read!r}/{eligible!r} eligible '
+          f'({coverage_label}; bindings={count!r}; no_workswarm={missing!r}); '
           f'error_counts={json.dumps(dict(sorted(safe_errors.items())), separators=(",", ":"))}; '
           f'metric_days={len(dates)}; latest_day={latest_day}', file=sys.stderr, flush=True)
     return count, read, coverage

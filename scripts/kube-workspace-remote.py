@@ -15,7 +15,7 @@ import zlib
 
 ROOT = Path('/mnt/sfs/adx-jiuwen/workspaces')
 NAME = re.compile(r'^(?:digitalmate-)?w-[0-9a-f]{64}$')
-MAX_LOG = 200_000_000
+MAX_LOG = 512_000_000
 MAX_NATIVE_SPANS = 300
 MAX_NATIVE_PAYLOAD = 1_000_000
 MAX_NATIVE_DATABASES = 64
@@ -326,11 +326,20 @@ def run_collector(names, source):
     namespace = {'__name__': 'kube_traces', '__file__': 'collect-production-workspace-traces.py'}
     exec(compile(source, namespace['__file__'], 'exec'), namespace)
     namespace['TOKEN'] = 'not-used'
+    # The SFS reader streams lines on the production node, so allow the
+    # bounded file size observed on the mounted filesystem without moving the
+    # raw log through the runner.
+    namespace['MAX_LOG'] = MAX_LOG
     namespace['binding_list'] = lambda: [{'name': name} for name in names]
     namespace['query_for'] = lambda item: {'name': item['name']}
 
     def listing(query, relative):
-        root = path_for(query['name'], relative)
+        try:
+            root = path_for(query['name'], relative)
+        except FileNotFoundError:
+            if relative == 'workswarm':
+                return []
+            raise
         result = []
         with os.scandir(root) as entries:
             for entry in entries:
