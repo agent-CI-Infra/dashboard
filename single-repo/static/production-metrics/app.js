@@ -1233,6 +1233,7 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
     r.workspaces = d.active_workspaces;
     r.runs_started = d.counts?.runs_started;
     r.runs_unended = d.counts?.runs_unended;
+    r.bee_queue = d.metrics?.bee_queue_wait;
   }
   const rows = [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
   if (!rows.length) return '';
@@ -1281,7 +1282,7 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
       <td>${runCell}</td>
       <td>${fmtMsPair(r.uplink)}</td>
       <td>${fmtSecPair(quick)}</td>
-      <td>${fmtSecPair(r.normal)}</td>
+      <td>${fmtSecPair(r.bee_queue)}</td>
       <td>${fmtSecPair(r.bee_first)}</td>
       <td>${fmtSecPair(r.bee_final)}</td>
       ${toolCell}
@@ -1300,11 +1301,11 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
               ${hasVersions ? '<th>云侧版本（样本占比）</th>' : ''}
               <th>用户输入 / 工作区</th>
               <th>Bee Run (启动/未结束)</th>
-              <th>N1 上行 P50/P95 (ms)</th>
+              <th>N1 请求上行 P50/P95 (ms)</th>
               <th>M1 快回 P50/P95 (s)</th>
-              <th>M2 普通回复 P50/P95 (s)</th>
-              <th>M3 Bee 首字 P50/P95 (s)</th>
-              <th>M4 Bee 最终 P50/P95 (s)</th>
+              <th>B1 调度 Bee P50/P95 (s)</th>
+              <th>M3 首吐字 P50/P95 (s)</th>
+              <th>M4 最终答复 P50/P95 (s)</th>
               ${hasTools ? '<th>工具调用 P50/P95 (s)</th>' : ''}
             </tr>
           </thead>
@@ -1352,37 +1353,37 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   const mergedDays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   const charts = [];
 
-  // 1. BeeBou response speed (same scale: 0~4s) — M1 Quick vs M2 Normal
-  const beebouRows = mergedDays.filter((r) => r.quick || r.normal).map((r) => ({
+  // 1. Quick Reply & Bee Dispatch (same scale: ~1s) — M1 Quick vs B1 Dispatch Bee
+  const dispatchRows = mergedDays.filter((r) => r.quick || r.bee_queue).map((r) => ({
     date: r.date,
     partial: r.partial,
-    beebou: {
+    dispatch: {
       quick: r.quick?.p50_ms ?? r.quick?.mean_ms ?? null,
-      normal: r.normal?.p50_ms ?? r.normal?.mean_ms ?? null,
-      n: (r.quick?.n || 0) + (r.normal?.n || 0),
+      queue: r.bee_queue?.p50_ms ?? r.bee_queue?.mean_ms ?? null,
+      n: (r.quick?.n || 0) + (r.bee_queue?.n || 0),
     },
   }));
-  if (beebouRows.length) {
-    const beebouSeries = [
-      ['quick', 'M1 BeeBou 快回复', 'env-tag-m1'],
-      ['normal', 'M2 BeeBou 普通回复', 'env-tag-m2'],
-    ].filter(([field]) => beebouRows.some((r) => Number.isFinite(r.beebou[field])))
-      .map(([field, label, style]) => ({ key: `bb_${field}`, label, group: 'beebou', field, style }));
-    if (beebouSeries.length) {
-      charts.push(envTrendChart({ days: beebouRows }, {
-        title: 'BeeBou 响应速度（每日 P50，s）',
-        ariaLabel: 'BeeBou 快回复与普通回复每日 P50 对比',
+  if (dispatchRows.length) {
+    const dispatchSeries = [
+      ['quick', 'M1 快回', 'env-tag-m1'],
+      ['queue', '普通回复 · B1 调度 Bee', 'env-tag-b1'],
+    ].filter(([field]) => dispatchRows.some((r) => Number.isFinite(r.dispatch[field])))
+      .map(([field, label, style]) => ({ key: `dp_${field}`, label, group: 'dispatch', field, style }));
+    if (dispatchSeries.length) {
+      charts.push(envTrendChart({ days: dispatchRows }, {
+        title: '快回与任务调度：M1 快回 vs B1 调度 Bee（每日 P50，s）',
+        ariaLabel: 'M1 快回与 B1 调度 Bee 每日 P50 对比',
         wide: false,
-        series: beebouSeries,
+        series: dispatchSeries,
         formatAxis: fmtAxisSeconds,
         labelFormat: fmtAxisSeconds,
-        sample: (row) => ({ n: row.beebou?.n, note: '条消息' }),
-        note: '同量级（秒级低延迟）对比快回复（M1）与普通回复准备（M2），避免被 Bee 长任务拉扁 Y 轴。',
+        sample: (row) => ({ n: row.dispatch?.n, note: '个样本' }),
+        note: '同量级（秒级低延迟）对比可选快回（M1）与普通回复调度 Bee 入队等待（B1），避免被长耗时任务拉扁 Y 轴。',
       }));
     }
   }
 
-  // 2. Bee delivery experience (same scale: 5~20s) — M3 First Text vs M4 Final Reply
+  // 2. Normal Reply Bee Delivery (same scale: 5~20s) — M3 First Text vs M4 Final Reply
   const beeDeliveryRows = mergedDays.filter((r) => r.bee_first || r.bee_final).map((r) => ({
     date: r.date,
     partial: r.partial,
@@ -1394,81 +1395,53 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   }));
   if (beeDeliveryRows.length) {
     const deliverySeries = [
-      ['bee_first', 'M3 Bee 首吐字', 'env-tag-m3'],
-      ['bee_final', 'M4 Bee 最终答复', 'env-tag-m4'],
+      ['bee_first', '普通回复 · M3 首吐字', 'env-tag-m3'],
+      ['bee_final', '普通回复 · M4 最终答复', 'env-tag-m4'],
     ].filter(([field]) => beeDeliveryRows.some((r) => Number.isFinite(r.bee_delivery[field])))
       .map(([field, label, style]) => ({ key: `bd_${field}`, label, group: 'bee_delivery', field, style }));
     if (deliverySeries.length) {
       charts.push(envTrendChart({ days: beeDeliveryRows }, {
-        title: 'Bee 交付体验：首字 vs 最终答复（每日 P50，s）',
-        ariaLabel: 'Bee 首吐字与最终答复每日 P50 对比',
+        title: '普通回复交付：M3 首吐字 vs M4 最终答复（每日 P50，s）',
+        ariaLabel: '普通回复 M3 首吐字与 M4 最终答复每日 P50 对比',
         wide: false,
         series: deliverySeries,
         formatAxis: fmtAxisSeconds,
         labelFormat: fmtAxisSeconds,
         sample: (row) => ({ n: row.bee_delivery?.n, note: '个 Bee Run' }),
-        note: '对比原始输入到 Bee 首吐字（M3）与最终提交答复（M4），两线间距反映流式生成与工具执行跨度。',
+        note: '对比原始请求到普通回复首吐字（M3）与最终答复（M4），两线间距反映 Bee 流式生成与工具执行跨度。',
       }));
     }
   }
 
-  // 3. Bee latency attribution (same scale: 10~20s) — M4 End-to-End Final vs B2 Pure Run
-  const beeAttrRows = mergedDays.filter((r) => r.bee_run || r.bee_final).map((r) => ({
-    date: r.date,
-    partial: r.partial,
-    bee_attr: {
-      run: r.bee_run?.p50_ms ?? r.bee_run?.mean_ms ?? null,
-      final: r.bee_final?.p50_ms ?? r.bee_final?.mean_ms ?? null,
-      n: r.bee_final?.n || r.bee_run?.n || 0,
-    },
-  }));
-  if (beeAttrRows.length) {
-    const attrSeries = [
-      ['run', 'B2 Bee 纯执行 Run', 'env-tag-b2'],
-      ['final', 'M4 Bee 最终答复', 'env-tag-m4'],
-    ].filter(([field]) => beeAttrRows.some((r) => Number.isFinite(r.bee_attr[field])))
-      .map(([field, label, style]) => ({ key: `ba_${field}`, label, group: 'bee_attr', field, style }));
-    if (attrSeries.length) {
-      charts.push(envTrendChart({ days: beeAttrRows }, {
-        title: 'Bee 耗时归因：纯执行 vs 最终答复（每日 P50，s）',
-        ariaLabel: 'Bee 纯执行与最终答复每日 P50 对比',
-        wide: false,
-        series: attrSeries,
-        formatAxis: fmtAxisSeconds,
-        labelFormat: fmtAxisSeconds,
-        sample: (row) => ({ n: row.bee_attr?.n, note: '个 Bee Run' }),
-        note: 'M4 与 B2 的差值即为「前置 BeeBou 派发 + B1 排队等待」开销，快速判断慢在派发还是执行。',
-      }));
-    }
-  }
-
-  // 4. Edge-cloud network symmetry (same scale: 0~50ms) — N1 Uplink vs N2 Downlink
-  const netRows = netDays.filter((r) => r.uplink_send?.n > 0 || r.downlink_first_text?.n > 0)
+  // 3. Edge-cloud network timings (same scale: 0~50ms) — N1 Uplink / N2 First Downlink / N3 Final Downlink
+  const netRows = netDays.filter((r) => r.uplink_send?.n > 0 || r.downlink_first_text?.n > 0 || r.downlink_terminal?.n > 0)
     .map((r) => ({
       date: r.date,
       partial: Boolean(r.partial || r.network_partial),
       net: {
         uplink: r.uplink_send?.p50 ?? r.uplink_send?.mean ?? null,
         down_first: r.downlink_first_text?.p50 ?? r.downlink_first_text?.mean ?? null,
-        n: (r.uplink_send?.n || 0) + (r.downlink_first_text?.n || 0),
+        down_final: r.downlink_terminal?.p50 ?? r.downlink_terminal?.mean ?? null,
+        n: (r.uplink_send?.n || 0) + (r.downlink_first_text?.n || 0) + (r.downlink_terminal?.n || 0),
       },
     }));
   if (netRows.length) {
     const netSeries = [
-      ['uplink', 'N1 端→云上行', 'env-tag-n1'],
-      ['down_first', 'N2 云→端首字下行', 'env-tag-n2'],
+      ['uplink', 'N1 请求上行', 'env-tag-n1'],
+      ['down_first', 'N2 快回 / 首字下行', 'env-tag-n2'],
+      ['down_final', '普通回复 · N3 最终答复下行', 'env-tag-n3'],
     ].filter(([field]) => netRows.some((r) => Number.isFinite(r.net[field])))
       .map(([field, label, style]) => ({ key: `net_${field}`, label, group: 'net', field, style }));
     if (netSeries.length) {
       charts.push(envTrendChart({ days: netRows }, {
-        title: '端云网络对称性：上行 vs 下行（每日 P50，ms）',
-        ariaLabel: '端云单向网络上行与下行每日 P50 对比',
-        wide: false,
+        title: '端云网络时延：N1 请求上行 / N2 首字下行 / N3 最终答复下行（每日 P50，ms）',
+        ariaLabel: '端云单向网络 N1 上行、N2 首字下行与 N3 最终答复下行每日 P50 对比',
+        wide: true,
         series: netSeries,
         formatAxis: (v) => `${Math.round(v)}`,
         labelFormat: (v) => `${v.toFixed(1).replace(/\.0$/, '')}ms`,
         sample: (row) => ({ n: row.net?.n, note: '个校时帧样本' }),
-        note: '对比端侧 ↔ Mobile GateWay 单向上行（N1）与首字下行（N2）；结束帧下行（N3）见顶部卡片与明细表。',
+        note: '同量级（毫秒级）展示端侧 Phone ↔ Mobile Gateway 请求上行（N1）、快回/首字下行（N2）与最终答复下行（N3）。',
       }));
     }
   }
@@ -1476,8 +1449,8 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   if (!charts.length) return '';
   return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
     <div class="lifecycle-charts-head">
-      <h3>全链路核心趋势对比（按同量级双线分组）</h3>
-      <span class="muted">每张图严格 2 条同量级曲线，线色与编号（N / M / B）与上方时序图一一对应</span>
+      <h3>全链路核心趋势对比（按同量级分组）</h3>
+      <span class="muted">线色、虚实与编号（N1–N3 / M1 / B1 / M3–M4）与上方端到端时序图严格一一对应</span>
     </div>
     <div class="trend-grid">${charts.join('')}</div>
   </section>`;
@@ -1533,101 +1506,98 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
 
     <details class="sequence-diagram-card" open>
       <summary>
-        <span>端到端时序图（实时映射当前所选时间范围实测指标）</span>
+        <span class="seq-summary-head">
+          <strong class="seq-summary-title">端到端时序图</strong>
+          <small class="seq-summary-sub">请求上行 · 快回可选 · 普通回复</small>
+        </span>
         <span class="muted">展开 / 收起</span>
       </summary>
       <div class="sequence-svg-wrap">
-        <svg class="sequence-svg" viewBox="0 0 960 442" role="img" aria-label="DigitalMate release_v0.1.14 端到端时序图">
+        <svg class="sequence-svg" viewBox="0 0 960 368" role="img" aria-label="DigitalMate 端到端时序图">
           <defs>
-            <marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+            <marker id="seq-arrow-n1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 0 0.8 L 10 5 L 0 9.2 z" style="fill: var(--tag-n1)"></path>
+            </marker>
+            <marker id="seq-arrow-n2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 0 0.8 L 10 5 L 0 9.2 z" style="fill: var(--tag-n2)"></path>
+            </marker>
+            <marker id="seq-arrow-n3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 0 0.8 L 10 5 L 0 9.2 z" style="fill: var(--tag-n3)"></path>
+            </marker>
+            <marker id="seq-arrow-m1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 0 0.8 L 10 5 L 0 9.2 z" style="fill: var(--tag-m1)"></path>
+            </marker>
+            <marker id="seq-arrow-m3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 0 0.8 L 10 5 L 0 9.2 z" style="fill: var(--tag-m3)"></path>
+            </marker>
+            <marker id="seq-arrow-m4" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 0 0.8 L 10 5 L 0 9.2 z" style="fill: var(--tag-m4)"></path>
+            </marker>
+            <marker id="seq-arrow-b1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+              <path d="M 0 0.8 L 10 5 L 0 9.2 z" style="fill: var(--tag-b1)"></path>
             </marker>
           </defs>
-          <!-- Swimlane headers -->
+
+          <!-- Swimlane headers (4 lanes: 120 / 360 / 600 / 840) -->
           <g class="seq-lanes">
-            <rect x="16" y="12" width="128" height="34" rx="8" class="seq-box seq-client"/>
-            <text x="80" y="33" text-anchor="middle" class="seq-title">端侧 Phone</text>
-            <line x1="80" y1="46" x2="80" y2="428" class="seq-lifeline"/>
+            <line x1="120" y1="54" x2="120" y2="358" class="seq-lifeline"/>
+            <line x1="360" y1="54" x2="360" y2="358" class="seq-lifeline"/>
+            <line x1="600" y1="54" x2="600" y2="358" class="seq-lifeline"/>
+            <line x1="840" y1="54" x2="840" y2="358" class="seq-lifeline"/>
 
-            <rect x="172" y="12" width="136" height="34" rx="8" class="seq-box seq-bridge"/>
-            <text x="240" y="33" text-anchor="middle" class="seq-title">Mobile GateWay</text>
-            <line x1="240" y1="46" x2="240" y2="428" class="seq-lifeline"/>
+            <rect x="38" y="12" width="164" height="40" rx="10" class="seq-box seq-client"/>
+            <text x="120" y="37" text-anchor="middle" class="seq-title">端侧 Phone</text>
 
-            <rect x="336" y="12" width="128" height="34" rx="8" class="seq-box seq-hive"/>
-            <text x="400" y="33" text-anchor="middle" class="seq-title">Hive / Store</text>
-            <line x1="400" y1="46" x2="400" y2="428" class="seq-lifeline"/>
+            <rect x="278" y="12" width="164" height="40" rx="10" class="seq-box seq-bridge"/>
+            <text x="360" y="37" text-anchor="middle" class="seq-title">Mobile Gateway</text>
 
-            <rect x="496" y="12" width="128" height="34" rx="8" class="seq-box seq-quick"/>
-            <text x="560" y="33" text-anchor="middle" class="seq-title">BeeBou 快回</text>
-            <line x1="560" y1="46" x2="560" y2="428" class="seq-lifeline"/>
+            <rect x="518" y="12" width="164" height="40" rx="10" class="seq-box seq-quick"/>
+            <text x="600" y="37" text-anchor="middle" class="seq-title">BeeBou</text>
 
-            <rect x="656" y="12" width="128" height="34" rx="8" class="seq-box seq-normal"/>
-            <text x="720" y="33" text-anchor="middle" class="seq-title">BeeBou 普通</text>
-            <line x1="720" y1="46" x2="720" y2="428" class="seq-lifeline"/>
-
-            <rect x="816" y="12" width="128" height="34" rx="8" class="seq-box seq-bee"/>
-            <text x="880" y="33" text-anchor="middle" class="seq-title">Bee 执行</text>
-            <line x1="880" y1="46" x2="880" y2="428" class="seq-lifeline"/>
+            <rect x="758" y="12" width="164" height="40" rx="10" class="seq-box seq-bee"/>
+            <text x="840" y="37" text-anchor="middle" class="seq-title">Bee</text>
           </g>
 
-          <!-- Step 1: Uplink (N1) -->
+          <!-- Step 1: Request Uplink (N1) -->
           <g class="seq-step seq-n1">
-            <line x1="80" y1="76" x2="236" y2="76" class="seq-line" marker-end="url(#seq-arrow)"/>
-            <text x="160" y="69" text-anchor="middle" class="seq-label">N1 WS 上行 (${esc(fmtMsShort(uplink))})</text>
+            <line x1="120" y1="88" x2="353" y2="88" class="seq-line" marker-end="url(#seq-arrow-n1)"/>
+            <text x="240" y="77" text-anchor="middle" class="seq-label">N1 请求上行</text>
           </g>
 
-          <!-- Step 2: Admission -->
-          <g class="seq-step seq-c0">
-            <line x1="240" y1="106" x2="396" y2="106" class="seq-line" marker-end="url(#seq-arrow)"/>
-            <text x="320" y="99" text-anchor="middle" class="seq-label">send_message 准入 (T2 起点)</text>
-          </g>
-
-          <!-- Step 3: BeeBou Quick Reply (M1 -> Mobile GateWay -> N2 Downlink) -->
+          <!-- Step 2: Optional Quick Reply (M1 -> N2) -->
           <g class="seq-step seq-m1">
-            <line x1="400" y1="140" x2="556" y2="140" class="seq-line" marker-end="url(#seq-arrow)"/>
-            <text x="480" y="133" text-anchor="middle" class="seq-label">并行快回 (idle 等 1s)</text>
-            <line x1="560" y1="168" x2="244" y2="168" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
-            <text x="400" y="161" text-anchor="middle" class="seq-label">M1 BeeBou 快回出云 · ${esc(fmtSecShort(quickPrimary))}</text>
+            <line x1="600" y1="126" x2="367" y2="126" class="seq-line seq-dashed" marker-end="url(#seq-arrow-m1)"/>
+            <text x="480" y="115" text-anchor="middle" class="seq-label">M1 快回</text>
           </g>
           <g class="seq-step seq-n2">
-            <line x1="240" y1="190" x2="84" y2="190" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
-            <text x="160" y="183" text-anchor="middle" class="seq-label">N2 快回下行 (${esc(fmtMsShort(downFirst))})</text>
+            <line x1="360" y1="162" x2="127" y2="162" class="seq-line seq-dashed" marker-end="url(#seq-arrow-n2)"/>
+            <text x="240" y="151" text-anchor="middle" class="seq-label">N2 快回下行</text>
           </g>
 
-          <!-- Step 4: BeeBou Normal Turn (M2) + Bee Queue (B1) -->
-          <g class="seq-step seq-m2">
-            <line x1="400" y1="228" x2="716" y2="228" class="seq-line" marker-end="url(#seq-arrow)"/>
-            <text x="560" y="221" text-anchor="middle" class="seq-label">M2 BeeBou 普通回复 · ${esc(fmtSecShort(logNormal))}</text>
-          </g>
+          <!-- Step 3: Normal Reply — Dispatch Bee (B1) -->
           <g class="seq-step seq-b1">
-            <line x1="720" y1="254" x2="876" y2="254" class="seq-line" marker-end="url(#seq-arrow)"/>
-            <text x="800" y="247" text-anchor="middle" class="seq-label">B1 入队排队 (${esc(fmtSecShort(hiveQueue))})</text>
+            <line x1="600" y1="204" x2="833" y2="204" class="seq-line" marker-end="url(#seq-arrow-b1)"/>
+            <text x="720" y="193" text-anchor="middle" class="seq-label">普通回复 · B1 调度 Bee</text>
           </g>
 
-          <!-- Step 5: Bee Streaming Delta (M3) + First Downlink (N2) -->
+          <!-- Step 4: Normal Reply — Bee First Text (M3 -> N2) -->
           <g class="seq-step seq-m3">
-            <line x1="880" y1="296" x2="244" y2="296" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
-            <text x="560" y="289" text-anchor="middle" class="seq-label">M3 Bee 首吐字 delta · ${esc(fmtSecShort(ttftBeeFirst))}</text>
+            <line x1="840" y1="242" x2="367" y2="242" class="seq-line seq-dashed" marker-end="url(#seq-arrow-m3)"/>
+            <text x="600" y="231" text-anchor="middle" class="seq-label">普通回复 · M3 首吐字</text>
           </g>
           <g class="seq-step seq-n2">
-            <line x1="240" y1="318" x2="84" y2="318" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
-            <text x="160" y="311" text-anchor="middle" class="seq-label">N2 首字下行 (${esc(fmtMsShort(downFirst))})</text>
+            <line x1="360" y1="278" x2="127" y2="278" class="seq-line seq-dashed" marker-end="url(#seq-arrow-n2)"/>
+            <text x="240" y="267" text-anchor="middle" class="seq-label">普通回复 · N2 首字下行</text>
           </g>
 
-          <!-- Step 6: Bee Final Commit (M4 + B2) + Terminal Downlink (N3) -->
+          <!-- Step 5: Normal Reply — Bee Final Reply (M4 -> N3) -->
           <g class="seq-step seq-m4">
-            <line x1="880" y1="360" x2="244" y2="360" class="seq-line" marker-end="url(#seq-arrow)"/>
-            <text x="560" y="353" text-anchor="middle" class="seq-label">M4 Bee 最终答复 (${esc(fmtSecShort(ttftBeeFinal))}) · B2 纯 Run ${esc(fmtSecShort(hiveRun))}</text>
+            <line x1="840" y1="314" x2="367" y2="314" class="seq-line" marker-end="url(#seq-arrow-m4)"/>
+            <text x="600" y="303" text-anchor="middle" class="seq-label">普通回复 · M4 最终答复</text>
           </g>
           <g class="seq-step seq-n3">
-            <line x1="240" y1="384" x2="84" y2="384" class="seq-line" marker-end="url(#seq-arrow)"/>
-            <text x="160" y="377" text-anchor="middle" class="seq-label">N3 结束帧下行 (${esc(fmtMsShort(downTerm))})</text>
-          </g>
-
-          <!-- Step 7: Client Final Render (D4) -->
-          <g class="seq-step seq-c0">
-            <rect x="16" y="398" width="128" height="24" rx="6" class="seq-box seq-dashed"/>
-            <text x="80" y="414" text-anchor="middle" class="seq-label">D4 气泡上屏渲染</text>
+            <line x1="360" y1="348" x2="127" y2="348" class="seq-line" marker-end="url(#seq-arrow-n3)"/>
+            <text x="240" y="337" text-anchor="middle" class="seq-label">普通回复 · N3 最终答复下行</text>
           </g>
         </svg>
       </div>
@@ -1637,40 +1607,40 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
       <article class="timeline-stage" data-stage="edge-cloud">
         <div class="stage-step"><span class="stage-num">01</span><strong>端云网络时延（ms）</strong></div>
         <div class="stage-metric-row">
-          <span class="stage-metric-name"><i class="metric-tag tag-n1">N1</i> 端 → 云上行 <code>uplink_send</code></span>
+          <span class="stage-metric-name"><i class="metric-tag tag-n1">N1</i> 请求上行 <code>uplink_send</code></span>
           <span class="stage-metric-val">${fmtMsCombo(uplink)}</span>
           <span class="stage-metric-sub">${uplink.n > 0 ? `${fmtCount(uplink.n)} 样本` : '等待校时样本'} · 均值 / P50 / P95</span>
         </div>
         <div class="stage-metric-row">
-          <span class="stage-metric-name"><i class="metric-tag tag-n2">N2</i> 首字 / <i class="metric-tag tag-n3">N3</i> 结束下行</span>
+          <span class="stage-metric-name"><i class="metric-tag tag-n2">N2</i> 首字 / <i class="metric-tag tag-n3">N3</i> 最终答复下行</span>
           <span class="stage-metric-val">${downFirst.n > 0 ? `${fmtMsShort(downFirst)}` : '—'} · ${downTerm.n > 0 ? `${fmtMsShort(downTerm)}` : '—'}</span>
-          <span class="stage-metric-sub">首字 ${fmtCount(downFirst.n)} / 结束 ${fmtCount(downTerm.n)} 样本 · NTP 误差 ≤ 50ms</span>
+          <span class="stage-metric-sub">首字 ${fmtCount(downFirst.n)} / 最终答复 ${fmtCount(downTerm.n)} 样本 · NTP 误差 ≤ 50ms</span>
         </div>
       </article>
 
       <article class="timeline-stage" data-stage="beebou">
-        <div class="stage-step"><span class="stage-num">02</span><strong>BeeBou 响应时间（s）</strong></div>
+        <div class="stage-step"><span class="stage-num">02</span><strong>快回与任务调度（s）</strong></div>
         <div class="stage-metric-row">
-          <span class="stage-metric-name"><i class="metric-tag tag-m1">M1</i> 快回复 <code>quick_reply</code></span>
+          <span class="stage-metric-name"><i class="metric-tag tag-m1">M1</i> 快回 <code>quick_reply</code></span>
           <span class="stage-metric-val">${fmtSecCombo(quickPrimary)}</span>
           <span class="stage-metric-sub">${quickPrimary.n > 0 ? `${fmtCount(quickPrimary.n)} 样本 · ${quickPrimary.sourceLabel}` : '暂无快回样本（空闲态 1s 内答完跳过）'}</span>
         </div>
         <div class="stage-metric-row">
-          <span class="stage-metric-name"><i class="metric-tag tag-m2">M2</i> 普通回复准备 <code>normal_response</code></span>
-          <span class="stage-metric-val">${fmtSecCombo(logNormal)}</span>
-          <span class="stage-metric-sub">${logNormal.n > 0 ? `${fmtCount(logNormal.n)} 样本 · 含直接答复与派发确认` : '暂无普通回复样本'}</span>
+          <span class="stage-metric-name"><i class="metric-tag tag-b1">B1</i> 普通回复 · 调度 Bee <code>bee_queue_wait</code></span>
+          <span class="stage-metric-val">${fmtSecCombo(hiveQueue)}</span>
+          <span class="stage-metric-sub">${hiveQueue.n > 0 ? `${fmtCount(hiveQueue.n)} 个调度样本 · 入队至 Bee 启动` : '等待 Hive 调度样本'}</span>
         </div>
       </article>
 
       <article class="timeline-stage" data-stage="bee">
-        <div class="stage-step"><span class="stage-num">03</span><strong>Bee 执行与最终答复（s）</strong></div>
+        <div class="stage-step"><span class="stage-num">03</span><strong>普通回复 · Bee 交付（s）</strong></div>
         <div class="stage-metric-row">
-          <span class="stage-metric-name"><i class="metric-tag tag-m3">M3</i> Bee 首吐字 <code>normal_reply_bee</code></span>
+          <span class="stage-metric-name"><i class="metric-tag tag-m3">M3</i> 普通回复 · 首吐字 <code>normal_reply_bee</code></span>
           <span class="stage-metric-val">${fmtSecCombo(ttftBeeFirst)}</span>
           <span class="stage-metric-sub">${ttftBeeFirst.n > 0 ? `${fmtCount(ttftBeeFirst.n)} 个 Bee Run · 原始输入→首条 delta` : '等待 v0.1.14 reply-ttft 样本'}</span>
         </div>
         <div class="stage-metric-row">
-          <span class="stage-metric-name"><i class="metric-tag tag-m4">M4</i> Bee 最终答复 <code>final_reply</code></span>
+          <span class="stage-metric-name"><i class="metric-tag tag-m4">M4</i> 普通回复 · 最终答复 <code>final_reply</code></span>
           <span class="stage-metric-val">${fmtSecCombo(ttftBeeFinal)}</span>
           <span class="stage-metric-sub">${ttftBeeFinal.n > 0 ? `${fmtCount(ttftBeeFinal.n)} 个 Bee Run · 原始输入→提交 final` : `等待 reply-ttft 样本 · 纯 Run ${fmtSecShort(hiveRun)}`}</span>
         </div>

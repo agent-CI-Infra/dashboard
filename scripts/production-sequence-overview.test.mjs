@@ -107,10 +107,30 @@ test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations'
   assert.match(overviewHtml, /data-stage="beebou"/);
   assert.match(overviewHtml, /data-stage="bee"/);
   assert.match(overviewHtml, /class="sequence-svg"/);
-  assert.match(overviewHtml, /P50 42ms/);
-  assert.match(overviewHtml, /P50 1\.20s/);
-  assert.match(overviewHtml, /P50 5\.80s/);
-  assert.match(overviewHtml, /P50 17\.20s/);
+  const svgHtml = overviewHtml.match(/<svg class="sequence-svg"[\s\S]*?<\/svg>/)?.[0] || '';
+  const laneTitles = [...svgHtml.matchAll(/class="seq-title">([\s\S]*?)<\/text>/g)].map((m) => m[1]);
+  const svgTexts = [...svgHtml.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map((m) => m[1]).join(' | ');
+  assert.deepEqual(laneTitles, ['端侧 Phone', 'Mobile Gateway', 'BeeBou', 'Bee']);
+  assert.doesNotMatch(svgTexts, /Hive \/ Store|气泡上屏|请求转发|M2|P50|\(|（/);
+  assert.match(svgTexts, /N1 请求上行/);
+  assert.match(svgTexts, /M1 快回/);
+  assert.match(svgTexts, /N2 快回下行/);
+  assert.match(svgTexts, /普通回复 · B1 调度 Bee/);
+  assert.match(svgTexts, /普通回复 · M3 首吐字/);
+  assert.match(svgTexts, /普通回复 · N2 首字下行/);
+  assert.match(svgTexts, /普通回复 · M4 最终答复/);
+  assert.match(svgTexts, /普通回复 · N3 最终答复下行/);
+  assert.match(overviewHtml, /50 \/ 42 \/ 110/);
+  assert.match(overviewHtml, /1\.40 \/ 1\.20 \/ 2\.10/);
+  assert.match(overviewHtml, /1\.10 \/ 0\.90 \/ 2\.00/);
+  assert.match(overviewHtml, /6\.20 \/ 5\.80 \/ 9\.10/);
+  assert.match(overviewHtml, /18\.50 \/ 17\.20 \/ 29\.40/);
+
+  const chartsHtml = ctx.lifecycleChartsPanel(daily, scoped, 0, '2026-12-01', '2026-12-01');
+  assert.match(chartsHtml, /快回与任务调度：M1 快回 vs B1 调度 Bee/);
+  assert.match(chartsHtml, /普通回复交付：M3 首吐字 vs M4 最终答复/);
+  assert.match(chartsHtml, /端云网络时延：N1 请求上行 \/ N2 首字下行 \/ N3 最终答复下行/);
+  assert.doesNotMatch(chartsHtml, /M2|B2/);
 
   const ttftHtml = ctx.replyTtftPanel(daily.reply_ttft_daily, 0, '2026-12-01');
   assert.match(ttftHtml, /data-reply-ttft-metric="quick_reply"/);
@@ -135,5 +155,5 @@ test('sequenceOverviewPanel falls back cleanly when reply_ttft_daily is absent',
   const html = ctx.sequenceOverviewPanel(daily, { days: [] }, 0, '2026-12-01', '2026-11-30');
   assert.match(html, /runtime-logs 墙钟/);
   assert.match(html, /等待 v0\.1\.14 reply-ttft 样本/);
-  assert.match(html, /待采集/);
+  assert.match(html, /等待校时样本/);
 });
