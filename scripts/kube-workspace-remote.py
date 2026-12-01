@@ -345,6 +345,7 @@ def run_collector(names, source):
     namespace = {'__name__': 'kube_traces', '__file__': 'collect-production-workspace-traces.py'}
     exec(compile(source, namespace['__file__'], 'exec'), namespace)
     namespace['TOKEN'] = 'not-used'
+    namespace['VALIDATION_DIAGNOSTICS'] = bool(command.get('validation_diagnostics'))
     # The SFS reader streams lines on the production node, so allow the
     # bounded file size observed on the mounted filesystem without moving the
     # raw log through the runner.

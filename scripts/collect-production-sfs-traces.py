@@ -189,6 +189,8 @@ def ssh_operation(payload, *, remote_source=None):
     known_hosts = os.environ.get('SFS_KNOWN_HOSTS_FILE')
     if not key or not known_hosts:
         raise RuntimeError('SFS_SSH_KEY_FILE and SFS_KNOWN_HOSTS_FILE are required')
+    if validation_only_requested():
+        payload = dict(payload, validation_diagnostics=True)
     # Send code through stdin too: the full archive reader exceeds Windows'
     # command-line limit. Never interpolate credentials or paths into code.
     command = 'python3 -c "import sys,json,io; e=json.load(sys.stdin); sys.stdin=io.StringIO(json.dumps(e[\'payload\'])); exec(compile(e[\'source\'],\'<collector>\',\'exec\'))"'
@@ -287,6 +289,10 @@ def collect():
         print('SFS workspace log inventory: ' + json.dumps(inventory, sort_keys=True, separators=(',', ':')),
               file=sys.stderr, flush=True)
     result = collector.collect_workspaces(ssh_operation, names, binding_count, errors, prefix_cache=True)
+    parser_diagnostics = result.pop('request_log_diagnostics', None)
+    if validation_only_requested() and isinstance(parser_diagnostics, dict):
+        print('SFS request parser diagnostics: ' + json.dumps(parser_diagnostics, sort_keys=True, separators=(',', ':')),
+              file=sys.stderr, flush=True)
     count, read, coverage = log_request_coverage('SFS', result)
     coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
     if coverage is None or read < 0 or read > count or coverage < 0.95:
