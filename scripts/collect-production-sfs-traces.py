@@ -44,10 +44,24 @@ def log_request_coverage(source, result):
              if isinstance(row, dict) and isinstance(row.get('date'), str)
              and ISO_DAY.fullmatch(row['date'])]
     latest_day = max(dates, default='none')
+    inventory = result.get('request_inventory')
+    inventory = inventory if isinstance(inventory, dict) else {}
+    requests = inventory.get('requests')
+    requests = [row for row in requests if isinstance(row, dict)] if isinstance(requests, list) else []
+    request_states = Counter(row.get('log_state', 'unknown') for row in requests
+                             if isinstance(row.get('log_state', 'unknown'), str))
+    start_days = [row['start_time'][:10] for row in requests
+                  if isinstance(row.get('start_time'), str) and ISO_DAY.fullmatch(row['start_time'][:10])]
+    request_window = inventory.get('window')
+    request_window = (f"{request_window.get('start', '?')}..{request_window.get('end', '?')}"
+                      if isinstance(request_window, dict) else 'unavailable')
     print(f'{source} request log coverage: read={read!r}/{eligible!r} eligible '
           f'({coverage_label}; bindings={count!r}; no_workswarm={missing!r}); '
           f'error_counts={json.dumps(dict(sorted(safe_errors.items())), separators=(",", ":"))}; '
-          f'metric_days={len(dates)}; latest_day={latest_day}', file=sys.stderr, flush=True)
+          f'metric_days={len(dates)}; latest_day={latest_day}; '
+          f'dispatches={len(requests)}; latest_dispatch_utc_day={max(start_days, default="none")}; '
+          f'dispatch_states={json.dumps(dict(sorted(request_states.items())), separators=(",", ":"))}; '
+          f'dispatch_window={request_window}', file=sys.stderr, flush=True)
     return count, read, coverage
 
 
