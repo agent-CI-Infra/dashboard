@@ -308,7 +308,8 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     await page.locator('#floating-range-controls [data-range="1"]').click();
     assert.equal(await analysis.evaluate((node) => node.open), false);
     assert.equal(await models.evaluate((node) => node.open), false);
-    assert.equal(await page.locator('#env-latency .network-card').count(), 0);
+    assert.equal(await page.locator('#env-latency [data-stage="edge-cloud"]').count(), 1);
+    assert.match(await page.locator('#env-latency [data-stage="edge-cloud"]').innerText(), /等待校时样本/);
     assert.equal(await replies.count(), 0);
     assert.equal(await page.locator('#analysis-tab-all').getAttribute('aria-selected'), 'true');
     await analysisSummary.click();
@@ -317,7 +318,7 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     await page.locator('#archive-detail').filter({ hasText: '任务执行' }).waitFor({ state: 'hidden' });
     await page.locator('#floating-range-controls [data-range="7"]').click();
     assert.equal(await page.locator('#analysis-all-latency [data-latency-stat="n"]').innerText(), '5');
-    assert.equal(await page.locator('#env-latency .network-card').count(), 3);
+    assert.equal(await page.locator('#env-latency .timeline-stage').count(), 3);
     await models.locator(':scope > summary').click();
     await models.locator('#model-trends .release-chip').first().waitFor();
     assert.equal(await models.locator('#model-summary').isVisible(), true);

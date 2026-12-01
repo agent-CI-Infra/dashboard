@@ -1598,10 +1598,10 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
             <text x="160" y="377" text-anchor="middle" class="seq-label">N3 结束帧下行 (${esc(fmtMsShort(downTerm))})</text>
           </g>
 
-          <!-- Step 7: Client Final Render (PR #3058 HTR-C13 D4) -->
+          <!-- Step 7: Client Final Render (D4) -->
           <g class="seq-step seq-c0">
-            <rect x="20" y="398" width="196" height="24" rx="6" class="seq-box seq-dashed"/>
-            <text x="118" y="414" text-anchor="middle" class="seq-label">D4 气泡上屏渲染 (PR #3058 抽样)</text>
+            <rect x="16" y="398" width="128" height="24" rx="6" class="seq-box seq-dashed"/>
+            <text x="80" y="414" text-anchor="middle" class="seq-label">D4 气泡上屏渲染</text>
           </g>
         </svg>
       </div>
