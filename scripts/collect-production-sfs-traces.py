@@ -1,4 +1,4 @@
-"""Collect production workspace metrics via SFS, with a read-only Kubernetes fallback."""
+"""Collect production workspace metrics via SFS, with direct API and Kubernetes fallbacks."""
 from collections import Counter
 import base64
 import binascii
@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,6 +63,37 @@ def _valid_kubeconfig(path):
     return result.returncode == 0
 
 
+def _kubeconfig_candidates(credentials):
+    pending = [('raw', credentials.encode('utf-8'))]
+    seen = set()
+    while pending and len(seen) < 8:
+        label, candidate = pending.pop(0)
+        if candidate in seen:
+            continue
+        seen.add(candidate)
+        yield label, candidate
+        try:
+            content = candidate.decode('utf-8').strip()
+        except UnicodeDecodeError:
+            continue
+        try:
+            document = json.loads(content)
+        except ValueError:
+            document = None
+        if isinstance(document, str):
+            pending.append(('json_string', document.encode('utf-8')))
+        elif isinstance(document, dict):
+            for key in ('kubeconfig', 'kube_config', 'config', 'content'):
+                if isinstance(document.get(key), str):
+                    pending.append((f'json_{key}', document[key].encode('utf-8')))
+        try:
+            decoded = base64.b64decode(''.join(content.split()), validate=True)
+        except (ValueError, binascii.Error):
+            continue
+        if decoded not in seen:
+            pending.append(('base64', decoded))
+
+
 def _prepare_kube_fallback():
     original_kubeconfig = os.environ.get('KUBECONFIG')
     original_fallback = os.environ.pop('PRODUCTION_KUBE_FALLBACK', None)
@@ -69,22 +101,20 @@ def _prepare_kube_fallback():
     temp_path = None
     if original_kubeconfig and _valid_kubeconfig(None):
         os.environ['PRODUCTION_KUBE_FALLBACK'] = 'true'
+        print('Read-only production Kubernetes fallback is available from the runner config.',
+              file=sys.stderr, flush=True)
         return temp_path, original_kubeconfig, original_fallback
 
-    candidates = [credentials.encode('utf-8')] if credentials else []
-    if credentials:
-        try:
-            decoded = base64.b64decode(''.join(credentials.split()), validate=True)
-            if decoded not in candidates:
-                candidates.append(decoded)
-        except (ValueError, binascii.Error):
-            pass
-    for candidate in candidates:
+    kubectl = os.environ.get('KUBECTL', 'kubectl')
+    reason = 'credentials_missing' if not credentials else 'kubectl_missing'
+    if credentials and (shutil.which(kubectl) or Path(kubectl).is_file()):
+        reason = 'invalid_kubeconfig'
+    candidates = _kubeconfig_candidates(credentials) if reason == 'invalid_kubeconfig' else ()
+    for _, candidate in candidates:
         try:
             handle, candidate_path = tempfile.mkstemp(prefix='digitalmate-kubeconfig-')
         except OSError:
-            print('Production Kubernetes fallback is unavailable; SFS remains primary.',
-                  file=sys.stderr, flush=True)
+            reason = 'temporary_file_error'
             break
         try:
             with os.fdopen(handle, 'wb') as config_file:
@@ -96,6 +126,8 @@ def _prepare_kube_fallback():
                 os.environ['PRODUCTION_KUBE_FALLBACK'] = 'true'
                 print('Read-only production Kubernetes fallback is available.', file=sys.stderr, flush=True)
                 return temp_path, original_kubeconfig, original_fallback
+        except OSError:
+            reason = 'temporary_file_error'
         finally:
             if temp_path != candidate_path:
                 try:
@@ -105,7 +137,7 @@ def _prepare_kube_fallback():
                 Path(candidate_path).unlink(missing_ok=True)
 
     os.environ.pop('PRODUCTION_KUBE_FALLBACK', None)
-    print('Production Kubernetes fallback is unavailable; SFS remains primary.',
+    print(f'Production Kubernetes fallback is unavailable ({reason}); SFS remains primary.',
           file=sys.stderr, flush=True)
     return None, original_kubeconfig, original_fallback
 
@@ -255,10 +287,23 @@ def collect_with_fallback():
     try:
         try:
             return collect()
-        except (Exception, SystemExit) as error:
+        except (Exception, SystemExit) as sfs_error:
+            print(f'SFS collection unavailable ({type(sfs_error).__name__}); trying the direct production workspace API',
+                  file=sys.stderr, flush=True)
+            try:
+                result = collector.traces.collect()
+                count, read, coverage = log_request_coverage('Production workspace API', result)
+                if coverage is not None and 0 <= read <= count and coverage >= 0.95:
+                    result['collection_source'] = 'production_workspace_api'
+                    return result
+            except (Exception, SystemExit) as api_error:
+                print(f'Direct production workspace API unavailable ({type(api_error).__name__}).',
+                      file=sys.stderr, flush=True)
+
             if os.environ.get('PRODUCTION_KUBE_FALLBACK') != 'true':
-                raise
-            print(f'SFS collection unavailable ({type(error).__name__}); trying read-only production Kubernetes logs',
+                raise RuntimeError('SFS and direct production workspace API coverage are below 95%; '
+                                   'previous snapshot retained')
+            print('Direct production API coverage is insufficient; trying read-only Kubernetes logs.',
                   file=sys.stderr, flush=True)
             result = collector.collect()
             count, read, coverage = log_request_coverage('Production Kubernetes', result)
