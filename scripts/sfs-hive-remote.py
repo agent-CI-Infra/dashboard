@@ -23,4 +23,4 @@ def hive_snapshot(db):
 
 if __name__ == '__main__':
     command = json.load(sys.stdin)
-    json.dump(collect_hive_daily(command['names'], path_for, hive_snapshot), sys.stdout, ensure_ascii=False)
+    json.dump(collect_hive(command['names'], path_for, hive_snapshot), sys.stdout, ensure_ascii=False)

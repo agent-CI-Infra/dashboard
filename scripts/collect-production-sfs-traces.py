@@ -10,7 +10,7 @@ import sys
 import urllib.request
 
 from production_prefix_cache import retain_prefix_cache
-from production_hive_metrics import retain_hive_daily
+from production_hive_metrics import retain_hive_daily, retain_hive_requests
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('production_kube', HERE / 'collect-production-kube-traces.py')
@@ -104,19 +104,35 @@ def collect():
     remote = '\n'.join((HERE / file).read_text(encoding='utf-8').rsplit('\nif __name__', 1)[0]
                        for file in ('kube-workspace-remote.py', 'sfs-trajectory-remote.py', 'production_hive_metrics.py'))
     remote += '\n' + (HERE / 'sfs-hive-remote.py').read_text(encoding='utf-8')
-    result['hive_daily'] = ssh_operation({'names': names}, remote_source=remote)
-    hive_coverage = result['hive_daily'].get('coverage', {})
+    hive = ssh_operation({'names': names}, remote_source=remote)
+    hive_daily = hive.get('daily') if isinstance(hive, dict) else None
+    hive_requests = hive.get('requests') if isinstance(hive, dict) else None
+    if not isinstance(hive_daily, dict):
+        raise RuntimeError('Hive SFS collection returned no daily sample; previous snapshot retained')
+    hive_coverage = hive_daily.get('coverage', {})
     expected, read = hive_coverage.get('expected'), hive_coverage.get('read')
     if (type(expected) is not int or type(read) is not int or expected != len(names)
             or expected <= 0 or not 0 <= read <= expected or read / expected < 0.95):
         raise RuntimeError('Hive SFS coverage below 95%; previous snapshot retained')
     print(f'Hive SFS database coverage: {read}/{expected}; Hive tables: '
           f'{hive_coverage.get("with_hive", 0)}; incomplete: {hive_coverage.get("incomplete", 0)}', file=sys.stderr)
-    result['hive_daily']['binding_count'] = binding_count
-    result['hive_daily']['coverage']['unresolved_bindings'] = max(0, binding_count - len(names))
+    unresolved = max(0, binding_count - len(names))
+    hive_daily['binding_count'] = binding_count
+    hive_daily['coverage']['unresolved_bindings'] = unresolved
     if errors:
-        for day in result['hive_daily']['days']:
+        for day in hive_daily['days']:
             day['partial'] = True
+    result['hive_daily'] = hive_daily
+    if isinstance(hive_requests, dict):
+        hive_requests['binding_count'] = binding_count
+        request_coverage = hive_requests.get('coverage')
+        if not isinstance(request_coverage, dict):
+            request_coverage = hive_requests['coverage'] = {}
+        request_coverage['unresolved_bindings'] = unresolved
+        if errors:
+            for request in hive_requests.get('requests', []):
+                request['partial'] = True
+        result['hive_requests'] = hive_requests
     return result
 
 
@@ -132,11 +148,14 @@ def main():
     traces = collect()
     prefix_cache = traces.pop('prefix_cache', None)
     hive_daily = traces.pop('hive_daily', None)
+    hive_requests = traces.pop('hive_requests', None)
     result = cloud.with_workspace_traces(previous, traces)
     if prefix_cache is not None:
         result['prefix_cache'] = retain_prefix_cache(previous.get('prefix_cache'), prefix_cache)
     if hive_daily is not None:
         result['hive_daily'] = retain_hive_daily(previous.get('hive_daily'), hive_daily)
+    if hive_requests is not None:
+        result['hive_requests'] = retain_hive_requests(previous.get('hive_requests'), hive_requests)
     Path(sys.argv[1]).write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print('SFS collection complete; sanitized aggregate prepared', file=sys.stderr)
 

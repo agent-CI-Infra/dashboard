@@ -45,27 +45,32 @@ class SfsTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'coverage'):
                     sfs.collect()
             with patch.object(sfs.collector, 'collect_workspaces', return_value={'binding_count': 100, 'read_log_count': 95}), \
-                 patch.object(sfs, 'ssh_operation', return_value={'coverage': {'expected': 100, 'read': 100}, 'days': []}):
+                 patch.object(sfs, 'ssh_operation', return_value={'daily': {'coverage': {'expected': 100, 'read': 100}, 'days': []},
+                                                                 'requests': {'coverage': {'expected': 100, 'read': 100}, 'requests': []}}):
                 self.assertEqual(sfs.collect()['collection_source'], 'production_sfs_ssh')
 
     def test_hive_is_read_even_without_legacy_request_events(self):
         name = 'w-' + 'a' * 64
-        hive = {'schema': 'digitalmate/hive-daily@1', 'coverage': {'expected': 1, 'read': 1}, 'days': []}
+        daily = {'schema': 'digitalmate/hive-daily@1', 'coverage': {'expected': 1, 'read': 1}, 'days': []}
+        requests = {'schema': 'digitalmate/hive-request-lifecycle@1',
+                    'coverage': {'expected': 1, 'read': 1}, 'requests': []}
+        hive = {'daily': daily, 'requests': requests}
         with patch.object(sfs, 'select_workspaces', return_value=([name], 1, {})), \
              patch.object(sfs.collector, 'collect_workspaces', return_value={'binding_count': 1, 'read_log_count': 1, 'days': []}), \
              patch.object(sfs, 'ssh_operation', return_value=hive) as operation:
             result = sfs.collect()
-        self.assertIs(result['hive_daily'], hive)
+        self.assertIs(result['hive_daily'], daily)
+        self.assertIs(result['hive_requests'], requests)
         self.assertEqual(operation.call_args.args[0], {'names': [name]})
         source = operation.call_args.kwargs['remote_source']
         self.assertIn('copy_archive_image(db, local, before)', source)
-        self.assertIn('collect_hive_daily', source)
+        self.assertIn('collect_hive(', source)
 
     def test_hive_coverage_failure_cannot_publish_a_fresh_empty_sample(self):
         names = [f'w-{i:064x}' for i in range(100)]
         with patch.object(sfs, 'select_workspaces', return_value=(names, 100, {})), \
              patch.object(sfs.collector, 'collect_workspaces', return_value={'binding_count': 100, 'read_log_count': 100}), \
-             patch.object(sfs, 'ssh_operation', return_value={'coverage': {'expected': 100, 'read': 94}, 'days': []}):
+             patch.object(sfs, 'ssh_operation', return_value={'daily': {'coverage': {'expected': 100, 'read': 94}, 'days': []}}):
             with self.assertRaisesRegex(RuntimeError, 'Hive SFS coverage below 95%'):
                 sfs.collect()
 

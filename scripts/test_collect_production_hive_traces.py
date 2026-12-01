@@ -169,6 +169,101 @@ class HiveTests(unittest.TestCase):
         self.day(fresh)['counts']['runs_unended'] = 0
         self.assertFalse(self.day(remote.retain_hive_daily(old, fresh))['retained'])
 
+    def trace_database(self):
+        path = self.root / self.name / 'digitalmate/digitalmate.db'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        con = sqlite3.connect(path)
+        con.executescript('''
+          CREATE TABLE dm_hive_inputs (seq INTEGER,workspace_id TEXT,principal_id TEXT,message_id TEXT,
+            target_session_ref TEXT,kind TEXT,role TEXT,created_at_ms INTEGER,text TEXT);
+          CREATE TABLE dm_hive_reply_records (workspace_id TEXT,principal_id TEXT,message_id TEXT,session_ref TEXT,
+            normal_claimed_at_ms INTEGER,quick_committed_at_ms INTEGER,quick_state TEXT);
+          CREATE TABLE dm_hive_runs (workspace_id TEXT,principal_id TEXT,run_id TEXT,session_ref TEXT,
+            run_generation INTEGER,queue_seq INTEGER,state TEXT,end_kind TEXT,started_at_ms INTEGER,ended_at_ms INTEGER);
+          CREATE TABLE dm_hive_turn_queue (seq INTEGER,workspace_id TEXT,principal_id TEXT,session_ref TEXT,
+            run_id TEXT,created_at_ms INTEGER);
+          CREATE TABLE dm_hive_bee_run_runtimes (workspace_id TEXT,principal_id TEXT,run_id TEXT,
+            run_generation INTEGER,request_id TEXT);
+          CREATE TABLE dm_hive_bee_contexts (workspace_id TEXT,principal_id TEXT,run_id TEXT,task_ref TEXT,
+            session_ref TEXT,run_generation INTEGER,revision INTEGER,kind TEXT,input_seq INTEGER,created_at_ms INTEGER);
+          CREATE TABLE dm_hive_deliveries (workspace_id TEXT,principal_id TEXT,sender_ns TEXT,message_id TEXT,
+            target_session_ref TEXT,task_ref TEXT,created_at_ms INTEGER);
+          CREATE TABLE dm_hive_beebou_context_runs (session_ref TEXT,source_seq INTEGER,final_json TEXT);
+        ''')
+        return path, con
+
+    def lifecycle_inputs(self, con, *, base, request_id='digitalmate-' + 'a' * 32, run_id='run_' + 'b' * 32,
+                         with_beebou=True):
+        beebou_session = 'hive-session-beebou-g1-aaaa'
+        bee_session = 'hive-session-bee-cccc-g1-dddd'
+        con.execute('INSERT INTO dm_hive_inputs VALUES (?,?,?,?,?,?,?,?,?)',
+                    (1, 'digitalmate', 'p_local', 'PRIVATE-MESSAGE', beebou_session, 'user', 'USER', base, 'PRIVATE'))
+        if with_beebou:
+            con.execute('INSERT INTO dm_hive_reply_records VALUES (?,?,?,?,?,?,?)',
+                        ('digitalmate', 'p_local', 'PRIVATE-MESSAGE', beebou_session,
+                         base + 10, base + 2000, 'COMMITTED'))
+            con.execute('INSERT INTO dm_hive_beebou_context_runs VALUES (?,?,?)',
+                        (beebou_session, 1, json.dumps([{'role': 'tool', 'content': json.dumps({
+                            'status': 'accepted', 'message_id': 'bee-tool-' + 'd' * 32,
+                            'task_ref': 'task_' + 'e' * 32, 'task_state': 'queued'})}])))
+        con.execute('INSERT INTO dm_hive_inputs VALUES (?,?,?,?,?,?,?,?,?)',
+                    (2, 'digitalmate', 'p_local', 'bee-tool-' + 'd' * 32, bee_session, 'new', 'EVENT', base + 5000, 'PRIVATE'))
+        con.execute('INSERT INTO dm_hive_deliveries VALUES (?,?,?,?,?,?,?)',
+                    ('digitalmate', 'p_local', 'bot:beebou', 'bee-tool-' + 'd' * 32, bee_session,
+                     'task_' + 'e' * 32, base + 5000))
+        con.execute('INSERT INTO dm_hive_bee_contexts VALUES (?,?,?,?,?,?,?,?,?,?)',
+                    ('digitalmate', 'p_local', run_id, 'task_' + 'e' * 32, bee_session, 1, 1, 'completed', 2, base + 5000))
+        con.execute('INSERT INTO dm_hive_turn_queue VALUES (?,?,?,?,?,?)',
+                    (1, 'digitalmate', 'p_local', bee_session, run_id, base + 6000))
+        con.execute('INSERT INTO dm_hive_runs VALUES (?,?,?,?,?,?,?,?,?,?)',
+                    ('digitalmate', 'p_local', run_id, bee_session, 1, 1, 'ENDED', 'natural', base + 7000, base + 107000))
+        con.execute('INSERT INTO dm_hive_bee_run_runtimes VALUES (?,?,?,?,?)',
+                    ('digitalmate', 'p_local', run_id, 1, request_id))
+
+    def test_hive_request_lifecycle_joins_beebou_and_bee_without_identifiers(self):
+        path, con = self.trace_database(); base = START + 1_000_000
+        self.lifecycle_inputs(con, base=base); con.commit(); con.close()
+        out = remote.collect_hive([self.name], remote.path_for, remote.hive_snapshot, now=NOW)
+        self.assertEqual(out['daily']['days'][0]['counts']['user_inputs'], 1)
+        item = out['requests']['requests'][0]
+        self.assertEqual(item['request_id'], 'digitalmate-' + 'a' * 32)
+        self.assertEqual(item['chain'], 'beebou+bee')
+        self.assertEqual(item['duration_ms'], 107000)
+        self.assertEqual([(span['label'], span['start_ms'], span['duration_ms']) for span in item['spans']], [
+            ('Beebou 普通回合认领', 0, 10),
+            ('Beebou 快回提交', 0, 2000),
+            ('Beebou 处理与派发', 10, 4990),
+            ('Bee 排队等待', 6000, 1000),
+            ('Bee Run 执行', 7000, 100000),
+        ])
+        serialized = json.dumps(out['requests'], ensure_ascii=False)
+        for secret in ('PRIVATE', 'p_local', 'task_' + 'e' * 32, 'run_' + 'b' * 32,
+                       'hive-session', 'bee-tool', self.name):
+            self.assertNotIn(secret, serialized)
+        self.assertIn('digitalmate-' + 'a' * 32, serialized)
+
+    def test_hive_request_lifecycle_keeps_bee_only_chain_when_dispatch_is_missing(self):
+        _, con = self.trace_database(); base = START + 1_000_000
+        self.lifecycle_inputs(con, base=base, with_beebou=False); con.commit(); con.close()
+        out = remote.collect_hive([self.name], remote.path_for, remote.hive_snapshot, now=NOW)
+        item = out['requests']['requests'][0]
+        self.assertEqual(item['chain'], 'bee')
+        self.assertTrue(item['partial'])
+        self.assertEqual([(span['label'], span['start_ms'], span['duration_ms']) for span in item['spans']], [
+            ('Bee 排队等待', 0, 1000), ('Bee Run 执行', 1000, 100000)])
+        self.assertEqual(item['duration_ms'], 101000)
+        self.assertEqual(out['requests']['coverage']['beebou_chain'], 0)
+
+    def test_hive_request_lifecycle_rejects_invalid_run_clock(self):
+        _, con = self.trace_database(); base = START + 1_000_000
+        self.lifecycle_inputs(con, base=base)
+        con.execute("UPDATE dm_hive_runs SET ended_at_ms=started_at_ms-1")
+        con.commit(); con.close()
+        out = remote.collect_hive([self.name], remote.path_for, remote.hive_snapshot, now=NOW)
+        self.assertEqual(out['requests']['requests'], [])
+        self.assertEqual(out['requests']['coverage']['request_errors'], 1)
+        self.assertEqual(remote.collect_hive_daily([self.name], remote.path_for, remote.hive_snapshot, now=NOW)['days'][0]['counts']['runs_started'], 1)
+
 
 if __name__ == '__main__':
     unittest.main()
