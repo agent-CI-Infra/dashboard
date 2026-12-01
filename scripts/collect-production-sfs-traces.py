@@ -253,6 +253,9 @@ def select_workspaces():
 
 def collect():
     names, binding_count, errors = select_workspaces()
+    inventory = ssh_operation({'mode': 'diagnose', 'names': names})
+    print('SFS workspace log inventory: ' + json.dumps(inventory, sort_keys=True, separators=(',', ':')),
+          file=sys.stderr, flush=True)
     result = collector.collect_workspaces(ssh_operation, names, binding_count, errors, prefix_cache=True)
     count, read, coverage = log_request_coverage('SFS', result)
     coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
