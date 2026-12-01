@@ -70,7 +70,9 @@ def read_node_replies(environments, *, directory='/work/runtime-logs'):
                 mid, stamp = row.get('message_id'), row.get('at_ms')
                 if not isinstance(mid, str) or not 0 < len(mid) <= 256 or type(stamp) is not int:
                     continue
-                clean = {key: row[key] for key in ('event_type', 'message_id', 'at_ms', 'phase', 'via', 'text_chars') if key in row}
+                clean = {key: row[key] for key in (
+                    'event_type', 'message_id', 'at_ms', 'phase', 'via', 'text_chars',
+                    'process_instance', 'observed_monotonic_ns', 'build_version') if key in row}
                 clean['scope'] = environments[environment]
                 events.append(clean)
                 if len(events) > REPLY_MAX_EVENTS:
@@ -107,6 +109,9 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
         if any(type(v) is int and low <= v < high for v in stamps):
             records[key] = {'start': row.get('start'), 'ends': dict(row.get('ends', {})),
                             'ambiguous': bool(row.get('ambiguous', False))}
+            version = row.get('version')
+            if isinstance(version, str) and re.fullmatch(r'[A-Za-z0-9._:/-]{1,128}', version):
+                records[key]['version'] = version
     for event in events:
         stamp = event.get('at_ms')
         if type(stamp) is not int or not low <= stamp < high:
@@ -115,11 +120,21 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
         if not isinstance(scope, str) or not isinstance(mid, str) or not 0 < len(mid) <= 256:
             continue
         key = hmac.new(salt.encode(), json.dumps([scope, mid], separators=(',', ':')).encode(), hashlib.sha256).hexdigest()
-        row = records.setdefault(key, {'start': None, 'ends': {}, 'ambiguous': False})
+        row = records.setdefault(key, {'start': None, 'ends': {}, 'ambiguous': False,
+                                       'start_mono': None, 'end_monos': {}})
+        inst = event.get('process_instance')
+        mono = event.get('observed_monotonic_ns')
+        valid_mono = (isinstance(inst, str) and 0 < len(inst) <= 128 and type(mono) is int and mono >= 0)
         if event.get('event_type') == 'digitalmate_hive_message_received':
             if row['start'] is not None and row['start'] != stamp:
                 row['ambiguous'] = True  # A resend cannot create an artificially fast reply.
-            row['start'] = stamp if row['start'] is None else min(row['start'], stamp)
+            if row['start'] is None or stamp < row['start']:
+                row['start'] = stamp
+                if valid_mono:
+                    row['start_mono'] = [inst, mono]
+                version = event.get('build_version')
+                if isinstance(version, str) and re.fullmatch(r'[A-Za-z0-9._:/-]{1,128}', version):
+                    row['version'] = version
         elif event.get('event_type') == 'digitalmate_hive_reply_visible':
             if type(event.get('text_chars')) is not int or event['text_chars'] <= 0:
                 continue
@@ -128,8 +143,13 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
                       'normal_response' if phase == 'normal' and via == 'response' else
                       'normal_push' if phase == 'normal' and via == 'push' else None)
             if metric:
-                row['ends'][metric] = min(row['ends'].get(metric, stamp), stamp)
-    days = collections.defaultdict(lambda: {'samples': collections.defaultdict(list), 'scopes': set(), 'received': 0})
+                prev_end = row['ends'].get(metric)
+                if prev_end is None or stamp < prev_end:
+                    row['ends'][metric] = stamp
+                    if valid_mono:
+                        row.setdefault('end_monos', {})[metric] = [inst, mono]
+    days = collections.defaultdict(lambda: {'samples': collections.defaultdict(list), 'scopes': set(), 'received': 0,
+                                            'versions': collections.Counter()})
     rejected = collections.Counter()
     for key, row in records.items():
         start = row['start']
@@ -144,12 +164,25 @@ def merge_reply_events(previous, events, salt, *, now=None, coverage=None):
         date = dt.datetime.fromtimestamp(start / 1000, REPLY_TZ).date().isoformat()
         day = days[date]
         day['received'] += 1
+        day['versions'][row.get('version') or 'unknown'] += 1
+        start_mono = row.get('start_mono')
+        end_monos = row.get('end_monos') or {}
         for metric, end in row['ends'].items():
-            if metric not in REPLY_METRICS or type(end) is not int or not 0 <= end - start <= REPLY_MAX_MS:
+            if metric not in REPLY_METRICS or type(end) is not int:
                 rejected['invalid_clock'] += 1
                 continue
-            day['samples'][metric].append(end - start)
+            em = end_monos.get(metric)
+            if (isinstance(start_mono, list) and len(start_mono) == 2
+                    and isinstance(em, list) and len(em) == 2 and start_mono[0] == em[0]):
+                elapsed = (em[1] - start_mono[1]) / 1_000_000.0
+            else:
+                elapsed = end - start
+            if not 0 <= elapsed <= REPLY_MAX_MS:
+                rejected['invalid_clock'] += 1
+                continue
+            day['samples'][metric].append(elapsed)
     rows = [{'date': date, 'partial': date == today.isoformat(), 'received': day['received'],
+             'build_versions': dict(sorted(day['versions'].items())),
              **{metric: reply_bucket(day['samples'][metric]) for metric in REPLY_METRICS}}
             for date, day in sorted(days.items())]
     doc = {'schema': REPLY_SCHEMA, 'timezone': 'Asia/Shanghai', 'observed_at': now.isoformat(),

@@ -23,4 +23,10 @@ def hive_snapshot(db):
 
 if __name__ == '__main__':
     command = json.load(sys.stdin)
-    json.dump(collect_hive_daily(command['names'], path_for, hive_snapshot), sys.stdout, ensure_ascii=False)
+    output = collect_hive_daily(command['names'], path_for, hive_snapshot)
+    if 'collect_reply_ttft_daily' in globals():
+        try:
+            output['reply_ttft_daily'] = collect_reply_ttft_daily(command['names'], path_for)
+        except Exception:
+            pass
+    json.dump(output, sys.stdout, ensure_ascii=False)

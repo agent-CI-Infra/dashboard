@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+
+function loadHelpers() {
+  const source = readFileSync(
+    new URL('../single-repo/static/production-metrics/app.js', import.meta.url),
+    'utf8'
+  );
+  // Prevent auto-boot side effects; expose top-level functions in VM context.
+  const trimmed = source.replace(/\bload\(\);\s*$/, '');
+  const noopEl = () => ({
+    addEventListener() {},
+    querySelectorAll() { return []; },
+    querySelector() { return null; },
+    classList: { toggle() {}, add() {}, remove() {} },
+    setAttribute() {},
+    style: {},
+    innerHTML: '',
+  });
+  const ctx = vm.createContext({
+    console,
+    Date,
+    Math,
+    Number,
+    Map,
+    Set,
+    Array,
+    Object,
+    JSON,
+    Intl,
+    URLSearchParams,
+    location: { hash: '', search: '' },
+    window: { location: { hash: '', search: '' }, addEventListener() {}, innerWidth: 1280, parent: null },
+    document: {
+      getElementById: noopEl,
+      querySelector: noopEl,
+      querySelectorAll: () => [],
+      addEventListener() {},
+      documentElement: { classList: { toggle() {}, add() {} } },
+    },
+    fetch: async () => ({ ok: false }),
+    setInterval() {},
+    clearInterval() {},
+    requestAnimationFrame() {},
+  });
+  ctx.window.parent = ctx.window;
+  vm.runInContext(trimmed, ctx);
+  return ctx;
+}
+
+test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations', () => {
+  const ctx = loadHelpers();
+  const bucket = (n, mean, p50, p95) => ({
+    n, sum_ms: n * mean, mean_ms: mean, p50_ms: p50, p95_ms: p95, histogram: [[400, n]],
+  });
+  const daily = {
+    reply_ttft_daily: {
+      schema: 'digitalmate/reply-ttft-daily@1',
+      observed_at: '2026-12-01T08:00:00+00:00',
+      coverage: { expected: 10, read: 10, with_reply_ttft: 4 },
+      non_observed: { missing_source: 1, missing_start: 0, invalid_clock: 0 },
+      days: [{
+        date: '2026-12-01',
+        partial: true,
+        metrics: {
+          quick_reply: bucket(12, 1400, 1200, 2100),
+          normal_reply_bee: bucket(8, 6200, 5800, 9100),
+          final_reply: bucket(8, 18500, 17200, 29400),
+        },
+      }],
+    },
+    cloud_reply_daily: {
+      schema: 'digitalmate/cloud-reply-daily@1',
+      days: [{
+        date: '2026-12-01',
+        partial: true,
+        normal_response: bucket(20, 3200, 2900, 5100),
+        quick_send: bucket(10, 1500, 1300, 2200),
+        normal_push: bucket(0, 0, 0, 0),
+      }],
+    },
+    hive_daily: {
+      schema: 'digitalmate/hive-daily@1',
+      days: [{
+        date: '2026-12-01',
+        partial: true,
+        metrics: {
+          bee_queue_wait: bucket(8, 1100, 900, 2000),
+          bee_run_natural: bucket(8, 12000, 11000, 21000),
+        },
+      }],
+    },
+  };
+  const scoped = {
+    days: [{
+      date: '2026-12-01',
+      uplink_send: { n: 25, sum: 1250, mean: 50, p50: 42, p95: 110, histogram: [[180, 25]] },
+      downlink_first_text: { n: 20, sum: 700, mean: 35, p50: 30, p95: 80, histogram: [[160, 20]] },
+      downlink_terminal: { n: 20, sum: 800, mean: 40, p50: 36, p95: 95, histogram: [[170, 20]] },
+    }],
+  };
+
+  const overviewHtml = ctx.sequenceOverviewPanel(daily, scoped, 0, '2026-12-01', '2026-11-30');
+  assert.match(overviewHtml, /data-stage="edge-cloud"/);
+  assert.match(overviewHtml, /data-stage="beebou"/);
+  assert.match(overviewHtml, /data-stage="bee"/);
+  assert.match(overviewHtml, /class="sequence-svg"/);
+  assert.match(overviewHtml, /P50 42ms/);
+  assert.match(overviewHtml, /P50 1\.20s/);
+  assert.match(overviewHtml, /P50 5\.80s/);
+  assert.match(overviewHtml, /P50 17\.20s/);
+
+  const ttftHtml = ctx.replyTtftPanel(daily.reply_ttft_daily, 0, '2026-12-01');
+  assert.match(ttftHtml, /data-reply-ttft-metric="quick_reply"/);
+  assert.match(ttftHtml, /data-reply-ttft-metric="normal_reply_bee"/);
+  assert.match(ttftHtml, /data-reply-ttft-metric="final_reply"/);
+  assert.match(ttftHtml, /缺来源 1/);
+});
+
+test('sequenceOverviewPanel falls back cleanly when reply_ttft_daily is absent', () => {
+  const ctx = loadHelpers();
+  const daily = {
+    cloud_reply_daily: {
+      schema: 'digitalmate/cloud-reply-daily@1',
+      days: [{
+        date: '2026-12-01',
+        partial: true,
+        normal_response: { n: 5, sum_ms: 15000, mean_ms: 3000, p50_ms: 2800, p95_ms: 4100, histogram: [[400, 5]] },
+        quick_send: { n: 3, sum_ms: 4200, mean_ms: 1400, p50_ms: 1350, p95_ms: 1700, histogram: [[360, 3]] },
+      }],
+    },
+  };
+  const html = ctx.sequenceOverviewPanel(daily, { days: [] }, 0, '2026-12-01', '2026-11-30');
+  assert.match(html, /runtime-logs 墙钟/);
+  assert.match(html, /等待 v0\.1\.14 reply-ttft 样本/);
+  assert.match(html, /待采集/);
+});

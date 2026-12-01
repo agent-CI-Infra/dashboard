@@ -258,13 +258,9 @@ test('production metrics and version analysis preserve ranges, trace links, disc
       .compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)));
     assert.equal(await page.locator('#view-models > .view-section-head').first().getAttribute('id'), 'env-section');
     assert.equal(await page.locator('#client-section').count(), 0);
-    assert.equal(await page.locator('#env-latency .network-card').count(), 3);
-    assert(await page.locator('#env-latency .network-card').first().isVisible());
-    assert(await page.locator('#env-latency .env-summary').evaluate((node) => {
-      const cards = [...node.children];
-      const network = cards.filter((card) => card.classList.contains('network-card'));
-      return cards.indexOf(network[0]) === 2 && cards.indexOf(network[2]) === 4;
-    }));
+    assert.equal(await page.locator('#env-latency .timeline-stage').count(), 3);
+    assert(await page.locator('#env-latency [data-stage="edge-cloud"]').isVisible());
+    assert.match(await page.locator('#env-latency [data-stage="edge-cloud"]').innerText(), /uplink_send/);
     const replies = page.locator('#env-latency .reply-timing-card');
     assert.equal(await replies.count(), 0);
     assert.doesNotMatch(await page.locator('#env-latency').innerText(), /暂无打点数据/);
@@ -274,8 +270,6 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     assert.match(await zone.getAttribute('data-tip'), /非请求实际部署版本/);
     assert(await page.locator('#env-latency .release-divider').count() > 0);
     assert(await page.locator('#model-trends .release-chip').count() > 0);
-    assert.equal(await page.locator('.cloud-metric-summary > .stat-card').count(), 5);
-    assert.doesNotMatch(await page.locator('.cloud-metric-summary').innerText(), /答案首吐字|ReAct|TPOT|暂无打点数据/);
     assert.equal(await page.locator('#env-latency [aria-label="异常请求分析"]').count(), 0);
     const analysis = page.locator('#version-analysis');
     assert.equal(await analysis.getByRole('heading', { name: '版本现网分析', exact: true }).count(), 1);
@@ -314,7 +308,8 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     await page.locator('#floating-range-controls [data-range="1"]').click();
     assert.equal(await analysis.evaluate((node) => node.open), false);
     assert.equal(await models.evaluate((node) => node.open), false);
-    assert.equal(await page.locator('#env-latency .network-card').count(), 0);
+    assert.equal(await page.locator('#env-latency [data-stage="edge-cloud"]').count(), 1);
+    assert.match(await page.locator('#env-latency [data-stage="edge-cloud"]').innerText(), /等待校时样本/);
     assert.equal(await replies.count(), 0);
     assert.equal(await page.locator('#analysis-tab-all').getAttribute('aria-selected'), 'true');
     await analysisSummary.click();
@@ -323,7 +318,7 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     await page.locator('#archive-detail').filter({ hasText: '任务执行' }).waitFor({ state: 'hidden' });
     await page.locator('#floating-range-controls [data-range="7"]').click();
     assert.equal(await page.locator('#analysis-all-latency [data-latency-stat="n"]').innerText(), '5');
-    assert.equal(await page.locator('#env-latency .network-card').count(), 3);
+    assert.equal(await page.locator('#env-latency .timeline-stage').count(), 3);
     await models.locator(':scope > summary').click();
     await models.locator('#model-trends .release-chip').first().waitFor();
     assert.equal(await models.locator('#model-summary').isVisible(), true);
