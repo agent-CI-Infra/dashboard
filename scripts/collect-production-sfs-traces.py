@@ -48,6 +48,18 @@ def log_request_coverage(source, result):
     return count, read, coverage
 
 
+def validation_only_requested():
+    event_path = os.environ.get('GITHUB_EVENT_PATH')
+    if not event_path:
+        return False
+    try:
+        event = json.loads(Path(event_path).read_text(encoding='utf-8'))
+        value = (event.get('inputs') or {}).get('validate_only')
+    except (OSError, ValueError, AttributeError):
+        return False
+    return value is True or value == 'true'
+
+
 def _valid_kubeconfig(path):
     kubectl = os.environ.get('KUBECTL', 'kubectl')
     command = [kubectl]
@@ -253,9 +265,10 @@ def select_workspaces():
 
 def collect():
     names, binding_count, errors = select_workspaces()
-    inventory = ssh_operation({'mode': 'diagnose', 'names': names})
-    print('SFS workspace log inventory: ' + json.dumps(inventory, sort_keys=True, separators=(',', ':')),
-          file=sys.stderr, flush=True)
+    if validation_only_requested():
+        inventory = ssh_operation({'mode': 'diagnose', 'names': names})
+        print('SFS workspace log inventory: ' + json.dumps(inventory, sort_keys=True, separators=(',', ':')),
+              file=sys.stderr, flush=True)
     result = collector.collect_workspaces(ssh_operation, names, binding_count, errors, prefix_cache=True)
     count, read, coverage = log_request_coverage('SFS', result)
     coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
