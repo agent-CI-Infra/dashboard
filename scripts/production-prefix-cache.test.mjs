@@ -161,15 +161,14 @@ test('production page shows the SFS cache sample even when it chooses a differen
       });
       await page.goto('http://127.0.0.1:16830/production-metrics/#models?range=1');
       const overview = page.locator('.timeline-overview');
-      await overview.locator('.sequence-svg').waitFor();
-      assert.match(await overview.textContent(), /纯 Run P50 8\.00s/);
+      await overview.getByText(/纯 Run P50 8\.00s/).waitFor();
       const drilldown = page.locator('.metric-drilldown');
       await drilldown.locator('summary').click();
       assert.match(await drilldown.locator('tbody').innerText(), /2026-11-26/);
       assert.doesNotMatch(await drilldown.locator('tbody').innerText(), /2026-11-25/);
       assert.match(await drilldown.innerText(), /Hive DB：读取 1\/2/);
       await page.locator('#floating-range-controls [data-range="7"]').click();
-      assert.match(await overview.textContent(), /纯 Run P50 5\.00s/);
+      await overview.getByText(/纯 Run P50 5\.00s/).waitFor();
       await drilldown.locator('summary').click();
       assert.match(await drilldown.locator('tbody').innerText(), /2026-11-25/);
       assert.doesNotMatch(await drilldown.locator('tbody').innerText(), /2026-11-26/);
