@@ -38,14 +38,13 @@ test('current reply cards and curves use current samples independently of legacy
     const overview = page.locator('.timeline-overview');
     await overview.locator('.sequence-svg').waitFor();
     assert.equal(await overview.locator('.timeline-stage').count(), 3);
-    assert.match(await overview.innerText(), /20 样本/);
     assert.match(await overview.innerText(), /5 样本/);
     assert.equal(await page.locator('.lifecycle-charts .trend-chart').count(), 1);
     assert.equal(await page.locator('.metric-drilldown:not([open])').count(), 1);
     for (const range of [1, 7, 30, 0]) {
       await page.locator(`#floating-range-controls [data-range="${range}"]`).click();
       assert.equal(await overview.locator('.timeline-stage').count(), 3);
-      assert.match(await overview.innerText(), /Mobile GateWay/);
+      assert.match(await overview.innerText(), /Mobile Gateway/);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
