@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-01T19:04:29.722Z",
+  "updatedAt": "2026-12-01T19:06:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -309,10 +309,12 @@
         "runner": "",
         "machine": "",
         "issues": [
-          "digitalmate-st artifact has no summary.json (ST job failed before report generation)"
+          "ST job failed before execution: Windows historical archive extraction failed (Invalid empty pathname on non-ASCII paths); 0 cases executed.",
+          "component also failed historical archive prep (0 suites); live-wire 7/7 blocked by missing workspace .git; E2E blocked by #2578 (0 cases)."
         ],
         "cases": []
-      }
+      },
+      "branch": "main"
     },
     {
       "runId": 46686236188,
