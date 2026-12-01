@@ -12,6 +12,7 @@ import urllib.request
 
 from production_prefix_cache import retain_prefix_cache
 from production_hive_metrics import retain_hive_daily
+from production_reply_ttft import retain_reply_ttft_daily
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location('production_kube', HERE / 'collect-production-kube-traces.py')
@@ -126,9 +127,11 @@ def collect():
         raise RuntimeError('SFS coverage below 95%; previous snapshot retained')
     result['collection_source'] = 'production_sfs_ssh'
     remote = '\n'.join((HERE / file).read_text(encoding='utf-8').rsplit('\nif __name__', 1)[0]
-                       for file in ('kube-workspace-remote.py', 'sfs-trajectory-remote.py', 'production_hive_metrics.py'))
+                       for file in ('kube-workspace-remote.py', 'sfs-trajectory-remote.py',
+                                    'production_hive_metrics.py', 'production_reply_ttft.py'))
     remote += '\n' + (HERE / 'sfs-hive-remote.py').read_text(encoding='utf-8')
     result['hive_daily'] = ssh_operation({'names': names}, remote_source=remote)
+    reply_ttft = result['hive_daily'].pop('reply_ttft_daily', None)
     hive_coverage = result['hive_daily'].get('coverage', {})
     expected, read = hive_coverage.get('expected'), hive_coverage.get('read')
     if (type(expected) is not int or type(read) is not int or expected != len(names)
@@ -141,6 +144,16 @@ def collect():
     if errors:
         for day in result['hive_daily']['days']:
             day['partial'] = True
+    if isinstance(reply_ttft, dict) and reply_ttft.get('schema') == 'digitalmate/reply-ttft-daily@1':
+        reply_ttft['binding_count'] = binding_count
+        reply_ttft.setdefault('coverage', {})['unresolved_bindings'] = max(0, binding_count - len(names))
+        if errors:
+            for day in reply_ttft.get('days') or []:
+                day['partial'] = True
+        result['reply_ttft_daily'] = reply_ttft
+        ttft_cov = reply_ttft.get('coverage', {})
+        print(f'Reply TTFT SFS coverage: {ttft_cov.get("read", 0)}/{ttft_cov.get("expected", 0)}; '
+              f'with_reply_ttft: {ttft_cov.get("with_reply_ttft", 0)}', file=sys.stderr)
     return result
 
 
@@ -156,11 +169,14 @@ def main():
     traces = collect()
     prefix_cache = traces.pop('prefix_cache', None)
     hive_daily = traces.pop('hive_daily', None)
+    reply_ttft_daily = traces.pop('reply_ttft_daily', None)
     result = cloud.with_workspace_traces(previous, traces)
     if prefix_cache is not None:
         result['prefix_cache'] = retain_prefix_cache(previous.get('prefix_cache'), prefix_cache)
     if hive_daily is not None:
         result['hive_daily'] = retain_hive_daily(previous.get('hive_daily'), hive_daily)
+    if reply_ttft_daily is not None:
+        result['reply_ttft_daily'] = retain_reply_ttft_daily(previous.get('reply_ttft_daily'), reply_ttft_daily)
     Path(sys.argv[1]).write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print('SFS collection complete; sanitized aggregate prepared', file=sys.stderr)
 

@@ -35,18 +35,17 @@ test('current reply cards and curves use current samples independently of legacy
       return route.fulfill({ path: fileURLToPath(new URL(`../single-repo/static/production-metrics/${asset}`, import.meta.url)) });
     });
     await page.goto('http://127.0.0.1:16831/production-metrics/#models');
-    const replies = page.locator('.cloud-replies');
-    await replies.getByText(/最新实际样本日 2026-11-27/).waitFor();
-    assert.equal(await replies.locator('[data-cloud-reply-metric]').count(), 2);
-    assert.equal(await replies.locator('.trend-chart').count(), 2);
-    assert.match(await replies.innerText(), /20 个有效消息样本/);
-    assert.match(await replies.innerText(), /5 个有效消息样本/);
-    assert.equal(await replies.locator('[data-cloud-reply-metric="normal_push"]').count(), 0);
-    assert.equal(await page.locator('.historical-request-metrics:not([open])').count(), 1);
+    const overview = page.locator('.timeline-overview');
+    await overview.locator('.sequence-svg').waitFor();
+    assert.equal(await overview.locator('.timeline-stage').count(), 3);
+    assert.match(await overview.innerText(), /20 样本/);
+    assert.match(await overview.innerText(), /5 样本/);
+    assert.equal(await page.locator('.lifecycle-charts .trend-chart').count(), 1);
+    assert.equal(await page.locator('.metric-drilldown:not([open])').count(), 1);
     for (const range of [1, 7, 30, 0]) {
       await page.locator(`#floating-range-controls [data-range="${range}"]`).click();
-      assert.equal(await replies.locator('[data-cloud-reply-metric]').count(), 2);
-      assert.match(await replies.innerText(), /2026-11-27/);
+      assert.equal(await overview.locator('.timeline-stage').count(), 3);
+      assert.match(await overview.innerText(), /Mobile GateWay/);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

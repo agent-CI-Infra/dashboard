@@ -820,7 +820,7 @@ function envTrendChart(doc, opts) {
     ${zones}
   </svg>`;
 
-  return `<div class="trend-card wide env-trend">${head}${svg}<p class="chart-note">${opts.note}</p></div>`;
+  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${svg}<p class="chart-note">${opts.note}</p></div>`;
 }
 
 function envLatencyTrend(doc) {
@@ -1123,6 +1123,534 @@ function hiveDailyPanel(doc, range, today, completeThrough) {
     <div class="summary model-summary env-summary">${tiles}</div>
     <p class="section-note">Run 历时包含内部模型、工具及等待，不等于用户端到端时延；普通回合认领不是回复完成。未结束 Run 不参与耗时分布。多日分位数使用合并分桶，≈ 表示约 1% 误差；样本少于 20 时不展示多日分位数。</p>
     <details class="env-call-detail" open><summary>每日 Hive 时序与样本量</summary><div class="table-wrap"><table class="history-table"><thead><tr><th>北京时间</th><th>用户输入</th><th>活跃工作区</th><th>Run 启动 / 未结束</th>${measured.map(([, label]) => `<th>${label} 平均 / P50 / P95（s）</th>`).join('')}</tr></thead><tbody>${daily}</tbody></table></div></details></section>`;
+}
+
+function replyTtftPanel(doc, range, today) {
+  if (doc?.schema !== 'digitalmate/reply-ttft-daily@1') return '';
+  const definitions = [
+    ['quick_reply', 'BeeBou 快回复（单调时钟）', 'send_message 入口 → 首条非空 hive.reply(quick) 发送回调返回'],
+    ['normal_reply_bee', 'Bee 首吐字（端内云侧）', '原始用户输入 → 首条非空 digitalmate.task.delta 入队广播'],
+    ['final_reply', 'Bee 最终答复（端内云侧）', '原始用户输入 → 首条非空提交 digitalmate.task.text(final) 入队广播'],
+  ];
+  const measured = (row) => definitions.some(([key]) => row?.metrics?.[key]?.n > 0);
+  const days = cloudScopedDays(doc.days, range, today, today).filter(measured);
+  if (!days.length) return '';
+  const latest = (doc.days || []).filter(measured).map((day) => day.date).sort().at(-1);
+  const metrics = definitions.filter(([key]) => days.some((day) => day.metrics?.[key]?.n > 0));
+  const combo = (metric) => ['mean_ms', 'p50_ms', 'p95_ms'].map((field) => Number.isFinite(metric[field])
+    ? `${metric.approximate && field !== 'mean_ms' ? '≈' : ''}${(metric[field] / 1000).toFixed(3)}` : '—').join(' / ');
+  const tiles = metrics.map(([key, label, hint]) => {
+    const stats = hiveMetric(days, key);
+    const unitLabel = key === 'quick_reply' ? '个有效用户输入' : '个有效 Bee Run';
+    return `<div class="stat-card" data-reply-ttft-metric="${key}"><div class="stat-label">${label} 平均 / P50 / P95（s）</div><div class="stat-value combo">${combo(stats)}</div><div class="stat-hint">${fmtCount(stats.n)} ${unitLabel} · ${hint}</div></div>`;
+  }).join('');
+  const curves = metrics.map(([key, label, hint]) => {
+    const rows = days.map((day) => ({ ...day, [key]: { n: day.metrics?.[key]?.n,
+      mean: day.metrics?.[key]?.mean_ms, p50: day.metrics?.[key]?.p50_ms, p95: day.metrics?.[key]?.p95_ms } }));
+    return envTrendChart({ days: rows }, { title: `${label}（s）`, ariaLabel: `${label}每日均值及 P50/P95`,
+      series: [['mean', '均值', 'env-gw-mean'], ['p50', 'P50', 'env-gw-p50'], ['p95', 'P95', 'env-gw-p95']]
+        .map(([field, text, style]) => ({ key: `ttft_${key}_${field}`, label: text, group: key, field, style })),
+      formatAxis: fmtAxisSeconds, labelFormat: fmtAxisSeconds,
+      sample: (row) => ({ n: row[key]?.n, note: key === 'quick_reply' ? '条输入' : '个 Run' }),
+      note: `${hint}。基于 v0.1.14 reply-ttft-*.jsonl 单调时钟，按 start_t 北京时间分日；缺失不补零。` });
+  }).join('');
+  const c = doc.coverage || {};
+  const nonObs = doc.non_observed || {};
+  const nonObsParts = [
+    nonObs.missing_source ? `缺来源 ${fmtCount(nonObs.missing_source)}` : '',
+    nonObs.missing_start ? `缺起点 ${fmtCount(nonObs.missing_start)}` : '',
+    nonObs.invalid_clock ? `时钟异常 ${fmtCount(nonObs.invalid_clock)}` : '',
+  ].filter(Boolean);
+  const coverage = `采集于 ${esc(fmtDateTime(doc.observed_at))} · 读取 ${fmtCount(c.read)} / ${fmtCount(c.expected)} 工作区（含 reply-ttft 文件 ${fmtCount(c.with_reply_ttft)} 个）${nonObsParts.length ? ` · 未计入样本：${nonObsParts.join(' / ')}` : ''}`;
+  return `<section class="env-anomaly reply-ttft-panel">
+    <h3>v0.1.14 回复时序指标（reply-ttft 单调时钟）</h3>
+    <p class="data-freshness">${coverage}</p>
+    <p class="data-freshness">最新实际样本日 ${esc(latest || '—')} · 所选范围 ${esc(days[0].date)} 至 ${esc(days.at(-1).date)}（${fmtCount(days.length)} 天）</p>
+    <div class="summary model-summary env-summary">${tiles}</div>
+    <div class="trend-grid">${curves}</div>
+  </section>`;
+}
+
+function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
+  const ttftDoc = daily?.reply_ttft_daily?.schema === 'digitalmate/reply-ttft-daily@1' ? daily.reply_ttft_daily : null;
+  const replyDoc = daily?.cloud_reply_daily?.schema === 'digitalmate/cloud-reply-daily@1' ? daily.cloud_reply_daily : null;
+  const hiveDoc = daily?.hive_daily?.schema === 'digitalmate/hive-daily@1' ? daily.hive_daily : null;
+  const ttftDays = ttftDoc ? cloudScopedDays(ttftDoc.days, range, today, today) : [];
+  const replyDays = replyDoc ? cloudScopedDays(replyDoc.days, range, today, today) : [];
+  const hiveDays = hiveDoc ? cloudScopedDays(hiveDoc.days, range, today, completeThrough) : [];
+  const netDays = Array.isArray(scoped?.days) ? scoped.days.filter((r) => r && r.date) : [];
+
+  const byDate = new Map();
+  const ensure = (date) => {
+    if (!byDate.has(date)) byDate.set(date, { date, partial: false });
+    return byDate.get(date);
+  };
+  for (const d of netDays) {
+    const r = ensure(d.date);
+    r.partial ||= Boolean(d.partial || d.network_partial);
+    r.uplink = d.uplink_send;
+  }
+  for (const d of replyDays) {
+    const r = ensure(d.date);
+    r.partial ||= Boolean(d.partial);
+    r.quick_log = d.quick_send;
+    r.normal = d.normal_response;
+  }
+  for (const d of ttftDays) {
+    const r = ensure(d.date);
+    r.partial ||= Boolean(d.partial);
+    r.quick_ttft = d.metrics?.quick_reply;
+    r.bee_first = d.metrics?.normal_reply_bee;
+    r.bee_final = d.metrics?.final_reply;
+    r.tool_calls = d.cloud_observations?.tool_calls;
+    r.admissions = d.cloud_observations?.product_admissions;
+  }
+  for (const d of hiveDays) {
+    const r = ensure(d.date);
+    r.partial ||= Boolean(d.partial);
+    r.inputs = d.counts?.user_inputs;
+    r.workspaces = d.active_workspaces;
+    r.runs_started = d.counts?.runs_started;
+    r.runs_unended = d.counts?.runs_unended;
+  }
+  const rows = [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+  if (!rows.length) return '';
+
+  const fmtMsPair = (m) => (m?.n > 0)
+    ? `${Number.isFinite(m.p50) ? m.p50.toFixed(0) : '—'} / ${Number.isFinite(m.p95) ? m.p95.toFixed(0) : '—'}（n=${fmtCount(m.n)}）`
+    : '—';
+  const fmtSecPair = (m) => (m?.n > 0)
+    ? `${Number.isFinite(m.p50_ms) ? (m.p50_ms / 1000).toFixed(2) : '—'} / ${Number.isFinite(m.p95_ms) ? (m.p95_ms / 1000).toFixed(2) : '—'}（n=${fmtCount(m.n)}）`
+    : '—';
+
+  const covParts = [];
+  if (ttftDoc?.coverage) {
+    const c = ttftDoc.coverage;
+    const no = ttftDoc.non_observed || {};
+    const misses = [no.missing_source ? `缺来源 ${fmtCount(no.missing_source)}` : '',
+      no.missing_start ? `缺起点 ${fmtCount(no.missing_start)}` : '',
+      no.invalid_clock ? `时钟异常 ${fmtCount(no.invalid_clock)}` : ''].filter(Boolean).join(' / ');
+    covParts.push(`reply-ttft：读取 ${fmtCount(c.read)}/${fmtCount(c.expected)} 工作区（含样本 ${fmtCount(c.with_reply_ttft)}）${misses ? ` · 未计入 ${misses}` : ''}`);
+  }
+  if (replyDoc?.coverage) {
+    const c = replyDoc.coverage;
+    covParts.push(`Runtime 日志：${fmtCount(c.read_nodes)}/${fmtCount(c.expected_nodes)} 节点 · 匹配 ${fmtCount(c.matched_environments)}/${fmtCount(c.expected_bindings)} 环境`);
+  }
+  if (hiveDoc?.coverage) {
+    const c = hiveDoc.coverage;
+    covParts.push(`Hive DB：读取 ${fmtCount(c.read)}/${fmtCount(c.expected)} 工作区（含表 ${fmtCount(c.with_hive)}）`);
+  }
+
+  const hasTools = rows.some((r) => r.tool_calls?.n > 0);
+  const body = rows.map((r) => {
+    const quick = r.quick_ttft?.n > 0 ? r.quick_ttft : r.quick_log;
+    const inputCell = (Number.isFinite(r.inputs) || Number.isFinite(r.workspaces))
+      ? `${fmtCount(r.inputs)} / ${fmtCount(r.workspaces)}` : '—';
+    const runCell = (Number.isFinite(r.runs_started) || Number.isFinite(r.runs_unended))
+      ? `${fmtCount(r.runs_started)} / ${fmtCount(r.runs_unended)}` : '—';
+    const toolCell = hasTools
+      ? `<td>${r.tool_calls?.n > 0 ? `${(r.tool_calls.p50_ms / 1000).toFixed(2)} / ${(r.tool_calls.p95_ms / 1000).toFixed(2)}（n=${fmtCount(r.tool_calls.n)}）` : '—'}</td>`
+      : '';
+    return `<tr>
+      <td>${esc(r.date)}${r.partial ? '*' : ''}</td>
+      <td>${inputCell}</td>
+      <td>${runCell}</td>
+      <td>${fmtMsPair(r.uplink)}</td>
+      <td>${fmtSecPair(quick)}</td>
+      <td>${fmtSecPair(r.normal)}</td>
+      <td>${fmtSecPair(r.bee_first)}</td>
+      <td>${fmtSecPair(r.bee_final)}</td>
+      ${toolCell}
+    </tr>`;
+  }).join('');
+
+  return `<details class="metric-drilldown">
+    <summary><span>每日样本量与采集覆盖率明细</span><span class="muted">展开查看各日 P50 / P95 及样本量</span></summary>
+    <div class="metric-drilldown-body">
+      ${covParts.length ? `<p class="data-freshness">${covParts.join(' · ')}</p>` : ''}
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>北京时间</th>
+              <th>用户输入 / 工作区</th>
+              <th>Bee Run (启动/未结束)</th>
+              <th>N1 上行 P50/P95 (ms)</th>
+              <th>M1 快回 P50/P95 (s)</th>
+              <th>M2 普通回复 P50/P95 (s)</th>
+              <th>M3 Bee 首字 P50/P95 (s)</th>
+              <th>M4 Bee 最终 P50/P95 (s)</th>
+              ${hasTools ? '<th>工具调用 P50/P95 (s)</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+    </div>
+  </details>`;
+}
+
+function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
+  const ttftDays = daily?.reply_ttft_daily?.schema === 'digitalmate/reply-ttft-daily@1'
+    ? cloudScopedDays(daily.reply_ttft_daily.days, range, today, today) : [];
+  const replyDays = daily?.cloud_reply_daily?.schema === 'digitalmate/cloud-reply-daily@1'
+    ? cloudScopedDays(daily.cloud_reply_daily.days, range, today, today) : [];
+  const hiveDays = daily?.hive_daily?.schema === 'digitalmate/hive-daily@1'
+    ? cloudScopedDays(daily.hive_daily.days, range, today, completeThrough) : [];
+  const netDays = Array.isArray(scoped?.days) ? scoped.days.filter((row) => row && row.date) : [];
+
+  const byDate = new Map();
+  const ensure = (date) => {
+    if (!byDate.has(date)) byDate.set(date, { date, partial: false });
+    return byDate.get(date);
+  };
+  for (const d of ttftDays) {
+    const row = ensure(d.date);
+    row.partial ||= Boolean(d.partial);
+    row.quick = d.metrics?.quick_reply?.n > 0 ? d.metrics.quick_reply : row.quick;
+    row.bee_first = d.metrics?.normal_reply_bee?.n > 0 ? d.metrics.normal_reply_bee : row.bee_first;
+    row.bee_final = d.metrics?.final_reply?.n > 0 ? d.metrics.final_reply : row.bee_final;
+  }
+  for (const d of replyDays) {
+    const row = ensure(d.date);
+    row.partial ||= Boolean(d.partial);
+    if (!row.quick && d.quick_send?.n > 0) row.quick = d.quick_send;
+    if (d.normal_response?.n > 0) row.normal = d.normal_response;
+  }
+  for (const d of hiveDays) {
+    const row = ensure(d.date);
+    row.partial ||= Boolean(d.partial);
+    if (d.metrics?.bee_queue_wait?.n > 0) row.bee_queue = d.metrics.bee_queue_wait;
+    if (d.metrics?.bee_run_natural?.n > 0) row.bee_run = d.metrics.bee_run_natural;
+    if (d.metrics?.normal_claim?.n > 0) row.normal_claim = d.metrics.normal_claim;
+  }
+  const mergedDays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const charts = [];
+
+  // 1. BeeBou response speed (same scale: 0~4s) — M1 Quick vs M2 Normal
+  const beebouRows = mergedDays.filter((r) => r.quick || r.normal).map((r) => ({
+    date: r.date,
+    partial: r.partial,
+    beebou: {
+      quick: r.quick?.p50_ms ?? r.quick?.mean_ms ?? null,
+      normal: r.normal?.p50_ms ?? r.normal?.mean_ms ?? null,
+      n: (r.quick?.n || 0) + (r.normal?.n || 0),
+    },
+  }));
+  if (beebouRows.length) {
+    const beebouSeries = [
+      ['quick', 'M1 BeeBou 快回复', 'env-tag-m1'],
+      ['normal', 'M2 BeeBou 普通回复', 'env-tag-m2'],
+    ].filter(([field]) => beebouRows.some((r) => Number.isFinite(r.beebou[field])))
+      .map(([field, label, style]) => ({ key: `bb_${field}`, label, group: 'beebou', field, style }));
+    if (beebouSeries.length) {
+      charts.push(envTrendChart({ days: beebouRows }, {
+        title: 'BeeBou 响应速度（每日 P50，s）',
+        ariaLabel: 'BeeBou 快回复与普通回复每日 P50 对比',
+        wide: false,
+        series: beebouSeries,
+        formatAxis: fmtAxisSeconds,
+        labelFormat: fmtAxisSeconds,
+        sample: (row) => ({ n: row.beebou?.n, note: '条消息' }),
+        note: '同量级（秒级低延迟）对比快回复（M1）与普通回复准备（M2），避免被 Bee 长任务拉扁 Y 轴。',
+      }));
+    }
+  }
+
+  // 2. Bee delivery experience (same scale: 5~20s) — M3 First Text vs M4 Final Reply
+  const beeDeliveryRows = mergedDays.filter((r) => r.bee_first || r.bee_final).map((r) => ({
+    date: r.date,
+    partial: r.partial,
+    bee_delivery: {
+      bee_first: r.bee_first?.p50_ms ?? r.bee_first?.mean_ms ?? null,
+      bee_final: r.bee_final?.p50_ms ?? r.bee_final?.mean_ms ?? null,
+      n: r.bee_final?.n || r.bee_first?.n || 0,
+    },
+  }));
+  if (beeDeliveryRows.length) {
+    const deliverySeries = [
+      ['bee_first', 'M3 Bee 首吐字', 'env-tag-m3'],
+      ['bee_final', 'M4 Bee 最终答复', 'env-tag-m4'],
+    ].filter(([field]) => beeDeliveryRows.some((r) => Number.isFinite(r.bee_delivery[field])))
+      .map(([field, label, style]) => ({ key: `bd_${field}`, label, group: 'bee_delivery', field, style }));
+    if (deliverySeries.length) {
+      charts.push(envTrendChart({ days: beeDeliveryRows }, {
+        title: 'Bee 交付体验：首字 vs 最终答复（每日 P50，s）',
+        ariaLabel: 'Bee 首吐字与最终答复每日 P50 对比',
+        wide: false,
+        series: deliverySeries,
+        formatAxis: fmtAxisSeconds,
+        labelFormat: fmtAxisSeconds,
+        sample: (row) => ({ n: row.bee_delivery?.n, note: '个 Bee Run' }),
+        note: '对比原始输入到 Bee 首吐字（M3）与最终提交答复（M4），两线间距反映流式生成与工具执行跨度。',
+      }));
+    }
+  }
+
+  // 3. Bee latency attribution (same scale: 10~20s) — M4 End-to-End Final vs B2 Pure Run
+  const beeAttrRows = mergedDays.filter((r) => r.bee_run || r.bee_final).map((r) => ({
+    date: r.date,
+    partial: r.partial,
+    bee_attr: {
+      run: r.bee_run?.p50_ms ?? r.bee_run?.mean_ms ?? null,
+      final: r.bee_final?.p50_ms ?? r.bee_final?.mean_ms ?? null,
+      n: r.bee_final?.n || r.bee_run?.n || 0,
+    },
+  }));
+  if (beeAttrRows.length) {
+    const attrSeries = [
+      ['run', 'B2 Bee 纯执行 Run', 'env-tag-b2'],
+      ['final', 'M4 Bee 最终答复', 'env-tag-m4'],
+    ].filter(([field]) => beeAttrRows.some((r) => Number.isFinite(r.bee_attr[field])))
+      .map(([field, label, style]) => ({ key: `ba_${field}`, label, group: 'bee_attr', field, style }));
+    if (attrSeries.length) {
+      charts.push(envTrendChart({ days: beeAttrRows }, {
+        title: 'Bee 耗时归因：纯执行 vs 最终答复（每日 P50，s）',
+        ariaLabel: 'Bee 纯执行与最终答复每日 P50 对比',
+        wide: false,
+        series: attrSeries,
+        formatAxis: fmtAxisSeconds,
+        labelFormat: fmtAxisSeconds,
+        sample: (row) => ({ n: row.bee_attr?.n, note: '个 Bee Run' }),
+        note: 'M4 与 B2 的差值即为「前置 BeeBou 派发 + B1 排队等待」开销，快速判断慢在派发还是执行。',
+      }));
+    }
+  }
+
+  // 4. Edge-cloud network symmetry (same scale: 0~50ms) — N1 Uplink vs N2 Downlink
+  const netRows = netDays.filter((r) => r.uplink_send?.n > 0 || r.downlink_first_text?.n > 0)
+    .map((r) => ({
+      date: r.date,
+      partial: Boolean(r.partial || r.network_partial),
+      net: {
+        uplink: r.uplink_send?.p50 ?? r.uplink_send?.mean ?? null,
+        down_first: r.downlink_first_text?.p50 ?? r.downlink_first_text?.mean ?? null,
+        n: (r.uplink_send?.n || 0) + (r.downlink_first_text?.n || 0),
+      },
+    }));
+  if (netRows.length) {
+    const netSeries = [
+      ['uplink', 'N1 端→云上行', 'env-tag-n1'],
+      ['down_first', 'N2 云→端首字下行', 'env-tag-n2'],
+    ].filter(([field]) => netRows.some((r) => Number.isFinite(r.net[field])))
+      .map(([field, label, style]) => ({ key: `net_${field}`, label, group: 'net', field, style }));
+    if (netSeries.length) {
+      charts.push(envTrendChart({ days: netRows }, {
+        title: '端云网络对称性：上行 vs 下行（每日 P50，ms）',
+        ariaLabel: '端云单向网络上行与下行每日 P50 对比',
+        wide: false,
+        series: netSeries,
+        formatAxis: (v) => `${Math.round(v)}`,
+        labelFormat: (v) => `${v.toFixed(1).replace(/\.0$/, '')}ms`,
+        sample: (row) => ({ n: row.net?.n, note: '个校时帧样本' }),
+        note: '对比端侧 ↔ Mobile GateWay 单向上行（N1）与首字下行（N2）；结束帧下行（N3）见顶部卡片与明细表。',
+      }));
+    }
+  }
+
+  if (!charts.length) return '';
+  return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
+    <div class="lifecycle-charts-head">
+      <h3>全链路核心趋势对比（按同量级双线分组）</h3>
+      <span class="muted">每张图严格 2 条同量级曲线，线色与编号（N / M / B）与上方时序图一一对应</span>
+    </div>
+    <div class="trend-grid">${charts.join('')}</div>
+  </section>`;
+}
+
+function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
+  const netRows = Array.isArray(scoped?.days) ? scoped.days.filter((row) => row && row.date) : [];
+  const netSummary = netRows.length ? summarizeCloudWindow(netRows) : {};
+  const ttftDays = daily?.reply_ttft_daily?.schema === 'digitalmate/reply-ttft-daily@1'
+    ? cloudScopedDays(daily.reply_ttft_daily.days, range, today, today) : [];
+  const replyDays = daily?.cloud_reply_daily?.schema === 'digitalmate/cloud-reply-daily@1'
+    ? cloudScopedDays(daily.cloud_reply_daily.days, range, today, today) : [];
+  const hiveDays = daily?.hive_daily?.schema === 'digitalmate/hive-daily@1'
+    ? cloudScopedDays(daily.hive_daily.days, range, today, completeThrough) : [];
+
+  const replyMetric = (key) => hiveMetric(replyDays.map((day) => ({ metrics: { [key]: day[key] } })), key);
+  const ttftQuick = hiveMetric(ttftDays, 'quick_reply');
+  const ttftBeeFirst = hiveMetric(ttftDays, 'normal_reply_bee');
+  const ttftBeeFinal = hiveMetric(ttftDays, 'final_reply');
+  const logQuick = replyMetric('quick_send');
+  const logNormal = replyMetric('normal_response');
+  const hiveQueue = hiveMetric(hiveDays, 'bee_queue_wait');
+  const hiveRun = hiveMetric(hiveDays, 'bee_run_natural');
+
+  const quickPrimary = ttftQuick.n > 0 ? { ...ttftQuick, sourceLabel: 'reply-ttft 单调时钟' } : { ...logQuick, sourceLabel: 'runtime-logs 墙钟' };
+
+  const fmtMsShort = (m) => (m?.n > 0 && Number.isFinite(m.p50 ?? m.p50_ms))
+    ? `P50 ${(m.p50 ?? m.p50_ms).toFixed(0)}ms` : (m?.n > 0 && Number.isFinite(m.mean ?? m.mean_ms))
+      ? `均值 ${(m.mean ?? m.mean_ms).toFixed(0)}ms` : '待采集';
+  const fmtSecShort = (m) => (m?.n > 0 && Number.isFinite(m.p50_ms))
+    ? `P50 ${(m.p50_ms / 1000).toFixed(2)}s` : (m?.n > 0 && Number.isFinite(m.mean_ms))
+      ? `均值 ${(m.mean_ms / 1000).toFixed(2)}s` : '待采集';
+  const fmtMsCombo = (m) => (m?.n > 0)
+    ? ['mean', 'p50', 'p95'].map((k) => Number.isFinite(m[k]) ? `${m.approx && k !== 'mean' ? '≈' : ''}${m[k].toFixed(1).replace(/\.0$/, '')}` : '—').join(' / ')
+    : '— / — / —';
+  const fmtSecCombo = (m) => (m?.n > 0)
+    ? ['mean_ms', 'p50_ms', 'p95_ms'].map((k) => Number.isFinite(m[k]) ? `${m.approximate && k !== 'mean_ms' ? '≈' : ''}${(m[k] / 1000).toFixed(2)}` : '—').join(' / ')
+    : '— / — / —';
+
+  const uplink = netSummary.uplink_send || { n: 0 };
+  const downFirst = netSummary.downlink_first_text || { n: 0 };
+  const downTerm = netSummary.downlink_terminal || { n: 0 };
+
+  return `<section class="timeline-overview" aria-label="端到端时序总览与顶部预览">
+    <div class="timeline-overview-head">
+      <div>
+        <span class="timeline-badge">DigitalMate release_v0.1.14 架构口径</span>
+        <h3>端到端时序图与核心预览（端云时延 → BeeBou 快回复 → Bee 最终答复）</h3>
+      </div>
+      <span class="muted">按请求生命周期串联 · 缺失样本显示 —，不补 0</span>
+    </div>
+
+    <details class="sequence-diagram-card" open>
+      <summary>
+        <span>端到端时序图（实时映射当前所选时间范围实测指标）</span>
+        <span class="muted">展开 / 收起</span>
+      </summary>
+      <div class="sequence-svg-wrap">
+        <svg class="sequence-svg" viewBox="0 0 960 442" role="img" aria-label="DigitalMate release_v0.1.14 端到端时序图">
+          <defs>
+            <marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <!-- Swimlane headers -->
+          <g class="seq-lanes">
+            <rect x="16" y="12" width="128" height="34" rx="8" class="seq-box seq-client"/>
+            <text x="80" y="33" text-anchor="middle" class="seq-title">端侧 Phone</text>
+            <line x1="80" y1="46" x2="80" y2="428" class="seq-lifeline"/>
+
+            <rect x="172" y="12" width="136" height="34" rx="8" class="seq-box seq-bridge"/>
+            <text x="240" y="33" text-anchor="middle" class="seq-title">Mobile GateWay</text>
+            <line x1="240" y1="46" x2="240" y2="428" class="seq-lifeline"/>
+
+            <rect x="336" y="12" width="128" height="34" rx="8" class="seq-box seq-hive"/>
+            <text x="400" y="33" text-anchor="middle" class="seq-title">Hive / Store</text>
+            <line x1="400" y1="46" x2="400" y2="428" class="seq-lifeline"/>
+
+            <rect x="496" y="12" width="128" height="34" rx="8" class="seq-box seq-quick"/>
+            <text x="560" y="33" text-anchor="middle" class="seq-title">BeeBou 快回</text>
+            <line x1="560" y1="46" x2="560" y2="428" class="seq-lifeline"/>
+
+            <rect x="656" y="12" width="128" height="34" rx="8" class="seq-box seq-normal"/>
+            <text x="720" y="33" text-anchor="middle" class="seq-title">BeeBou 普通</text>
+            <line x1="720" y1="46" x2="720" y2="428" class="seq-lifeline"/>
+
+            <rect x="816" y="12" width="128" height="34" rx="8" class="seq-box seq-bee"/>
+            <text x="880" y="33" text-anchor="middle" class="seq-title">Bee 执行</text>
+            <line x1="880" y1="46" x2="880" y2="428" class="seq-lifeline"/>
+          </g>
+
+          <!-- Step 1: Uplink (N1) -->
+          <g class="seq-step seq-n1">
+            <line x1="80" y1="76" x2="236" y2="76" class="seq-line" marker-end="url(#seq-arrow)"/>
+            <text x="160" y="69" text-anchor="middle" class="seq-label">N1 WS 上行 (${esc(fmtMsShort(uplink))})</text>
+          </g>
+
+          <!-- Step 2: Admission -->
+          <g class="seq-step seq-c0">
+            <line x1="240" y1="106" x2="396" y2="106" class="seq-line" marker-end="url(#seq-arrow)"/>
+            <text x="320" y="99" text-anchor="middle" class="seq-label">send_message 准入 (T2 起点)</text>
+          </g>
+
+          <!-- Step 3: BeeBou Quick Reply (M1 -> Mobile GateWay -> N2 Downlink) -->
+          <g class="seq-step seq-m1">
+            <line x1="400" y1="140" x2="556" y2="140" class="seq-line" marker-end="url(#seq-arrow)"/>
+            <text x="480" y="133" text-anchor="middle" class="seq-label">并行快回 (idle 等 1s)</text>
+            <line x1="560" y1="168" x2="244" y2="168" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
+            <text x="400" y="161" text-anchor="middle" class="seq-label">M1 BeeBou 快回出云 · ${esc(fmtSecShort(quickPrimary))}</text>
+          </g>
+          <g class="seq-step seq-n2">
+            <line x1="240" y1="190" x2="84" y2="190" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
+            <text x="160" y="183" text-anchor="middle" class="seq-label">N2 快回下行 (${esc(fmtMsShort(downFirst))})</text>
+          </g>
+
+          <!-- Step 4: BeeBou Normal Turn (M2) + Bee Queue (B1) -->
+          <g class="seq-step seq-m2">
+            <line x1="400" y1="228" x2="716" y2="228" class="seq-line" marker-end="url(#seq-arrow)"/>
+            <text x="560" y="221" text-anchor="middle" class="seq-label">M2 BeeBou 普通回复 · ${esc(fmtSecShort(logNormal))}</text>
+          </g>
+          <g class="seq-step seq-b1">
+            <line x1="720" y1="254" x2="876" y2="254" class="seq-line" marker-end="url(#seq-arrow)"/>
+            <text x="800" y="247" text-anchor="middle" class="seq-label">B1 入队排队 (${esc(fmtSecShort(hiveQueue))})</text>
+          </g>
+
+          <!-- Step 5: Bee Streaming Delta (M3) + First Downlink (N2) -->
+          <g class="seq-step seq-m3">
+            <line x1="880" y1="296" x2="244" y2="296" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
+            <text x="560" y="289" text-anchor="middle" class="seq-label">M3 Bee 首吐字 delta · ${esc(fmtSecShort(ttftBeeFirst))}</text>
+          </g>
+          <g class="seq-step seq-n2">
+            <line x1="240" y1="318" x2="84" y2="318" class="seq-line seq-dashed" marker-end="url(#seq-arrow)"/>
+            <text x="160" y="311" text-anchor="middle" class="seq-label">N2 首字下行 (${esc(fmtMsShort(downFirst))})</text>
+          </g>
+
+          <!-- Step 6: Bee Final Commit (M4 + B2) + Terminal Downlink (N3) -->
+          <g class="seq-step seq-m4">
+            <line x1="880" y1="360" x2="244" y2="360" class="seq-line" marker-end="url(#seq-arrow)"/>
+            <text x="560" y="353" text-anchor="middle" class="seq-label">M4 Bee 最终答复 (${esc(fmtSecShort(ttftBeeFinal))}) · B2 纯 Run ${esc(fmtSecShort(hiveRun))}</text>
+          </g>
+          <g class="seq-step seq-n3">
+            <line x1="240" y1="384" x2="84" y2="384" class="seq-line" marker-end="url(#seq-arrow)"/>
+            <text x="160" y="377" text-anchor="middle" class="seq-label">N3 结束帧下行 (${esc(fmtMsShort(downTerm))})</text>
+          </g>
+
+          <!-- Step 7: Client Final Render (PR #3058 HTR-C13 D4) -->
+          <g class="seq-step seq-c0">
+            <rect x="20" y="398" width="196" height="24" rx="6" class="seq-box seq-dashed"/>
+            <text x="118" y="414" text-anchor="middle" class="seq-label">D4 气泡上屏渲染 (PR #3058 抽样)</text>
+          </g>
+        </svg>
+      </div>
+    </details>
+
+    <div class="timeline-stage-grid">
+      <article class="timeline-stage" data-stage="edge-cloud">
+        <div class="stage-step"><span class="stage-num">01</span><strong>端云网络时延（ms）</strong></div>
+        <div class="stage-metric-row">
+          <span class="stage-metric-name"><i class="metric-tag tag-n1">N1</i> 端 → 云上行 <code>uplink_send</code></span>
+          <span class="stage-metric-val">${fmtMsCombo(uplink)}</span>
+          <span class="stage-metric-sub">${uplink.n > 0 ? `${fmtCount(uplink.n)} 样本` : '等待校时样本'} · 均值 / P50 / P95</span>
+        </div>
+        <div class="stage-metric-row">
+          <span class="stage-metric-name"><i class="metric-tag tag-n2">N2</i> 首字 / <i class="metric-tag tag-n3">N3</i> 结束下行</span>
+          <span class="stage-metric-val">${downFirst.n > 0 ? `${fmtMsShort(downFirst)}` : '—'} · ${downTerm.n > 0 ? `${fmtMsShort(downTerm)}` : '—'}</span>
+          <span class="stage-metric-sub">首字 ${fmtCount(downFirst.n)} / 结束 ${fmtCount(downTerm.n)} 样本 · NTP 误差 ≤ 50ms</span>
+        </div>
+      </article>
+
+      <article class="timeline-stage" data-stage="beebou">
+        <div class="stage-step"><span class="stage-num">02</span><strong>BeeBou 响应时间（s）</strong></div>
+        <div class="stage-metric-row">
+          <span class="stage-metric-name"><i class="metric-tag tag-m1">M1</i> 快回复 <code>quick_reply</code></span>
+          <span class="stage-metric-val">${fmtSecCombo(quickPrimary)}</span>
+          <span class="stage-metric-sub">${quickPrimary.n > 0 ? `${fmtCount(quickPrimary.n)} 样本 · ${quickPrimary.sourceLabel}` : '暂无快回样本（空闲态 1s 内答完跳过）'}</span>
+        </div>
+        <div class="stage-metric-row">
+          <span class="stage-metric-name"><i class="metric-tag tag-m2">M2</i> 普通回复准备 <code>normal_response</code></span>
+          <span class="stage-metric-val">${fmtSecCombo(logNormal)}</span>
+          <span class="stage-metric-sub">${logNormal.n > 0 ? `${fmtCount(logNormal.n)} 样本 · 含直接答复与派发确认` : '暂无普通回复样本'}</span>
+        </div>
+      </article>
+
+      <article class="timeline-stage" data-stage="bee">
+        <div class="stage-step"><span class="stage-num">03</span><strong>Bee 执行与最终答复（s）</strong></div>
+        <div class="stage-metric-row">
+          <span class="stage-metric-name"><i class="metric-tag tag-m3">M3</i> Bee 首吐字 <code>normal_reply_bee</code></span>
+          <span class="stage-metric-val">${fmtSecCombo(ttftBeeFirst)}</span>
+          <span class="stage-metric-sub">${ttftBeeFirst.n > 0 ? `${fmtCount(ttftBeeFirst.n)} 个 Bee Run · 原始输入→首条 delta` : '等待 v0.1.14 reply-ttft 样本'}</span>
+        </div>
+        <div class="stage-metric-row">
+          <span class="stage-metric-name"><i class="metric-tag tag-m4">M4</i> Bee 最终答复 <code>final_reply</code></span>
+          <span class="stage-metric-val">${fmtSecCombo(ttftBeeFinal)}</span>
+          <span class="stage-metric-sub">${ttftBeeFinal.n > 0 ? `${fmtCount(ttftBeeFinal.n)} 个 Bee Run · 原始输入→提交 final` : `等待 reply-ttft 样本 · 纯 Run ${fmtSecShort(hiveRun)}`}</span>
+        </div>
+      </article>
+    </div>
+  </section>`;
 }
 
 function cloudReplyPanel(doc, range, today) {
@@ -4424,15 +4952,11 @@ function renderEnv() {
     requestOnly && '模型用量及 Token 基于日志记录，可能重复；网关流异常率不代表业务请求失败率；工具耗时尚未完整采集',
   ].filter(Boolean);
   const freshness = `<div class="env-data-notes" aria-label="数据说明"><div><strong>文件读取</strong><span>${timeText}</span></div>${warnings.length ? `<div><strong>数据限制</strong><span>${warnings.join('；')}。</span></div>` : ''}<div><strong>覆盖标记</strong><span>* 表示部分日或日志覆盖不全。</span></div></div>`;
+  const sequenceOverview = sequenceOverviewPanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
+  const lifecycleCharts = lifecycleChartsPanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
+  const dailyTable = dailyCoverageTablePanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
   const prefixCache = prefixCachePanel(daily.prefix_cache, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
-  const hiveDaily = hiveDailyPanel(daily.hive_daily, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
-  const replies = cloudReplyPanel(daily.cloud_reply_daily, state.rangeDays, todayShanghai());
-  const requestMetrics = `${envSummary(scoped)}${envCallTrend(scoped)}${envLatencyTrend(scoped)}${envFirstTokenTrend(scoped)}${envAnswerFirstTrend(scoped)}${envReactTrend(scoped)}${envToolTrend(scoped)}${envTpotTrend(scoped)}${envCallDetail(scoped)}`;
-  const requestHeading = sampleStatus.historical ? `历史请求指标（样本截至 ${esc(sampleStatus.latest)}）` : '请求与流式指标';
-  const legacy = requestMetrics ? (sampleStatus.historical
-    ? `<details class="historical-request-metrics"><summary>${requestHeading}</summary>${sampleNote}${freshness}${requestMetrics}</details>`
-    : `<h3>${requestHeading}</h3>${sampleNote}${freshness}${requestMetrics}`) : '';
-  target.innerHTML = `${replies}${hiveDaily}${prefixCache}${legacy}`;
+  target.innerHTML = `${sequenceOverview}${lifecycleCharts}${dailyTable}${prefixCache}`;
   refineCharts(target, state.cloudReleases);
 }
 
