@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-11-30T04:10:12Z",
+  "updated_at": "2026-12-01T04:13:53Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-46363360239-1",
+      "branch": "main",
+      "createdAt": "2026-11-30T06:00:38Z",
+      "status": "blocked",
+      "reason": "Image build failed: APT_MIRROR malformed apt sources URI (#2973); E2E skipped, 0 cases; artifacts missing (#1710)."
+    },
     {
       "run_id": "nightly-46350542296-1",
       "branch": "release_v0.1.13",
