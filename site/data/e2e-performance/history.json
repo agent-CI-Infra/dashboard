@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-01T04:13:53Z",
+  "updated_at": "2026-12-01T06:03:52Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-46572868244-1",
+      "branch": "release_v0.1.13",
+      "createdAt": "2026-12-01T04:00:44Z",
+      "status": "blocked",
+      "reason": "E2E app install failed: install sign info inconsistent (hdc code 9568332); 0 cases executed; E2E OBS lane missing."
+    },
     {
       "run_id": "nightly-46363360239-1",
       "branch": "main",
