@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       inspect_requests:
-        description: Comma-separated YYYY-MM-DD:request_id pairs; read-only per-request timing inspection
+        description: Comma-separated YYYY-MM-DDTHH-MM:request_id pairs; read-only per-request timing inspection
         required: false
         type: string
         default: ''
