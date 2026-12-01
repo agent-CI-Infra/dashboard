@@ -83695,16 +83695,16 @@
  "cloud_reply_daily": {
   "schema": "digitalmate/cloud-reply-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-01T02:01:02.690869+00:00",
+  "observed_at": "2026-12-01T03:01:03.797262+00:00",
   "source": "production_runtime_profile_events",
   "coverage": {
    "expected_nodes": 6,
    "read_nodes": 6,
    "expected_bindings": 239,
-   "files": 292,
-   "bytes": 1173525,
-   "read_bytes": 1603078,
-   "matched_environments": 131
+   "files": 294,
+   "bytes": 1503018,
+   "read_bytes": 1936762,
+   "matched_environments": 129
   },
   "rejected": {
    "ambiguous_receive": 5
@@ -85877,13 +85877,13 @@
    {
     "date": "2026-12-01",
     "partial": true,
-    "received": 44,
+    "received": 58,
     "normal_response": {
-     "n": 35,
-     "sum_ms": 619988,
-     "mean_ms": 17713.942857142858,
-     "p50_ms": 15742,
-     "p95_ms": 42313,
+     "n": 48,
+     "sum_ms": 764308,
+     "mean_ms": 15923.083333333334,
+     "p50_ms": 10881,
+     "p95_ms": 38261,
      "histogram": [
       [
        403,
@@ -85898,6 +85898,10 @@
        1
       ],
       [
+       439,
+       1
+      ],
+      [
        440,
        1
       ],
@@ -85907,6 +85911,10 @@
       ],
       [
        449,
+       1
+      ],
+      [
+       450,
        1
       ],
       [
@@ -85926,11 +85934,23 @@
        1
       ],
       [
-       466,
+       462,
+       3
+      ],
+      [
+       464,
        1
       ],
       [
+       466,
+       2
+      ],
+      [
        467,
+       3
+      ],
+      [
+       468,
        1
       ],
       [
@@ -85950,16 +85970,24 @@
        1
       ],
       [
+       487,
+       1
+      ],
+      [
        488,
        1
       ],
       [
        490,
-       1
+       2
       ],
       [
        491,
        2
+      ],
+      [
+       495,
+       1
       ],
       [
        496,
@@ -86020,10 +86048,10 @@
      ]
     },
     "quick_send": {
-     "n": 10,
-     "sum_ms": 29506,
-     "mean_ms": 2950.6,
-     "p50_ms": 2367,
+     "n": 13,
+     "sum_ms": 36992,
+     "mean_ms": 2845.5384615384614,
+     "p50_ms": 2434,
      "p95_ms": 6164,
      "histogram": [
       [
@@ -86040,7 +86068,7 @@
       ],
       [
        391,
-       1
+       2
       ],
       [
        392,
@@ -86049,6 +86077,10 @@
       [
        393,
        1
+      ],
+      [
+       396,
+       2
       ],
       [
        402,
