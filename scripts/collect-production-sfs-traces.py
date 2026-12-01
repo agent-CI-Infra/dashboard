@@ -1,5 +1,7 @@
-"""Collect DigitalMate production workspace metrics over the read-only SFS SSH host."""
+"""Collect production workspace metrics via SFS, with a read-only Kubernetes fallback."""
 from collections import Counter
+import base64
+import binascii
 import importlib.util
 import json
 import os
@@ -7,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -20,6 +23,104 @@ spec.loader.exec_module(collector)
 collector.traces.OPENER = urllib.request.build_opener()
 
 WORKSPACE_VOLUME = re.compile(r'digitalmate-workspace-sfs-((?:digitalmate-)?w-[0-9a-f]{64})')
+SAFE_ERROR_CATEGORY = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,80}')
+ISO_DAY = re.compile(r'\d{4}-\d{2}-\d{2}')
+
+
+def log_request_coverage(source, result):
+    count, read = result.get('binding_count'), result.get('read_log_count')
+    coverage = read / count if type(count) is int and count > 0 and type(read) is int else None
+    coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
+    errors = result.get('errors')
+    safe_errors = {}
+    if isinstance(errors, dict):
+        for key, value in errors.items():
+            if isinstance(key, str) and SAFE_ERROR_CATEGORY.fullmatch(key) and type(value) is int and value >= 0:
+                safe_errors[key] = value
+    dates = [row.get('date') for row in result.get('request_daily_metrics', [])
+             if isinstance(row, dict) and isinstance(row.get('date'), str)
+             and ISO_DAY.fullmatch(row['date'])]
+    latest_day = max(dates, default='none')
+    print(f'{source} request log coverage: read={read!r}/{count!r} ({coverage_label}); '
+          f'error_counts={json.dumps(dict(sorted(safe_errors.items())), separators=(",", ":"))}; '
+          f'metric_days={len(dates)}; latest_day={latest_day}', file=sys.stderr, flush=True)
+    return count, read, coverage
+
+
+def _valid_kubeconfig(path):
+    kubectl = os.environ.get('KUBECTL', 'kubectl')
+    command = [kubectl]
+    if path:
+        command.extend(['--kubeconfig', path])
+    command.extend(['config', 'view', '--minify'])
+    try:
+        result = subprocess.run(command,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                timeout=20, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
+
+
+def _prepare_kube_fallback():
+    original_kubeconfig = os.environ.get('KUBECONFIG')
+    original_fallback = os.environ.pop('PRODUCTION_KUBE_FALLBACK', None)
+    credentials = os.environ.pop('PRODUCTION_KUBE_READ_CREDENTIALS', '')
+    temp_path = None
+    if original_kubeconfig and _valid_kubeconfig(None):
+        os.environ['PRODUCTION_KUBE_FALLBACK'] = 'true'
+        return temp_path, original_kubeconfig, original_fallback
+
+    candidates = [credentials.encode('utf-8')] if credentials else []
+    if credentials:
+        try:
+            decoded = base64.b64decode(''.join(credentials.split()), validate=True)
+            if decoded not in candidates:
+                candidates.append(decoded)
+        except (ValueError, binascii.Error):
+            pass
+    for candidate in candidates:
+        try:
+            handle, candidate_path = tempfile.mkstemp(prefix='digitalmate-kubeconfig-')
+        except OSError:
+            print('Production Kubernetes fallback is unavailable; SFS remains primary.',
+                  file=sys.stderr, flush=True)
+            break
+        try:
+            with os.fdopen(handle, 'wb') as config_file:
+                config_file.write(candidate)
+            os.chmod(candidate_path, 0o600)
+            if _valid_kubeconfig(candidate_path):
+                temp_path = candidate_path
+                os.environ['KUBECONFIG'] = temp_path
+                os.environ['PRODUCTION_KUBE_FALLBACK'] = 'true'
+                print('Read-only production Kubernetes fallback is available.', file=sys.stderr, flush=True)
+                return temp_path, original_kubeconfig, original_fallback
+        finally:
+            if temp_path != candidate_path:
+                try:
+                    os.close(handle)
+                except OSError:
+                    pass
+                Path(candidate_path).unlink(missing_ok=True)
+
+    os.environ.pop('PRODUCTION_KUBE_FALLBACK', None)
+    print('Production Kubernetes fallback is unavailable; SFS remains primary.',
+          file=sys.stderr, flush=True)
+    return None, original_kubeconfig, original_fallback
+
+
+def _restore_kube_fallback(temp_path, original_kubeconfig, original_fallback):
+    if temp_path:
+        Path(temp_path).unlink(missing_ok=True)
+    if original_kubeconfig is None:
+        os.environ.pop('KUBECONFIG', None)
+    else:
+        os.environ['KUBECONFIG'] = original_kubeconfig
+    if original_fallback is None:
+        os.environ.pop('PRODUCTION_KUBE_FALLBACK', None)
+    else:
+        os.environ['PRODUCTION_KUBE_FALLBACK'] = original_fallback
 
 
 def ssh_operation(payload, *, remote_source=None):
@@ -121,9 +222,10 @@ def select_workspaces():
 def collect():
     names, binding_count, errors = select_workspaces()
     result = collector.collect_workspaces(ssh_operation, names, binding_count, errors, prefix_cache=True)
-    count, read = result.get('binding_count'), result.get('read_log_count')
-    if type(count) is not int or type(read) is not int or count <= 0 or read / count < 0.95:
-        raise RuntimeError('SFS coverage below 95%; previous snapshot retained')
+    count, read, coverage = log_request_coverage('SFS', result)
+    coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
+    if coverage is None or read < 0 or read > count or coverage < 0.95:
+        raise RuntimeError(f'SFS coverage below 95% ({read!r}/{count!r}, {coverage_label}); previous snapshot retained')
     result['collection_source'] = 'production_sfs_ssh'
     remote = '\n'.join((HERE / file).read_text(encoding='utf-8').rsplit('\nif __name__', 1)[0]
                        for file in ('kube-workspace-remote.py', 'sfs-trajectory-remote.py', 'production_hive_metrics.py'))
@@ -131,17 +233,43 @@ def collect():
     result['hive_daily'] = ssh_operation({'names': names}, remote_source=remote)
     hive_coverage = result['hive_daily'].get('coverage', {})
     expected, read = hive_coverage.get('expected'), hive_coverage.get('read')
+    hive_ratio = read / expected if type(expected) is int and expected > 0 and type(read) is int else None
+    hive_ratio_label = f'{hive_ratio:.1%}' if hive_ratio is not None else 'unavailable'
+    print(f'Hive SFS database coverage: read={read!r}/{expected!r} ({hive_ratio_label}); '
+          f'tables={hive_coverage.get("with_hive", 0)!r}; incomplete={hive_coverage.get("incomplete", 0)!r}',
+          file=sys.stderr, flush=True)
     if (type(expected) is not int or type(read) is not int or expected != len(names)
-            or expected <= 0 or not 0 <= read <= expected or read / expected < 0.95):
-        raise RuntimeError('Hive SFS coverage below 95%; previous snapshot retained')
-    print(f'Hive SFS database coverage: {read}/{expected}; Hive tables: '
-          f'{hive_coverage.get("with_hive", 0)}; incomplete: {hive_coverage.get("incomplete", 0)}', file=sys.stderr)
+            or expected <= 0 or not 0 <= read <= expected or hive_ratio < 0.95):
+        raise RuntimeError(f'Hive SFS coverage below 95% ({read!r}/{expected!r}, {hive_ratio_label}); '
+                           'previous snapshot retained')
     result['hive_daily']['binding_count'] = binding_count
     result['hive_daily']['coverage']['unresolved_bindings'] = max(0, binding_count - len(names))
     if errors:
         for day in result['hive_daily']['days']:
             day['partial'] = True
     return result
+
+
+def collect_with_fallback():
+    temp_path, original_kubeconfig, original_fallback = _prepare_kube_fallback()
+    try:
+        try:
+            return collect()
+        except (Exception, SystemExit) as error:
+            if os.environ.get('PRODUCTION_KUBE_FALLBACK') != 'true':
+                raise
+            print(f'SFS collection unavailable ({type(error).__name__}); trying read-only production Kubernetes logs',
+                  file=sys.stderr, flush=True)
+            result = collector.collect()
+            count, read, coverage = log_request_coverage('Production Kubernetes', result)
+            coverage_label = f'{coverage:.1%}' if coverage is not None else 'unavailable'
+            if coverage is None or read < 0 or read > count or coverage < 0.95:
+                raise RuntimeError(f'Production Kubernetes coverage below 95% ({read!r}/{count!r}, {coverage_label}); '
+                                   'previous snapshot retained')
+            result['collection_source'] = 'production_kubernetes_readonly'
+            return result
+    finally:
+        _restore_kube_fallback(temp_path, original_kubeconfig, original_fallback)
 
 
 def main():
@@ -153,7 +281,7 @@ def main():
     previous = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
     if previous.get('schema') != 'digitalmate/env-request-latency-daily@1' or previous.get('env') != 'adx-jiuwen':
         raise SystemExit('invalid production seed; previous snapshot retained')
-    traces = collect()
+    traces = collect_with_fallback()
     prefix_cache = traces.pop('prefix_cache', None)
     hive_daily = traces.pop('hive_daily', None)
     result = cloud.with_workspace_traces(previous, traces)
