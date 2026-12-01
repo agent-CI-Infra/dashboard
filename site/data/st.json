@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-01T06:43:13.129Z",
+  "updatedAt": "2026-12-01T16:12:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 46686236188,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46686236188",
+      "createdAt": "2026-12-01T16:01:53Z",
+      "headSha": "357cf8fe0f0a",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Image build failed: pip download IncompleteRead from Huawei Cloud PyPI mirror; image not produced (Build and push image in HK cluster).",
+          "ST/component/E2E/live-wire all skipped by image needs; 0 cases executed; no test verdict."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 46587441195,
       "attempt": 1,
