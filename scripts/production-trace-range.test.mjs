@@ -14,7 +14,7 @@ const rangeCode = extract('function addDays(date, days)', 'function weekSeries(d
   + extract('function cloudScopedDays(', 'function renderEnv()');
 
 test('All includes current partial-day Hive and cache observations instead of stopping at the completed day', () => {
-  const context = vm.createContext({});
+  const context = vm.createContext({cloudEnvironment:()=> 'adx-jiuwen',location:{search:''}});
   vm.runInContext(rangeCode + ';globalThis.scope=cloudScopedDays;', context);
   const rows = [
     { date: '2026-11-24', n: 32 }, { date: '2026-11-25', n: 379 },
@@ -30,7 +30,7 @@ test('All includes current partial-day Hive and cache observations instead of st
 });
 
 test('slow traces follow the visible complete-day window, with today included in All', () => {
-  const context = vm.createContext({});
+  const context = vm.createContext({cloudEnvironment:()=> 'adx-jiuwen',location:{search:''}});
   vm.runInContext(rangeCode + ';globalThis.scope=cloudTraceScopedDays;globalThis.label=cloudTraceRangeLabel;', context);
   const rows = ['2026-10-14', '2026-10-24', '2026-11-06', '2026-11-07', '2026-11-13', '2026-11-14', '2026-11-15'].map(date => ({date}));
   const dates = (range) => Array.from(context.scope(rows, range, '2026-11-14', '2026-11-13'), row => row.date);
@@ -43,7 +43,7 @@ test('slow traces follow the visible complete-day window, with today included in
 });
 
 test('request list displays every matching row and drops an out-of-range selection', () => {
-  const context = vm.createContext({});
+  const context = vm.createContext({cloudEnvironment:()=> 'adx-jiuwen',location:{search:''}});
   const setup = `const state={rangeDays:7,history:{},traceTouched:true,traceId:'cloud:today',traceDisplay:'events',traceFilter:'tools'};
     const nodes={'trace-picker':{},'trace-result':{}}; const $=(id)=>nodes[id];
     const todayShanghai=()=> '2026-11-14'; const historyCompleteThrough=()=> '2026-11-13';
@@ -74,7 +74,7 @@ test('request list displays every matching row and drops an out-of-range selecti
 });
 
 test('fallback daily snapshots are filtered with the same range', () => {
-  const context = vm.createContext({});
+  const context = vm.createContext({cloudEnvironment:()=> 'adx-jiuwen',location:{search:''}});
   const setup = `const state={rangeDays:1,history:{}}; const nodes={'trace-picker':{},'trace-result':{}}; const $=(id)=>nodes[id];
     const todayShanghai=()=> '2026-11-14'; const historyCompleteThrough=()=> '2026-11-13';
     const fmtCount=String, fmtDateTime=String, fmtDuration=String, esc=String, traceHtml=()=>'';`;
@@ -94,7 +94,7 @@ test('fallback daily snapshots are filtered with the same range', () => {
 });
 
 test('slow requests and their selector are grouped newest day first and sorted within each day', () => {
-  const context = vm.createContext({});
+  const context = vm.createContext({cloudEnvironment:()=> 'adx-jiuwen',location:{search:''}});
   const setup = `const state={rangeDays:0,history:{}}; const nodes={'trace-picker':{},'trace-result':{}}; const $=(id)=>nodes[id];
     const todayShanghai=()=> '2026-11-14'; const historyCompleteThrough=()=> '2026-11-13';
     const fmtCount=String, fmtDateTime=String, fmtDuration=String, esc=String, traceHtml=()=>'';`;

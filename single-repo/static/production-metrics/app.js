@@ -747,8 +747,8 @@ function envTrendChart(doc, opts) {
   const usable = series.flatMap((item) => item.values).filter((value) => value !== null);
   if (!usable.length) return '';
 
-  const { width, height } = chartSize(1000, opts.height || 260, { hostId: 'env-latency' });
-  const pad = { left: 58, right: 18, top: 14, bottom: 40 };
+  const { width, height } = chartSize(1000, opts.height || 320, { hostId: 'env-latency' });
+  const pad = { left: 76, right: 32, top: 28, bottom: 44 };
   const innerWidth = width - pad.left - pad.right;
   const innerHeight = height - pad.top - pad.bottom;
   const max = niceMax(Math.max(...usable));
@@ -787,7 +787,7 @@ function envTrendChart(doc, opts) {
         const label = opts.pointLabels === false
           ? ''
           : pointLabel(labelX, y(value), value, item.values[index - 1], { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
-        return `<circle class="trend-dot" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="2.6" />${label}`;
+        return `<circle class="trend-dot" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="3.8" />${label}`;
       })
       .join('');
     return `<g class="latency-layer ${item.style}" data-env-series="${item.key}">${path ? `<path class="trend-series" d="${path}" />` : ''}${dots}</g>`;
@@ -1363,34 +1363,22 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   const mergedDays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   const charts = [];
 
-  // 1. Quick Reply & Bee Dispatch (same scale: ~1s) — M1 Quick vs B1 Dispatch Bee
-  const dispatchRows = mergedDays.filter((r) => r.quick || r.bee_queue).map((r) => ({
-    date: r.date,
-    partial: r.partial,
-    dispatch: {
-      quick: r.quick?.p50_ms ?? r.quick?.mean_ms ?? null,
-      queue: r.bee_queue?.p50_ms ?? r.bee_queue?.mean_ms ?? null,
-      n: (r.quick?.n || 0) + (r.bee_queue?.n || 0),
-    },
-  }));
-  if (dispatchRows.length) {
-    const dispatchSeries = [
-      ['quick', 'M1 快回', 'env-tag-m1'],
-      ['queue', '普通回复 · B1 调度 Bee', 'env-tag-b1'],
-    ].filter(([field]) => dispatchRows.some((r) => Number.isFinite(r.dispatch[field])))
-      .map(([field, label, style]) => ({ key: `dp_${field}`, label, group: 'dispatch', field, style }));
-    if (dispatchSeries.length) {
-      charts.push(envTrendChart({ days: dispatchRows }, {
-        title: '快回与任务调度：M1 快回 vs B1 调度 Bee（每日 P50，s）',
-        ariaLabel: 'M1 快回与 B1 调度 Bee 每日 P50 对比',
-        wide: false,
-        series: dispatchSeries,
-        formatAxis: fmtAxisSeconds,
-        labelFormat: fmtAxisSeconds,
-        sample: (row) => ({ n: row.dispatch?.n, note: '个样本' }),
-        note: '同量级（秒级低延迟）对比可选快回（M1）与普通回复调度 Bee 入队等待（B1），避免被长耗时任务拉扁 Y 轴。',
-      }));
-    }
+  // Quick reply and Bee queue measure different phases and have separate plots.
+  for (const [key, label, style, note] of [
+    ['quick', 'M1 快回', 'env-tag-m1', '消息进入 HiveTurnStartup → 快回发送回调返回。'],
+    ['bee_queue', '普通回复 · B1 调度 Bee', 'env-tag-b1', '普通回复进入任务队列 → Bee Run 启动。'],
+  ]) {
+    const rows = mergedDays.filter(row => row[key]?.n > 0).map(row => ({
+      date: row.date, partial: row.partial,
+      timing: { value: row[key].p50_ms ?? null, n: row[key].n },
+    }));
+    if (!rows.length) continue;
+    charts.push(envTrendChart({ days: rows }, {
+      title: `${label}（每日 P50，s）`, ariaLabel: `${label} 每日 P50`,
+      series: [{ key: `dp_${key}`, label, group: 'timing', field: 'value', style }],
+      formatAxis: fmtAxisSeconds, labelFormat: fmtAxisSeconds,
+      sample: row => ({ n: row.timing.n, note: '个样本' }), note,
+    }));
   }
 
   // 2. Normal Reply Bee Delivery (same scale: 5~20s) — M3 First Text vs M4 Final Reply
@@ -2028,8 +2016,37 @@ function envAnomaly(doc) {
   </div>`;
 }
 
+function hiveFailureAnalysis(hive) {
+  const days = hive?.schema === 'digitalmate/hive-daily@1' && Array.isArray(hive.days) ? hive.days : [];
+  const valid = value => Number.isSafeInteger(value) && value >= 0;
+  const known = days.filter(day => valid(day.counts?.failure_attempts));
+  if (!known.length) return '<p class="empty">所选范围尚无 Hive 失败记录覆盖，缺失数据不计为 0。</p>';
+  const attempts = known.reduce((sum, day) => sum + day.counts.failure_attempts, 0);
+  const taskDays = days.filter(day => valid(day.counts?.tasks_created) && day.task_states && typeof day.task_states === 'object');
+  const failedTasks = taskDays.length ? taskDays.reduce((sum, day) => sum + (valid(day.task_states.failed) ? day.task_states.failed : 0), 0) : null;
+  const tasks = taskDays.length ? taskDays.reduce((sum, day) => sum + day.counts.tasks_created, 0) : null;
+  const labels = { model: '模型调用', interrupted: '中断', tool: '工具调用', timeout: '超时', other: '其他' };
+  const kinds = new Map();
+  for (const day of known) for (const [kind, count] of Object.entries(day.failure_kinds || {})) {
+    if (valid(count) && count) kinds.set(kind, (kinds.get(kind) || 0) + count);
+  }
+  const reasons = [...kinds].sort((a, b) => b[1] - a[1]).map(([kind, count]) =>
+    `<tr><td>${esc(labels[kind] || kind)}</td><td>${fmtCount(count)}</td></tr>`).join('');
+  const coverage = hive.coverage || {};
+  const dates = days.map(day => day.date).filter(Boolean).sort();
+  return `<section class="hive-failure-analysis" aria-label="Hive 失败记录">
+    <h3>Hive 失败与任务状态</h3>
+    <p class="data-freshness">采集于 ${esc(hive.observed_at || '未知')} · 工作区读取 ${fmtCount(coverage.read)} / ${fmtCount(coverage.expected)}${coverage.unresolved_bindings ? ` · 未解析绑定 ${fmtCount(coverage.unresolved_bindings)}` : ''} · 实际记录日期 ${esc(dates[0])} 至 ${esc(dates.at(-1))}${days.some(day => day.partial || day.retained) ? ' · 含部分覆盖或保留样本' : ''}</p>
+    <div class="summary model-summary">
+      <div class="stat-card" data-failure-metric="hive_attempts"><div class="stat-label">BeeBou 失败尝试</div><div class="stat-value">${fmtCount(attempts)}</div><div class="stat-hint">可含重试；不等同于最终失败的用户请求</div></div>
+      <div class="stat-card" data-failure-metric="hive_tasks"><div class="stat-label">当前失败任务 / 所选日期创建的任务</div><div class="stat-value combo">${fmtCount(failedTasks)} / ${fmtCount(tasks)}</div><div class="stat-hint">按任务创建日归组，状态为采集时状态</div></div>
+    </div>
+    <h4>BeeBou 失败原因</h4>${reasons ? `<div class="table-wrap"><table class="history-table"><thead><tr><th>原因</th><th>尝试次数</th></tr></thead><tbody>${reasons}</tbody></table></div>` : '<p class="empty">已读取的所选日期记录中没有失败原因事件。</p>'}
+  </section>`;
+}
+
 function envFailureAnalysis(doc) {
-  const rows = (Array.isArray(doc?.days) ? doc.days : []).filter((row) => row?.date);
+  const rows = (Array.isArray(doc?.days) ? doc.days : []).filter((row) => row?.date && row.source !== 'test7_workspace_telemetry');
   const traceDays = new Map((Array.isArray(doc?.cloud_trace_collection?.days) ? doc.cloud_trace_collection.days : [])
     .filter((row) => row?.date).map((row) => [row.date, row.anomaly]));
   const entries = rows.map((row) => ({ row, anomaly: row.anomaly || traceDays.get(row.date) || {} }));
@@ -2067,6 +2084,9 @@ function envFailureAnalysis(doc) {
   const requestRows = requests.map((item) => `<tr><td>${esc(item.date)}</td><td class="run-id">${esc(item.request_id)}</td>
     <td class="num">${fmtDuration(item.gateway)}</td><td><button type="button" class="trace-link" data-trace-id="${esc(item.request_id)}">查看轨迹</button></td></tr>`).join('');
   return `<div class="failure-analysis-content">
+    ${hiveFailureAnalysis(doc?.hive_daily)}
+    <h3>网关日志中的失败与超时</h3>
+    <p class="data-freshness">${rows.length ? `最新日志样本日 ${esc(rows.map(row => row.date).sort().at(-1))}；以下仅代表这些日志覆盖的请求。` : '当前环境尚未接入逐请求网关日志；未采集不代表失败数为 0。'}</p>
     <p class="muted">按所选范围内可读取的日志汇总显式网关流异常、超时和失败原因记录。</p>
     <section class="summary model-summary" aria-label="失败与超时指标">
       <div class="stat-card" data-failure-metric="stream_exception"><div class="stat-label">网关流异常 / 已识别结束记录</div>
@@ -4510,6 +4530,11 @@ function cloudCollectionLabel(collection) {
 }
 
 function renderRequestTraces(doc) {
+  if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
+    $('trace-picker').innerHTML = '';
+    $('trace-result').innerHTML = '<p class="empty">test-7 尚未接入逐请求慢请求与超时轨迹；上方核心时延聚合可用。未采集不代表没有慢请求。</p>';
+    return;
+  }
   const picker = $('trace-picker');
   const result = $('trace-result');
   if (!picker || !result) return;
@@ -4894,7 +4919,8 @@ function analysisLatencyHtml(rows, mode) {
 function renderAnalysisLatencyDistributions(doc) {
   for (const mode of Object.keys(LATENCY_DISTRIBUTION_MODES)) {
     const target = $(`analysis-${mode}-latency`);
-    if (target) target.innerHTML = analysisLatencyHtml(doc?.days || [], mode);
+    if (target) target.innerHTML = cloudEnvironment(location.search) === 'adx-jiuwen-test-7'
+      ? '' : analysisLatencyHtml(doc?.days || [], mode);
   }
 }
 
@@ -4933,7 +4959,7 @@ function renderEnv() {
     renderAnalysisLatencyDistributions(null);
     target.innerHTML = '';
     if (failures) failures.innerHTML = envFailureAnalysis(null);
-    if (slowSummary) slowSummary.innerHTML = envAnomaly(null);
+    if (slowSummary) slowSummary.innerHTML = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? '' : envAnomaly(null);
     renderRequestTraces(null);
     return;
   }
@@ -4941,10 +4967,11 @@ function renderEnv() {
   // Match the model summary's completed-day anchor; Today still shows today.
   // Historical rows with incomplete coverage remain visible and labelled.
   const completeThrough = daily.env === 'adx-jiuwen-test-7' ? todayShanghai() : historyCompleteThrough(state.history);
-  const scoped = { ...daily, days: cloudScopedDays(all, state.rangeDays, todayShanghai(), completeThrough).map(cloudDisplayRow) };
+  const scoped = { ...daily, days: cloudScopedDays(all, state.rangeDays, todayShanghai(), completeThrough).map(cloudDisplayRow),
+    hive_daily: daily.hive_daily ? { ...daily.hive_daily, days: cloudScopedDays(daily.hive_daily.days, state.rangeDays, todayShanghai(), completeThrough) } : undefined };
   renderAnalysisLatencyDistributions(scoped);
   if (failures) { failures.innerHTML = envFailureAnalysis(scoped); refineCharts(failures); }
-  if (slowSummary) { slowSummary.innerHTML = envAnomaly(scoped); refineCharts(slowSummary); }
+  if (slowSummary) { slowSummary.innerHTML = daily.env === 'adx-jiuwen-test-7' ? '' : envAnomaly(scoped); refineCharts(slowSummary); }
   renderRequestTraces(daily);
   const latestObserved = scoped.days.at(-1)?.observed_at;
   const snapshotTime = daily.generated_at || daily.updated_at;
@@ -5326,7 +5353,10 @@ window.addEventListener('resize', () => {
 setAnalysisView(state.analysisView);
 const environmentPicker = $('cloud-environment');
 if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
-  $('version-analysis').hidden = true;
+  $('analysis-environment-note').textContent = '当前分析环境：test-7。Hive 失败与任务状态按已读取数据展示；逐请求网关、慢请求与全量轨迹尚未接入。';
+  $('request-lookup').hidden = true;
+  $('analysis-failures').innerHTML = envFailureAnalysis(null);
+  renderRequestTraces(null);
   $('production-release-note').hidden = true;
 }
 if (environmentPicker) {

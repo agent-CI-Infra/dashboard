@@ -35,7 +35,7 @@ test('test-7 renders and refreshes all seven metrics when production history is 
     const metric = { n: 1, sum: 20, mean: 20, p50: 20, p95: 20, histogram: [[151, 1]] };
     const cloud = { n: 1, sum_ms: 2000, mean_ms: 2000, p50_ms: 2000, p95_ms: 2000, histogram: [[383, 1]] };
     const daily = { schema: 'digitalmate/env-request-latency-daily@1', env: 'adx-jiuwen-test-7',
-      generated_at: '2026-12-02T10:00:00Z', days: [{ date: '2026-12-02',
+      generated_at: '2026-12-02T10:00:00Z', days: [{ date: '2026-12-02', source: 'test7_workspace_telemetry',
         uplink_send: metric, downlink_first_text: metric, downlink_terminal: metric }],
       hive_daily: { schema: 'digitalmate/hive-daily@1', observed_at: '2026-12-02T10:00:00Z', coverage: {},
         days: [{ date: '2026-12-02', metrics: { bee_queue_wait: cloud } }] },
@@ -63,8 +63,33 @@ test('test-7 renders and refreshes all seven metrics when production history is 
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
     assert.doesNotMatch(text, /等待|— \/ —/);
     for (const tag of ['N1', 'N2', 'N3', 'M1', 'B1', 'M3', 'M4']) assert(text.includes(tag), tag);
-    assert.equal(await page.locator('#version-analysis').isVisible(), false);
+    assert.equal(await page.locator('#version-analysis').isVisible(), true);
+    await page.locator('#version-analysis > summary').click();
+    assert.match(await page.locator('#analysis-failures').innerText(), /未采集不代表失败数为 0/);
+    await page.getByRole('tab', { name: '慢请求分析' }).click();
+    assert.match(await page.locator('#trace-result').innerText(), /test-7 尚未接入/);
+    await page.getByRole('tab', { name: '全量分析' }).click();
+    assert.match(await page.locator('#trajectory-archive').innerText(), /test-7 尚未接入/);
+    assert.equal(await page.locator('#request-lookup').isVisible(), false);
     assert.match(await page.locator('#cloud-environment-source').innerText(), /香港协议探针/);
+    const cards = page.locator('.lifecycle-charts .trend-card');
+    assert.equal(await cards.count(), 4);
+    const boxes = await cards.evaluateAll(nodes => nodes.map(node => {
+      const box = node.getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, bottom: box.bottom };
+    }));
+    for (let i = 1; i < boxes.length; i++) {
+      assert.equal(boxes[i].x, boxes[0].x);
+      assert.equal(boxes[i].width, boxes[0].width);
+      assert(boxes[i].y >= boxes[i - 1].bottom, 'each chart has its own row');
+    }
+    assert.equal(await cards.nth(0).locator('.legend-toggle').count(), 1);
+    assert.equal(await cards.nth(1).locator('.legend-toggle').count(), 1);
+    assert.match(await cards.nth(0).innerText(), /M1 快回/);
+    assert.doesNotMatch(await cards.nth(0).innerText(), /B1 调度/);
+    assert.match(await cards.nth(1).innerText(), /B1 调度/);
+    assert(await cards.first().locator('.legend-toggle').evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 16);
+    assert(await cards.first().locator('.axis-text').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 14);
     await page.evaluate(() => refreshProductionSnapshots());
     assert.equal(reads, 2, 'refresh remains independent of the failing production history');
     assert(!requested.some(path => path.startsWith('/data/') && /trajectory-archive|request-trace-local|request-cloud-traces-local|production-request-latency|env-request-latency/.test(path)));

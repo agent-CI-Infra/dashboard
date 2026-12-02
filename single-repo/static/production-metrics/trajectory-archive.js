@@ -89,8 +89,11 @@ export function spanBar(span, total) {
 }
 
 export async function startArchive() {
-  if (new URLSearchParams(location.search).get('env') === 'test7') return;
   const host = document.getElementById('trajectory-archive');
+  if (new URLSearchParams(location.search).get('env') === 'test7') {
+    if (host) host.innerHTML = '<p class="empty">test-7 尚未接入全量逐请求轨迹与请求 ID 查询。当前仅提供上方已采集的时延聚合，未采集的轨迹不会显示为 0 条。</p>';
+    return;
+  }
   if (!host) return;
   const base = new URL('../data/trajectory-archive/', location.href);
   let doc, page = 0, selected = '', requestGeneration = 0;

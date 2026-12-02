@@ -24,6 +24,22 @@ const latencyDay = (date, all, failed, slow) => ({ date, request_latency_distrib
   slow_policy: { ratio: .1, minimum: 10 },
 } });
 
+test('Hive failures remain visible independently of old zero-error gateway logs', () => {
+  const doc = { days: [{ date: '2026-11-24', gateway_stream: { exception: 0, observed: 2742 } }],
+    hive_daily: { schema: 'digitalmate/hive-daily@1', observed_at: '2026-12-01T04:40:00Z',
+      coverage: { read: 239, expected: 242 }, days: [{ date: '2026-11-30', partial: true,
+        counts: { failure_attempts: 69, tasks_created: 100 }, task_states: { failed: 2, completed: 98 },
+        failure_kinds: { model: 60, timeout: 9 } }] } };
+  const html = ctx.failures(doc);
+  assert.match(html, /data-failure-metric="hive_attempts"[\s\S]*?>69</);
+  assert.match(html, /data-failure-metric="hive_tasks"[\s\S]*?>2 \/ 100</);
+  assert.match(html, /模型调用/);
+  assert.match(html, /不等同于最终失败的用户请求/);
+  assert.match(html, /最新日志样本日 2026-11-24/);
+  assert.match(html, /含部分覆盖或保留样本/);
+  assert.match(ctx.failures({ days: [{ date: '2026-12-02', source: 'test7_workspace_telemetry', gateway_stream: { exception: 0, observed: 0 } }] }), /未采集不代表失败数为 0/);
+});
+
 test('analysis latency pools each population and histogram weights instead of daily percentiles', () => {
   const days = [
     latencyDay('2026-11-01', latencyMetric(100), latencyMetric(0), latencyMetric(100)),
