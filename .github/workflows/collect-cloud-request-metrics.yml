@@ -16,6 +16,7 @@ on:
       - scripts/production_cloud_replies.py
       - scripts/production_cluster_exec.py
       - scripts/collect-production-cloud-replies.py
+      - scripts/collect-production-hive-metrics.py
   workflow_dispatch:
     inputs:
       validate_only:
@@ -107,6 +108,9 @@ jobs:
             /tmp/cloud-metrics/previous.json \
             /tmp/cloud-metrics/seed/.sync/cloud-reply-state.json \
             /tmp/cloud-metrics/cloud-reply-state.json
+          if ! python3 -B scripts/collect-production-hive-metrics.py /tmp/cloud-metrics/previous.json; then
+            echo '::warning::Hive collection failed its independent coverage gate; retaining the prior Hive snapshot.'
+          fi
           metrics_args=()
           if python3 scripts/collect-production-sfs-traces.py \
               /tmp/cloud-metrics/env-request-latency-daily.json \

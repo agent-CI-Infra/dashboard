@@ -127,7 +127,9 @@ test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations'
   assert.match(overviewHtml, /18\.50 \/ 17\.20 \/ 29\.40/);
 
   const chartsHtml = ctx.lifecycleChartsPanel(daily, scoped, 0, '2026-12-01', '2026-12-01');
-  assert.match(chartsHtml, /快回与任务调度：M1 快回 vs B1 调度 Bee/);
+  assert.match(chartsHtml, /M1 快回（每日 P50，s）/);
+  assert.match(chartsHtml, /普通回复 · B1 调度 Bee（每日 P50，s）/);
+  assert.doesNotMatch(chartsHtml, /M1 快回 vs B1/);
   assert.match(chartsHtml, /普通回复交付：M3 首吐字 vs M4 最终答复/);
   assert.match(chartsHtml, /端云网络时延：N1 请求上行 \/ N2 首字下行 \/ N3 最终答复下行/);
   assert.doesNotMatch(chartsHtml, /M2|B2/);

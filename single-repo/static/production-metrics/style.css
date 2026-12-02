@@ -1022,7 +1022,7 @@ h1 {
 
 /* Per-point value + day-over-day glyph on trend charts. */
 .point-label {
-  font-size: 9px;
+  font-size: 14px;
   fill: var(--muted);
 }
 
@@ -1115,8 +1115,8 @@ h1 {
 
 .trend-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 }
 
 .trend-card {
@@ -1137,7 +1137,7 @@ h1 {
 
 .trend-head h3 {
   margin: 0;
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -1170,13 +1170,13 @@ h1 {
 
 .trend-chart .axis-text {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 15px;
 }
 
 .trend-chart .trend-series {
   fill: none;
   stroke: var(--series-1);
-  stroke-width: 2;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -1207,13 +1207,13 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
+  padding: 7px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 16px;
   cursor: pointer;
 }
 

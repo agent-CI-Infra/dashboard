@@ -119,13 +119,9 @@ def select_workspaces():
     return sorted(names), len(bindings), +errors
 
 
-def collect():
-    names, binding_count, errors = select_workspaces()
-    result = collector.collect_workspaces(ssh_operation, names, binding_count, errors, prefix_cache=True)
-    count, read = result.get('binding_count'), result.get('read_log_count')
-    if type(count) is not int or type(read) is not int or count <= 0 or read / count < 0.95:
-        raise RuntimeError('SFS coverage below 95%; previous snapshot retained')
-    result['collection_source'] = 'production_sfs_ssh'
+def collect_hive_streams(names, binding_count, errors):
+    """Current persisted streams keep their own coverage gate, independent of logs."""
+    result = {}
     remote = '\n'.join((HERE / file).read_text(encoding='utf-8').rsplit('\nif __name__', 1)[0]
                        for file in ('kube-workspace-remote.py', 'sfs-trajectory-remote.py',
                                     'production_hive_metrics.py', 'production_reply_ttft.py'))
@@ -135,7 +131,9 @@ def collect():
     hive_coverage = result['hive_daily'].get('coverage', {})
     expected, read = hive_coverage.get('expected'), hive_coverage.get('read')
     if (type(expected) is not int or type(read) is not int or expected != len(names)
-            or expected <= 0 or not 0 <= read <= expected or read / expected < 0.95):
+            or type(binding_count) is not int or binding_count <= 0
+            or expected <= 0 or not 0 <= read <= expected <= binding_count
+            or read / binding_count < 0.95):
         raise RuntimeError('Hive SFS coverage below 95%; previous snapshot retained')
     print(f'Hive SFS database coverage: {read}/{expected}; Hive tables: '
           f'{hive_coverage.get("with_hive", 0)}; incomplete: {hive_coverage.get("incomplete", 0)}', file=sys.stderr)
@@ -154,6 +152,17 @@ def collect():
         ttft_cov = reply_ttft.get('coverage', {})
         print(f'Reply TTFT SFS coverage: {ttft_cov.get("read", 0)}/{ttft_cov.get("expected", 0)}; '
               f'with_reply_ttft: {ttft_cov.get("with_reply_ttft", 0)}', file=sys.stderr)
+    return result
+
+
+def collect():
+    names, binding_count, errors = select_workspaces()
+    result = collector.collect_workspaces(ssh_operation, names, binding_count, errors, prefix_cache=True)
+    count, read = result.get('binding_count'), result.get('read_log_count')
+    if type(count) is not int or type(read) is not int or count <= 0 or read / count < 0.95:
+        raise RuntimeError('SFS coverage below 95%; previous snapshot retained')
+    result['collection_source'] = 'production_sfs_ssh'
+    result.update(collect_hive_streams(names, binding_count, errors))
     return result
 
 
