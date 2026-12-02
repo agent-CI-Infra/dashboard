@@ -1,0 +1,113 @@
+import datetime as dt
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+spec = importlib.util.spec_from_file_location('test7_collector', Path(__file__).with_name('collect-test7-metrics.py'))
+collector = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(collector)
+NOW = dt.datetime(2026, 12, 2, 10, tzinfo=dt.timezone.utc)
+
+
+class API:
+    def __init__(self):
+        self.files = {
+            'reply-ttft-2026-12-02.jsonl': json.dumps({'v': 1, 'event': 'reply_ttft',
+                'sample_id': 'a' * 64, 'metric': 'normal_reply_bee', 'status': 'observed',
+                'sample_unit': 'bee_run', 'start_t': NOW.timestamp() - 60, 'ttft_ms': 1500}).encode(),
+            'client-network-2026-12-02.jsonl': ('[]\n' + json.dumps({
+                'schema': 'digitalmate-client-network@1', 'kind': 'sample',
+                't': '2026-12-02T09:59:00Z', 'bucket': 'downlink_terminal', 'ms': 20,
+                'request_id': 'digitalmate-hkprobe-PRIVATE', 'clock_error_ms': 12,
+                'clock_offset_ms': 1, 'task_id': 'PRIVATE_TASK', 'execution_id': 'PRIVATE_RUN',
+                'server_at_ms': 1796205540000, 'client_received_at_ms': 1796205540021})).encode(),
+        }
+
+    def bindings(self):
+        return [{'binding': {'scope': {'binding_id': 'PRIVATE_BINDING'}}}]
+
+    def query(self, _row):
+        return {'mount': 'PRIVATE_MOUNT'}
+
+    def listing(self, _query, path):
+        if path == 'digitalmate':
+            raise OSError('controlled database unavailability')
+        return [{'name': name, 'type': 'file', 'size': len(body), 'modified_at': NOW.isoformat()}
+                for name, body in self.files.items()]
+
+    def download(self, _query, path, _limit):
+        return self.files[path.split('/')[-1]]
+
+
+class Test7Metrics(unittest.TestCase):
+    def test_reply_and_network_refresh_without_legacy_logs_or_database(self):
+        result = collector.collect(API(), now=NOW)
+        self.assertEqual(result['env'], 'adx-jiuwen-test-7')
+        self.assertEqual(result['coverage']['database'], 1)
+        self.assertEqual(result['reply_ttft_daily']['days'][0]['metrics']['normal_reply_bee']['n'], 1)
+        self.assertEqual(result['days'][0]['downlink_terminal']['n'], 1)
+        self.assertEqual(result['network_sample_sources']['hk_protocol_probe']['2026-12-02']['downlink_terminal'], 1)
+        self.assertNotIn('PRIVATE', json.dumps(result))
+        self.assertEqual(result['days'][0]['downlink_first_text']['n'], 0)
+
+    def test_changed_database_metadata_is_retried_before_any_image_is_used(self):
+        class Changing:
+            calls = 0
+
+            def listing(self, *_args):
+                self.calls += 1
+                return [{'name': 'digitalmate.db', 'type': 'file', 'size': 4, 'modified_at': str(self.calls)}]
+
+            def download(self, *_args):
+                return b'data'
+
+        api = Changing()
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / 'private'
+            with self.assertRaisesRegex(ValueError, 'changed'):
+                collector.copy_database(api, {}, target)
+            self.assertFalse(target.exists())
+        self.assertEqual(api.calls, 6)
+
+    def test_one_unreadable_stream_does_not_discard_network_samples(self):
+        class Partial(API):
+            def download(self, query, path, limit):
+                if 'reply-ttft-' in path:
+                    raise OSError('controlled stream failure')
+                return super().download(query, path, limit)
+        result = collector.collect(Partial(), now=NOW)
+        self.assertEqual(result['days'][0]['downlink_terminal']['n'], 1)
+        self.assertEqual(result['coverage']['telemetry'], 1)
+        self.assertTrue(result['days'][0]['partial'])
+
+    def test_database_symlink_and_rollback_journal_are_rejected(self):
+        normal = {'name': 'digitalmate.db', 'type': 'file', 'size': 4, 'modified_at': 'observed'}
+        for entries in [[{**normal, 'type': 'symlink'}], [normal, {**normal, 'name': 'digitalmate.db-journal'}]]:
+            with self.assertRaises(ValueError):
+                collector.database_signature(entries)
+
+    def test_all_download_failures_refuse_publication(self):
+        class Offline(API):
+            def download(self, *_args):
+                raise OSError('controlled download failure')
+        result = collector.collect(Offline(), now=NOW)
+        with self.assertRaisesRegex(ValueError, 'retain previous'):
+            collector.retain_unreadable_streams(result, {})
+
+    def test_failed_reply_stream_retains_old_data_with_original_timestamp(self):
+        class NoReply(API):
+            def download(self, query, path, limit):
+                if 'reply-ttft' in path:
+                    raise OSError('controlled reply failure')
+                return super().download(query, path, limit)
+        previous = collector.collect(API(), now=NOW - dt.timedelta(minutes=1))
+        result = collector.retain_unreadable_streams(collector.collect(NoReply(), now=NOW), previous)
+        self.assertEqual(result['reply_ttft_daily'], previous['reply_ttft_daily'])
+        self.assertIn('reply', result['retained_streams'])
+        self.assertEqual(result['days'][0]['downlink_terminal']['n'], 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

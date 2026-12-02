@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
-    <link rel="stylesheet" href="style.css?v=20261202.4" />
+    <link rel="stylesheet" href="style.css?v=20261202.5" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -61,6 +61,13 @@
           <div>
             <p class="eyebrow">云侧 Agent</p>
             <h2>云侧 Agent 调用指标</h2>
+            <label>端到端指标环境
+              <select id="cloud-environment" aria-label="端到端指标环境">
+                <option value="production">现网 adx-jiuwen</option>
+                <option value="test7">test-7 验证环境</option>
+              </select>
+            </label>
+            <p id="cloud-environment-source" class="section-note" role="status"></p>
             <p class="section-note">曲线保持连续，底色按 Release 发布时间分段；同日多次发布按北京时间标记，日聚合不代表请求实际部署版本。</p>
             <dl class="env-metric-guide" aria-label="指标口径">
               <div><dt>端云时延</dt><dd>端侧发出至 Mobile GateWay 收到（上行）及首字/结束帧回传至端侧（下行，NTP 校时误差 ≤ 50 ms）</dd></div>
@@ -217,9 +224,9 @@
 
     <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
-    <script src="release-timeline.js?v=20261202.4" defer></script>
-    <script src="app.js?v=20261202.4" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261202.4"></script>
+    <script src="release-timeline.js?v=20261202.5" defer></script>
+    <script src="app.js?v=20261202.5" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261202.5"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>

@@ -38,6 +38,16 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+function cloudEnvironment(search = '') {
+  return new URLSearchParams(search).get('env') === 'test7' ? 'adx-jiuwen-test-7' : 'adx-jiuwen';
+}
+
+function cloudDailyFiles(environment) {
+  return environment === 'adx-jiuwen-test-7'
+    ? ['test7-request-latency-daily.json']
+    : ['production-request-latency-daily.json', 'env-request-latency-daily.json'];
+}
+
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => {
     switch (char) {
@@ -1097,7 +1107,7 @@ function hiveDailyPanel(doc, range, today, completeThrough) {
   const title = '<h3>云侧 Hive 时序</h3>';
   const days = cloudScopedDays(doc.days, range, today, completeThrough);
   const c = doc.coverage || {};
-  const coverage = `<p class="data-freshness">采集于 ${esc(fmtDateTime(doc.observed_at))} · 生产绑定允许清单 ${fmtCount(c.expected)} 个工作区，读取 ${fmtCount(c.read)} 个，其中 ${fmtCount(c.with_hive)} 个有 Hive 表；缺失 ${fmtCount(c.missing)}，未读全 ${fmtCount(c.incomplete)}${c.unresolved_bindings ? `，未解析绑定 ${fmtCount(c.unresolved_bindings)}` : ''} · 稳定副本观测，非原子快照</p>`;
+  const coverage = `<p class="data-freshness">采集于 ${esc(fmtDateTime(doc.observed_at))} · 环境绑定允许清单 ${fmtCount(c.expected)} 个工作区，读取 ${fmtCount(c.read)} 个，其中 ${fmtCount(c.with_hive)} 个有 Hive 表；缺失 ${fmtCount(c.missing)}，未读全 ${fmtCount(c.incomplete)}${c.unresolved_bindings ? `，未解析绑定 ${fmtCount(c.unresolved_bindings)}` : ''} · 稳定副本观测，非原子快照</p>`;
   if (!days.length) return '';
   const count = (key) => days.reduce((sum, day) => sum + (day.counts?.[key] || 0), 0);
   const value = (metric, key) => Number.isFinite(metric?.[key]) ? `${metric.approximate && key !== 'mean_ms' ? '≈' : ''}${(metric[key] / 1000).toFixed(3)}` : '—';
@@ -4606,6 +4616,7 @@ $('request-traces').addEventListener('input', (event) => {
 
 // Local diagnostic artifacts never load from the published GitHub Pages site.
 async function loadLocalTrace() {
+  if (cloudEnvironment(location.search) !== 'adx-jiuwen') return;
   if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
   try {
     const response = await fetch('../data/request-trace-local.json', {cache: 'no-store'});
@@ -4619,6 +4630,7 @@ async function loadLocalTrace() {
 
 // Local production evidence is never loaded from the public site.
 async function loadLocalCloudTraces() {
+  if (cloudEnvironment(location.search) !== 'adx-jiuwen') return;
   if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
   try {
     const response = await fetch('../data/request-cloud-traces-local.json', {cache: 'no-store'});
@@ -4652,20 +4664,13 @@ async function loadProductionMetrics() {
 async function loadEnvLatency() {
   const target = $('env-latency');
   if (!target) return;
-  let doc = null;
-  try {
-    const response = await fetch('../data/env-request-latency.json', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    doc = await response.json();
-  } catch {
-    doc = null;
-  }
+  const environment = cloudEnvironment(location.search);
   // Two producers can publish this file. An old per-environment export has
   // the same schema but no anomaly block, and it can linger after the pooled
   // collector has moved on. Take the freshest valid document rather than the
   // first one that answers: a stale stub must not hide the analysis.
   const candidates = [];
-  for (const name of ['production-request-latency-daily.json', 'env-request-latency-daily.json']) {
+  for (const name of cloudDailyFiles(environment)) {
     try {
       const response = await fetch(`../data/${name}`, { cache: 'no-store' });
       if (response.ok) candidates.push(await response.json());
@@ -4673,22 +4678,31 @@ async function loadEnvLatency() {
       // A missing file simply leaves this candidate out.
     }
   }
-  const freshDaily = newestEnvDaily(candidates);
+  const freshDaily = newestEnvDaily(candidates, environment);
   state.envRefreshFailed = !freshDaily;
   // The freshest latency producer may not carry the independent SFS cache sample.
-  const prefixCache = newestPrefixCache(candidates, state.envDaily?.prefix_cache);
-  const hiveDaily = newestHiveDaily(candidates, state.envDaily?.hive_daily);
-  const cloudReplies = newestCloudReplies(candidates, state.envDaily?.cloud_reply_daily);
-  state.envDaily = freshDaily ? { ...freshDaily, prefix_cache: prefixCache, hive_daily: hiveDaily, cloud_reply_daily: cloudReplies } : state.envDaily || null;
+  const previous = state.envDaily?.env === environment ? state.envDaily : null;
+  const prefixCache = newestPrefixCache(candidates, previous?.prefix_cache, environment);
+  const hiveDaily = newestHiveDaily(candidates, previous?.hive_daily, environment);
+  const cloudReplies = newestCloudReplies(candidates, previous?.cloud_reply_daily, environment);
+  state.envDaily = freshDaily ? { ...freshDaily, prefix_cache: prefixCache, hive_daily: hiveDaily, cloud_reply_daily: cloudReplies } : previous;
+  const source = $('cloud-environment-source');
+  if (source) source.textContent = environment === 'adx-jiuwen-test-7'
+    ? 'test-7 测试环境 · 实际请求与工作区聚合；网络包含香港协议探针，用于验证采集链路，不代表手机用户网络耗时。下方模型网关统计仍为现网来源。'
+    : '现网 adx-jiuwen · 不包含 test-7 测试样本。';
+  if (!state.envDaily) {
+    target.innerHTML = '<p class="empty">当前环境尚无可用采集快照。</p>';
+    return;
+  }
   // The per-environment GateWay / WorkSwarm table is parked for now; the daily
   // charts carry the same measurements in a more readable form.
   renderEnv();
 }
 
-function newestPrefixCache(candidates, previous) {
+function newestPrefixCache(candidates, previous, environment = 'adx-jiuwen') {
   let newest = previous;
   for (const doc of candidates) {
-    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== 'adx-jiuwen') continue;
+    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== environment) continue;
     const cache = doc.prefix_cache;
     if (cache?.schema !== 'digitalmate/prefix-cache-daily@1' || !Array.isArray(cache.days)) continue;
     const observed = Date.parse(cache.observed_at);
@@ -4697,10 +4711,10 @@ function newestPrefixCache(candidates, previous) {
   return newest;
 }
 
-function newestCloudReplies(candidates, previous) {
+function newestCloudReplies(candidates, previous, environment = 'adx-jiuwen') {
   let best = previous;
   for (const doc of candidates) {
-    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== 'adx-jiuwen') continue;
+    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== environment) continue;
     const replies = doc.cloud_reply_daily;
     if (replies?.schema !== 'digitalmate/cloud-reply-daily@1' || !Array.isArray(replies.days)) continue;
     if (!Number.isFinite(Date.parse(replies.observed_at))) continue;
@@ -4709,10 +4723,10 @@ function newestCloudReplies(candidates, previous) {
   return best;
 }
 
-function newestHiveDaily(candidates, previous) {
+function newestHiveDaily(candidates, previous, environment = 'adx-jiuwen') {
   let newest = previous;
   for (const doc of candidates) {
-    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== 'adx-jiuwen') continue;
+    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== environment) continue;
     const hive = doc.hive_daily;
     if (hive?.schema !== 'digitalmate/hive-daily@1' || !Array.isArray(hive.days)) continue;
     const observed = Date.parse(hive.observed_at);
@@ -4724,14 +4738,14 @@ function newestHiveDaily(candidates, previous) {
 // Pick the freshest valid cloud-side daily document. A legacy per-environment
 // export shares this schema but can sit on the data branch long after the
 // pooled collector stopped writing it; a stale file must not hide the analysis.
-function newestEnvDaily(candidates) {
+function newestEnvDaily(candidates, environment = 'adx-jiuwen') {
   const freshness = (doc) => {
     const stamp = Date.parse(doc?.cloud_trace_collection?.generated_at || doc?.generated_at || doc?.updated_at || '');
     return Number.isFinite(stamp) ? stamp : -Infinity;
   };
   let daily = null;
   for (const doc of Array.isArray(candidates) ? candidates : []) {
-    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== 'adx-jiuwen') continue;
+    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== environment) continue;
     // A recently re-published document may contain only old days. Prefer the
     // document with the latest actual data day, then its publication time.
     const latestDay = (candidate) => [...(Array.isArray(candidate?.days) ? candidate.days : []), ...(Array.isArray(candidate?.cloud_trace_collection?.days) ? candidate.cloud_trace_collection.days : [])]
@@ -4926,7 +4940,8 @@ function renderEnv() {
   const all = Array.isArray(daily.days) ? daily.days.filter((row) => row && row.date) : [];
   // Match the model summary's completed-day anchor; Today still shows today.
   // Historical rows with incomplete coverage remain visible and labelled.
-  const scoped = { ...daily, days: cloudScopedDays(all, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history)).map(cloudDisplayRow) };
+  const completeThrough = daily.env === 'adx-jiuwen-test-7' ? todayShanghai() : historyCompleteThrough(state.history);
+  const scoped = { ...daily, days: cloudScopedDays(all, state.rangeDays, todayShanghai(), completeThrough).map(cloudDisplayRow) };
   renderAnalysisLatencyDistributions(scoped);
   if (failures) { failures.innerHTML = envFailureAnalysis(scoped); refineCharts(failures); }
   if (slowSummary) { slowSummary.innerHTML = envAnomaly(scoped); refineCharts(slowSummary); }
@@ -4944,16 +4959,17 @@ function renderEnv() {
   const warnings = [
     stale && '超过 6 小时未更新，请检查采集任务',
     state.envRefreshFailed && '刷新失败，保留上次快照',
+    daily.retained_streams?.length && '部分数据流读取失败，保留其旧快照；请核对各流采集时间',
     state.rangeDays === 1 && !scoped.days.length && '尚无当天采集数据',
     requestOnly && '模型用量及 Token 基于日志记录，可能重复；网关流异常率不代表业务请求失败率；工具耗时尚未完整采集',
   ].filter(Boolean);
   const freshness = `<div class="env-data-notes" aria-label="数据说明"><div><strong>文件读取</strong><span>${timeText}</span></div>${warnings.length ? `<div><strong>数据限制</strong><span>${warnings.join('；')}。</span></div>` : ''}<div><strong>覆盖标记</strong><span>* 表示部分日或日志覆盖不全。</span></div></div>`;
-  const sequenceOverview = sequenceOverviewPanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
-  const lifecycleCharts = lifecycleChartsPanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
-  const dailyTable = dailyCoverageTablePanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
-  const prefixCache = prefixCachePanel(daily.prefix_cache, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
-  target.innerHTML = `${sequenceOverview}${lifecycleCharts}${dailyTable}${prefixCache}`;
-  refineCharts(target, state.cloudReleases);
+  const sequenceOverview = sequenceOverviewPanel(daily, scoped, state.rangeDays, todayShanghai(), completeThrough);
+  const lifecycleCharts = lifecycleChartsPanel(daily, scoped, state.rangeDays, todayShanghai(), completeThrough);
+  const dailyTable = dailyCoverageTablePanel(daily, scoped, state.rangeDays, todayShanghai(), completeThrough);
+  const prefixCache = prefixCachePanel(daily.prefix_cache, state.rangeDays, todayShanghai(), completeThrough);
+  target.innerHTML = `${freshness}${sequenceOverview}${lifecycleCharts}${dailyTable}${prefixCache}`;
+  refineCharts(target, daily.env === 'adx-jiuwen-test-7' ? null : state.cloudReleases);
 }
 
 function requireCurrentMetricsVersion(history) {
@@ -4963,6 +4979,8 @@ function requireCurrentMetricsVersion(history) {
 }
 
 async function load() {
+  const test7 = cloudEnvironment(location.search) === 'adx-jiuwen-test-7';
+  if (test7) void loadEnvLatency();
   try {
     const response = await fetch('../data/production-model-history.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -4975,7 +4993,7 @@ async function load() {
     void loadCloudReleases();
     state.model = busiestModel(history);
     void loadProductionMetrics();
-    void loadEnvLatency();
+    if (!test7) void loadEnvLatency();
     void loadLocalTrace();
     void loadLocalCloudTraces();
     const cases = sortedCases();
@@ -4992,6 +5010,8 @@ async function load() {
 }
 
 async function refreshProductionSnapshots() {
+  const test7 = cloudEnvironment(location.search) === 'adx-jiuwen-test-7';
+  if (test7) await loadEnvLatency();
   try {
     const response = await fetch('../data/production-model-history.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -5002,7 +5022,7 @@ async function refreshProductionSnapshots() {
     await loadCloudReleases(false);
     renderHeader();
     renderModels();
-    await loadEnvLatency();
+    if (!test7) await loadEnvLatency();
   } catch {
     const updated = $('updated');
     if (updated && !updated.textContent.includes('刷新失败')) updated.textContent += ' · 刷新失败，保留上次快照';
@@ -5304,6 +5324,19 @@ window.addEventListener('resize', () => {
 });
 
 setAnalysisView(state.analysisView);
+const environmentPicker = $('cloud-environment');
+if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
+  $('version-analysis').hidden = true;
+}
+if (environmentPicker) {
+  environmentPicker.value = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? 'test7' : 'production';
+  environmentPicker.addEventListener('change', () => {
+    const next = new URL(location.href);
+    if (environmentPicker.value === 'test7') next.searchParams.set('env', 'test7');
+    else next.searchParams.delete('env');
+    location.assign(next.href);
+  });
+}
 showView(viewFromHash(), { updateHash: false });
 bindRequestLookup();
 load();
