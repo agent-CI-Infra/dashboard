@@ -2174,6 +2174,7 @@ h1 {
 .env-call-detail { margin: 2px 0 12px; }
 .env-call-detail summary { cursor: pointer; color: var(--muted, #64748b); font-size: 13px; }
 .env-call-detail .table-wrap { margin-top: 8px; }
+.hive-failures .table-wrap + .env-call-detail { margin-top: 12px; }
 
 /* Cloud call volume and failure rate share a dual-axis card. */
 .legend-line.env-calls { border-top-color: var(--series-1); border-top-width: 3px; }

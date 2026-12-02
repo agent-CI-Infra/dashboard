@@ -2039,7 +2039,86 @@ function requestSampleNote(doc, status) {
     : '';
 }
 
-function envFailureAnalysis(doc, status = null) {
+// Failure kinds the Hive reader publishes in `failure_kinds`. The keys are the
+// runtime's contract values; the labels are the only place they become text.
+const HIVE_FAILURE_LABELS = {
+  model: '模型失败 model',
+  interrupted: '被中断 interrupted',
+  tool: '工具失败 tool',
+  timeout: '超时 timeout',
+  other: '其他 / 未分类',
+};
+
+// Hive failure figures answer to the same range control as the rest of the
+// page. `held` keeps every dated row of the document, so a range without Hive
+// rows can still name the window the samples cover.
+function hiveFailureSample(hive, range, today, completeThrough) {
+  if (hive?.schema !== 'digitalmate/hive-daily@1' || !Array.isArray(hive.days)) return null;
+  const held = hive.days.filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row?.date || ''));
+  return { days: cloudScopedDays(held, range, today, completeThrough), held, observedAt: hive.observed_at };
+}
+
+// The current request path records failures in the Hive store, not in the
+// gateway stream logs below. A failed attempt may be a retry, so attempts are
+// never divided by user inputs or tasks; each share shown stays within one
+// population, failed tasks over created tasks or one cause over all attempts.
+function hiveFailurePanel(hive) {
+  if (!hive) return '';
+  const valid = (value) => Number.isSafeInteger(value) && value >= 0;
+  // A state or kind the store did not record for a day counts as zero; a day
+  // without the group at all leaves the total unknown.
+  const state = (row, key, group) => (row[group] && typeof row[group] === 'object' ? row[group][key] || 0 : undefined);
+  const total = (rows, value) => {
+    const known = rows.map(value).filter(valid);
+    return known.length ? known.reduce((sum, count) => sum + count, 0) : null;
+  };
+  const { days, held } = hive;
+  const attempts = total(days, (row) => row.counts?.failure_attempts);
+  const failedTasks = total(days, (row) => state(row, 'failed', 'task_states'));
+  const tasks = total(days, (row) => row.counts?.tasks_created);
+  const cancelledTasks = total(days, (row) => state(row, 'cancelled', 'task_states'));
+  const kinds = new Map();
+  for (const row of days) {
+    for (const [kind, count] of Object.entries(row.failure_kinds && typeof row.failure_kinds === 'object' ? row.failure_kinds : {})) {
+      if (valid(count) && count > 0) kinds.set(kind, (kinds.get(kind) || 0) + count);
+    }
+  }
+  const label = (kind) => esc(Object.hasOwn(HIVE_FAILURE_LABELS, kind) ? HIVE_FAILURE_LABELS[kind] : kind);
+  const observed = Date.parse(hive.observedAt);
+  const sampleWindow = days.length ? `Hive 运行样本 ${days[0].date} 至 ${days.at(-1).date}`
+    : `所选范围没有 Hive 运行样本${held.length ? `，现有样本 ${held[0].date} 至 ${held.at(-1).date}` : ''}`;
+  const collected = Number.isFinite(observed)
+    ? `采集于 ${fmtDateTime(hive.observedAt)}${Date.now() - observed > 6 * 3600000 ? '，已超过 6 小时未更新' : ''}` : '';
+  const notes = `<div class="env-data-notes" data-failure-sample="hive"><div><strong>Hive 样本</strong><span>${esc([sampleWindow, collected].filter(Boolean).join(' · '))}</span></div></div>`;
+  if (!days.length) return `<section class="hive-failures"><h3>Hive 运行失败</h3>${notes}</section>`;
+  const reasons = [...kinds].sort((a, b) => b[1] - a[1]).map(([kind, count]) => `<tr><td>${label(kind)}</td><td class="num">${fmtCount(count)}</td><td class="num">${attempts ? fmtPercent(100 * count / attempts) : '—'}</td></tr>`).join('');
+  const daily = [...days].reverse().map((row) => {
+    const causes = Object.entries(row.failure_kinds && typeof row.failure_kinds === 'object' ? row.failure_kinds : {})
+      .filter(([, count]) => valid(count) && count > 0).sort((a, b) => b[1] - a[1])
+      .map(([kind, count]) => `${label(kind)} ${fmtCount(count)}`).join(' · ');
+    return `<tr><td title="${esc(fmtDateTime(row.observed_at))}">${esc(row.date)}${row.retained ? '（保留样本）' : ''}${row.partial ? '*' : ''}</td><td class="num">${fmtCount(row.counts?.failure_attempts)}</td><td>${causes}</td><td class="num">${fmtCount(state(row, 'failed', 'task_states'))} / ${fmtCount(row.counts?.tasks_created)}</td><td class="num">${fmtCount(state(row, 'cancelled', 'task_states'))}</td></tr>`;
+  }).join('');
+  return `<section class="hive-failures">
+    <h3>Hive 运行失败</h3>
+    ${notes}
+    <section class="summary model-summary" aria-label="Hive 失败指标">
+      <div class="stat-card" data-failure-metric="hive_failure_attempts"><div class="stat-label">Hive 失败尝试</div>
+        <div class="stat-value">${fmtCount(attempts)}</div><div class="stat-hint">失败的回合尝试，可含重试</div></div>
+      <div class="stat-card" data-failure-metric="hive_failed_tasks"><div class="stat-label">失败任务 / 已创建任务</div>
+        <div class="stat-value combo">${fmtCount(failedTasks)} / ${fmtCount(tasks)}</div>
+        <div class="stat-hint">采集时状态为失败${failedTasks !== null && tasks > 0 ? ` · 占比 ${fmtPercent(100 * failedTasks / tasks)}` : ''}</div></div>
+      <div class="stat-card" data-failure-metric="hive_cancelled_tasks"><div class="stat-label">已取消任务</div>
+        <div class="stat-value">${fmtCount(cancelledTasks)}</div><div class="stat-hint">取消不计为失败</div></div>
+    </section>
+    <h4 class="anomaly-subhead">失败原因记录</h4>
+    ${reasons ? `<div class="table-wrap"><table class="history-table"><thead><tr><th>原因</th><th class="num">失败尝试</th><th class="num">占比</th></tr></thead><tbody>${reasons}</tbody></table></div>`
+      : `<p class="empty">${attempts > 0 ? '所选范围的失败尝试没有记录原因。' : '所选范围没有 Hive 失败尝试。'}</p>`}
+    <details class="env-call-detail"><summary>每日 Hive 失败记录</summary><div class="table-wrap"><table class="history-table"><thead><tr><th>日期</th><th class="num">失败尝试</th><th>失败原因</th><th class="num">失败任务 / 已创建任务</th><th class="num">已取消任务</th></tr></thead><tbody>${daily}</tbody></table></div></details>
+    <p class="chart-note">失败尝试按 Hive 失败记录计数，可含重试，不用于计算请求失败率；失败任务和已取消任务按采集时的任务状态统计，尚未结束的任务可能随后变化。* 表示当天或采集未读全的日期，保留样本沿用此前整批数据。</p>
+  </section>`;
+}
+
+function envFailureAnalysis(doc, status = null, hive = null) {
   const rows = (Array.isArray(doc?.days) ? doc.days : []).filter((row) => row?.date);
   const traceDays = new Map((Array.isArray(doc?.cloud_trace_collection?.days) ? doc.cloud_trace_collection.days : [])
     .filter((row) => row?.date).map((row) => [row.date, row.anomaly]));
@@ -2078,6 +2157,8 @@ function envFailureAnalysis(doc, status = null) {
   const requestRows = requests.map((item) => `<tr><td>${esc(item.date)}</td><td class="run-id">${esc(item.request_id)}</td>
     <td class="num">${fmtDuration(item.gateway)}</td><td><button type="button" class="trace-link" data-trace-id="${esc(item.request_id)}">查看轨迹</button></td></tr>`).join('');
   return `<div class="failure-analysis-content">
+    ${hiveFailurePanel(hive)}
+    <h3>网关请求日志失败</h3>
     ${requestSampleNote(doc, status)}
     <p class="muted">按所选范围内可读取的日志汇总显式网关流异常、超时和失败原因记录。</p>
     <section class="summary model-summary" aria-label="失败与超时指标">
@@ -2089,11 +2170,11 @@ function envFailureAnalysis(doc, status = null) {
       <div class="stat-card" data-failure-metric="timeout_requests"><div class="stat-label">已识别超时请求</div>
         <div class="stat-value">${fmtCount(identified)}</div><div class="stat-hint">具有请求 ID 的超时样本</div></div>
     </section>
-    <h3>失败原因记录</h3>
+    <h4 class="anomaly-subhead">失败原因记录</h4>
     ${reasons ? `<div class="table-wrap"><table class="history-table"><thead><tr><th>原因</th><th class="num">事件数</th></tr></thead><tbody>${reasons}</tbody></table></div>`
       : `<p class="empty">${categoriesKnown ? '所选范围没有已记录的失败原因。' : '失败原因尚未采集。'}</p>`}
     <details class="env-call-detail"><summary>每日失败与超时记录</summary><div class="table-wrap"><table class="history-table"><thead><tr><th>日期</th><th class="num">网关流异常 / 已识别结束</th><th class="num">超时事件</th><th class="num">已识别超时请求</th></tr></thead><tbody>${daily || '<tr><td colspan="4">所选范围暂无日志记录。</td></tr>'}</tbody></table></div></details>
-    <h3>可定位的超时请求</h3>
+    <h4 class="anomaly-subhead">可定位的超时请求</h4>
     ${requestRows ? `<div class="table-wrap"><table class="history-table"><thead><tr><th>日期</th><th>请求 ID</th><th class="num">请求耗时</th><th>轨迹</th></tr></thead><tbody>${requestRows}</tbody></table></div>`
       : '<p class="empty">所选范围没有可定位的超时请求记录。</p>'}
     <p class="chart-note">失败原因按日志事件计数；超时请求按采集端提供的已识别请求数汇总。缺失字段显示「—」，* 表示部分日。可定位请求只展示已采集明细，最多 20 条。</p>
@@ -4953,7 +5034,9 @@ function renderEnv() {
   // The analysis tabs read the legacy request-log rows, so they name the last
   // sample day of the whole document, not only of the selected range.
   const sampleStatus = cloudRequestSampleStatus(daily, todayShanghai());
-  if (failures) { failures.innerHTML = envFailureAnalysis(scoped, sampleStatus); refineCharts(failures); }
+  // Hive failures come from the Hive store, so they follow the range on their own rows.
+  const hiveFailures = hiveFailureSample(daily.hive_daily, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
+  if (failures) { failures.innerHTML = envFailureAnalysis(scoped, sampleStatus, hiveFailures); refineCharts(failures); }
   if (slowSummary) { slowSummary.innerHTML = envAnomaly(scoped, sampleStatus); refineCharts(slowSummary); }
   renderRequestTraces(daily);
   const sequenceOverview = sequenceOverviewPanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
