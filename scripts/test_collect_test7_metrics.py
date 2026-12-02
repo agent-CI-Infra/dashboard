@@ -42,6 +42,29 @@ class API:
 
 
 class Test7Metrics(unittest.TestCase):
+    def test_corrupt_rpc_file_preserves_rpc_snapshot_without_blocking_other_streams(self):
+        from test_production_rpc_failures import record
+        api = API(); api.files['rpc-results-2026-12-02.jsonl'] = json.dumps(record()).encode()
+        previous = collector.collect(api, now=NOW)
+        api.files['rpc-results-2026-12-02.jsonl'] = b'\xff'
+        result = collector.retain_unreadable_streams(collector.collect(api, now=NOW + dt.timedelta(minutes=1)), previous)
+        self.assertEqual(result['rpc_daily'], previous['rpc_daily'])
+        self.assertEqual(result['readable_streams']['rpc'], 0)
+        self.assertIn('rpc', result['retained_streams'])
+        self.assertNotIn('network', result['retained_streams'])
+        self.assertEqual(result['reply_ttft_daily']['observed_at'], (NOW + dt.timedelta(minutes=1)).isoformat())
+
+    def test_rpc_only_refresh_and_separate_retention(self):
+        from test_production_rpc_failures import record
+        api = API(); api.files = {'rpc-results-2026-12-02.jsonl': json.dumps(record()).encode()}
+        previous = collector.collect(api, now=NOW)
+        self.assertEqual(previous['rpc_daily']['days'][0]['failed'], 1)
+        self.assertEqual(previous['readable_streams']['rpc'], 1)
+        current = collector.retain_unreadable_streams(collector.collect(API(), now=NOW), previous)
+        self.assertEqual(current['rpc_daily'], previous['rpc_daily'])
+        self.assertIn('rpc', current['retained_streams'])
+        self.assertNotIn('PRIVATE', json.dumps(current))
+
     def test_reply_and_network_refresh_without_legacy_logs_or_database(self):
         result = collector.collect(API(), now=NOW)
         self.assertEqual(result['env'], 'adx-jiuwen-test-7')

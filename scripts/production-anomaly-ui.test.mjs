@@ -19,6 +19,20 @@ vm.runInContext(`const esc=String,fmtCount=(v)=>Number.isFinite(v)?String(v):'�
 
 const latencyMetric = (value, n = 1) => ({ n, sum: value * n,
   histogram: n ? [[value === 0 ? -1001 : Math.floor(Math.log(value) / Math.log(1.02)), n]] : [] });
+
+test('test-7 RPC failures and historical model reasons retain distinct populations', () => {
+  const html = ctx.failures({ env: 'adx-jiuwen-test-7', rpc_daily: { schema: 'digitalmate/rpc-results-daily@1',
+    observed_at: '2026-12-02T10:00:00Z', coverage: { read: 1, expected: 5 }, days: [
+      { date: '2026-12-02', succeeded: 7, failed: 2, cancelled: 1, partial: true, reasons: { bad_params: 2 } },
+    ] }, legacy_failure_daily: { schema: 'digitalmate/legacy-failures-daily@1', coverage: { read: 1, expected: 5 },
+      days: [{ date: '2026-11-14', model_errors: { timeout: 4, unauthorized: 7 }, gateway_errors: {} }] } });
+  assert.match(html, /data-failure-metric="rpc_failed"[\s\S]*?>2 \/ 9</);
+  assert.match(html, /应用 RPC 失败尝试<\/td><td>请求参数无效/);
+  assert.match(html, /历史模型调用错误事件<\/td><td>鉴权失败/);
+  assert.match(html, /2026-11-14/);
+  assert.match(html, /不能推算全部用户请求失败率/);
+  assert.doesNotMatch(ctx.failures({ env: 'adx-jiuwen-test-7' }), /0 \/ 0/);
+});
 const latencyDay = (date, all, failed, slow) => ({ date, request_latency_distributions: {
   schema: 'digitalmate/request-latency-distributions@1', all, failed, slow,
   slow_policy: { ratio: .1, minimum: 10 },

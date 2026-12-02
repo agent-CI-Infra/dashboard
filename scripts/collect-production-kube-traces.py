@@ -112,7 +112,8 @@ def select_workspaces():
 
 def collect_workspaces(operation, names, binding_count, errors, *, prefix_cache=False):
     source = (HERE / 'collect-production-workspace-traces.py').read_text(encoding='utf-8')
-    command = {'mode': 'collect', 'names': names, 'source': source}
+    command = {'mode': 'collect', 'names': names, 'source': source,
+               'failure_source': (HERE / 'production_rpc_failures.py').read_text(encoding='utf-8')}
     if prefix_cache:
         command['prefix_cache'] = True
     result = operation(command)

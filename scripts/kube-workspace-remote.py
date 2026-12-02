@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import sqlite3
 import sys
+import types
 import zlib
 
 ROOT = Path('/mnt/sfs/adx-jiuwen/workspaces')
@@ -240,11 +241,25 @@ def read_native_by_request_ids(query, request_ids):
         return {}
 
 
-def run_collector(names, source):
+def run_collector(names, source, failure_source=None):
     if len(names) != len(set(names)) or any(not NAME.fullmatch(n) for n in names):
         raise ValueError('invalid workspace allowlist')
     namespace = {'__name__': 'kube_traces', '__file__': 'collect-production-workspace-traces.py'}
-    exec(compile(source, namespace['__file__'], 'exec'), namespace)
+    # Remote SFS/node readers have no checkout or sibling Python modules.
+    # Load only the explicitly bundled dependency from the trusted caller.
+    previous = sys.modules.get('production_rpc_failures')
+    try:
+        if failure_source is not None:
+            module = types.ModuleType('production_rpc_failures')
+            exec(compile(failure_source, 'production_rpc_failures.py', 'exec'), module.__dict__)
+            sys.modules[module.__name__] = module
+        exec(compile(source, namespace['__file__'], 'exec'), namespace)
+    finally:
+        if failure_source is not None:
+            if previous is None:
+                sys.modules.pop('production_rpc_failures', None)
+            else:
+                sys.modules['production_rpc_failures'] = previous
     namespace['TOKEN'] = 'not-used'
     namespace['binding_list'] = lambda: [{'name': name} for name in names]
     namespace['query_for'] = lambda item: {'name': item['name']}
@@ -303,7 +318,7 @@ def main():
     if command.get('mode') == 'inventory':
         output = inventory()
     elif command.get('mode') == 'collect':
-        output = run_collector(command['names'], command['source'])
+        output = run_collector(command['names'], command['source'], command.get('failure_source'))
         if command.get('prefix_cache'):
             output['prefix_cache'] = collect_prefix_cache(command['names'], path_for)
     else:
