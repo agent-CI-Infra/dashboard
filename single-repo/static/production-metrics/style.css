@@ -2756,6 +2756,12 @@ h1 {
 .latency-layer.env-tag-m4 .trend-series { stroke: var(--tag-m4); stroke-width: 2.4; }
 .latency-layer.env-tag-m4 .trend-dot { fill: var(--tag-m4); }
 .legend-line.env-tag-m4 { border-top-color: var(--tag-m4); }
+.latency-layer.distribution-mean .trend-series { stroke-width: 3; stroke-dasharray: none; opacity: .65; }
+.latency-layer.distribution-p50 .trend-series { stroke-width: 3; stroke-dasharray: 7 5; }
+.latency-layer.distribution-p95 .trend-series { stroke-width: 4; stroke-dasharray: 2 4; }
+.legend-line.distribution-mean { border-top-style: solid; opacity: .65; }
+.legend-line.distribution-p50 { border-top-style: dashed; }
+.legend-line.distribution-p95 { border-top-style: dotted; border-top-width: 4px; }
 
 .latency-layer.env-tag-b1 .trend-series { stroke: var(--tag-b1); stroke-width: 2; }
 .latency-layer.env-tag-b1 .trend-dot { fill: var(--tag-b1); }
@@ -2781,3 +2787,7 @@ h1 {
 .lifecycle-charts .trend-grid .env-trend .chart-note {
   margin-top: auto;
 }
+.daily-brief { margin: 20px 0 26px; padding: 22px 26px; border: 1px solid #c7dced; border-left: 5px solid #1875c9; border-radius: 14px; background: #f0f8ff; }
+.daily-brief h3 { margin: 0 0 14px; font-size: 23px; }
+.daily-brief p { margin: 10px 0; font-size: 18px; line-height: 1.65; color: #243d54; }
+.daily-brief .daily-date { font-size: 15px; color: #61758a; font-weight: normal; }

@@ -46,8 +46,10 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_production_sfs_freshness.py' -v
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_production_sfs_api.py' -v
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_collect_test7_metrics.py' -v
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_production_rpc_failures.py' -v
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_collect_production_hive_refresh.py' -v
           node --test scripts/production-test7-environment.test.mjs
+          node --test scripts/production-daily-brief.test.mjs scripts/production-sequence-overview.test.mjs
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_slow_trace_quota.py' -v
           node --test scripts/trajectory-archive.test.mjs scripts/production-detailed-trace.test.mjs scripts/production-network-metrics.test.mjs scripts/production-anomaly-ui.test.mjs scripts/production-trace-range.test.mjs scripts/production-floating-range.test.mjs scripts/production-prefix-cache.test.mjs scripts/production-cloud-replies.test.mjs
 

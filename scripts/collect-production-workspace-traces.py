@@ -17,6 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from production_rpc_failures import legacy_event
 
 BASE = os.environ.get('ADX_BASE', 'https://onlineswarm.openjiuwen.com:31472').rstrip('/')
 TOKEN = os.environ.get('ADX_TOKEN', '')
@@ -213,6 +214,10 @@ def read_log(item, *, request_inventory=None):
         day = dt.datetime.fromtimestamp(ts, CST).date()
         if day <= today and ('llm_call_error' in line or '[MessageHandler] Stream 异常:' in line):
             record_timeout(usage.setdefault(day.isoformat(), new_usage()), line)
+            failure = legacy_event(line)
+            if failure and failure[1]:
+                categories = usage[day.isoformat()].setdefault('error_categories', {})
+                categories[failure[1]] = categories.get(failure[1], 0) + 1
         if day <= today and "[JiuWenSwarmDeepAdapter] llm_usage chunk: type='llm_usage'" in line:
             # These events have no stable invocation ID in the deployed image.
             # Publish their count as records, never as deduplicated calls.
@@ -690,7 +695,7 @@ def request_anomalies(grouped, telemetry, observed_at, incomplete=False, today=N
                   'baseline': {'from': refs[0] if refs else None, 'to': refs[-1] if refs else None,
                                'days': len(refs), 'min_samples': 20, 'scope': 'readable_logs',
                                'partial': incomplete},
-                  'metrics': metrics, 'latency': latency, 'timeouts': timeouts, 'error_categories': {}}
+                  'metrics': metrics, 'latency': latency, 'timeouts': timeouts, 'error_categories': usage.get('error_categories', {})}
         if available:
             threshold = metrics['gateway']['baseline_p95']
             normal = [row for row in current if row['gateway'] <= threshold]
@@ -748,6 +753,9 @@ def collect():
                         pooled['network_partial'] |= values.get('network_partial', False)
                         for key in ('timeout_events', 'timeout_unlinked'):
                             pooled[key] = pooled.get(key, 0) + values.get(key, 0)
+                        for key, value in values.get('error_categories', {}).items():
+                            categories = pooled.setdefault('error_categories', {})
+                            categories[key] = categories.get(key, 0) + value
                         pooled['timeout_count'] = pooled.get('timeout_count', 0) + len(values.get('timeout_requests', {}))
                         pooled.setdefault('timeout_rows', []).extend(values.get('timeout_requests', {}).values())
                 else: problems[status] = problems.get(status, 0) + 1

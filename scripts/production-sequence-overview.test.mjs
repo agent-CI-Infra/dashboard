@@ -50,6 +50,15 @@ function loadHelpers() {
   return ctx;
 }
 
+test('mean-only history does not invent P50 or P95 samples', () => {
+  const ctx = loadHelpers();
+  const daily = { cloud_reply_daily: { schema: 'digitalmate/cloud-reply-daily@1',
+    days: [{ date: '2026-12-01', quick_send: { n: 3, mean_ms: 1200 } }] } };
+  const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-02', '2026-12-01');
+  assert.match(html, /1.2s · 均值/);
+  assert.doesNotMatch(html, /1.2s · P50|1.2s · P95/);
+});
+
 test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations', () => {
   const ctx = loadHelpers();
   const bucket = (n, mean, p50, p95) => ({
@@ -127,10 +136,10 @@ test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations'
   assert.match(overviewHtml, /18\.50 \/ 17\.20 \/ 29\.40/);
 
   const chartsHtml = ctx.lifecycleChartsPanel(daily, scoped, 0, '2026-12-01', '2026-12-01');
-  assert.match(chartsHtml, /M1 快回（每日 P50，s）/);
-  assert.match(chartsHtml, /普通回复 · B1 调度 Bee（每日 P50，s）/);
+  assert.match(chartsHtml, /M1 快回（每日均值 \/ P50 \/ P95，s）/);
+  assert.match(chartsHtml, /普通回复 · B1 调度 Bee（每日均值 \/ P50 \/ P95，s）/);
   assert.doesNotMatch(chartsHtml, /M1 快回 vs B1/);
-  assert.match(chartsHtml, /普通回复交付：M3 首吐字 vs M4 最终答复/);
+  assert.match(chartsHtml, /普通回复 · M3 首吐字/);
   assert.match(chartsHtml, /端云网络时延：N1 请求上行 \/ N2 首字下行 \/ N3 最终答复下行/);
   assert.doesNotMatch(chartsHtml, /M2|B2/);
 

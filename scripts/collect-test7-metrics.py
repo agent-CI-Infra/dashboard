@@ -18,14 +18,16 @@ import urllib.request
 
 from production_hive_metrics import collect_hive_daily
 from production_reply_ttft import collect_reply_ttft_daily
+from production_rpc_failures import collect_rpc_daily, aggregate_legacy
 
 HERE = Path(__file__).resolve().parent
 BASE = 'https://onlineswarm.openjiuwen.com:31480'
 ENVIRONMENT = 'adx-jiuwen-test-7'
-JSONL = re.compile(r'(?:client-network|reply-ttft|tool-calls|product-admissions|product-turns)-\d{4}-\d{2}-\d{2}\.jsonl')
+JSONL = re.compile(r'(?:client-network|reply-ttft|tool-calls|product-admissions|product-turns|rpc-results)-\d{4}-\d{2}-\d{2}\.jsonl')
 FILE_BYTES = 8 * 1024 * 1024
 WORKSPACE_BYTES = 32 * 1024 * 1024
 DB_BYTES = 512 * 1024 * 1024
+LEGACY_LOG_BYTES = 80 * 1024 * 1024
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -140,7 +142,8 @@ def collect(api, *, now=None):
     spec.loader.exec_module(network)
     pooled, errors = {}, {'workspace': 0, 'database': 0, 'telemetry': 0}
     origins = {'hk_protocol_probe': {}, 'other_clients': {}}
-    streams = {'database': 0, 'reply': 0, 'network': 0}
+    streams = {'database': 0, 'reply': 0, 'network': 0, 'rpc': 0, 'legacy': 0}
+    legacy_days, legacy_errors = {}, 0
     with tempfile.TemporaryDirectory(prefix='test7-metrics-') as temporary:
         root, names = Path(temporary), []
         for row in rows:
@@ -160,6 +163,15 @@ def collect(api, *, now=None):
                 errors['database'] += 1
             try:
                 files = api.listing(query, 'workswarm')
+                legacy = next((entry for entry in files if entry.get('name') == 'process.log'), None)
+                if legacy:
+                    try:
+                        if legacy.get('type') != 'file' or type(legacy.get('size')) is not int or not 0 <= legacy['size'] <= LEGACY_LOG_BYTES:
+                            raise ValueError('invalid legacy file')
+                        aggregate_legacy(api.download(query, 'workswarm/process.log', LEGACY_LOG_BYTES), legacy_days, now=now)
+                        streams['legacy'] += 1
+                    except Exception:
+                        legacy_errors += 1
                 folder = root / name / 'workswarm'
                 folder.mkdir(parents=True)
                 used = {}
@@ -191,6 +203,8 @@ def collect(api, *, now=None):
                         readable.add('reply')
                     if filename.startswith('client-network-'):
                         readable.add('network')
+                    if filename.startswith('rpc-results-'):
+                        readable.add('rpc')
                 for stream in readable:
                     streams[stream] += 1
                 if incomplete:
@@ -235,6 +249,7 @@ def collect(api, *, now=None):
             yield db
         hive = collect_hive_daily(names, path_for, snapshot, now=now)
         replies = collect_reply_ttft_daily(names, path_for, now=now)
+        rpc = collect_rpc_daily(names, path_for, now=now)
         streams['database'] = hive['coverage']['read']
     hive['consistency'] = 'console_metadata_observed_stable'
     replies['source'] = 'test7_workspace_reply_ttft'
@@ -246,8 +261,15 @@ def collect(api, *, now=None):
             for day, values in sorted(pooled.items())]
     for day in days:
         day['source'] = 'test7_workspace_telemetry'
+    rpc['coverage']['transport_incomplete'] = errors['workspace'] + errors['telemetry']
+    for day in rpc['days']:
+        day['partial'] |= bool(rpc['coverage']['transport_incomplete'])
+    legacy = {'schema': 'digitalmate/legacy-failures-daily@1', 'source': 'workspace_process_logs',
+              'observed_at': stamp, 'coverage': {'expected': len(rows), 'read': streams['legacy'], 'read_errors': legacy_errors},
+              'days': [dict(value, partial=True) for _, value in sorted(legacy_days.items())]}
     return {'schema': 'digitalmate/env-request-latency-daily@1', 'env': ENVIRONMENT,
             'generated_at': stamp, 'days': days, 'hive_daily': hive, 'reply_ttft_daily': replies,
+            'rpc_daily': rpc, 'legacy_failure_daily': legacy,
             'collection_source': 'test7_console_read_only', 'coverage': {'expected': len(rows), **errors},
             'network_sample_sources': origins,
             'readable_streams': streams,
@@ -261,7 +283,7 @@ def retain_unreadable_streams(result, previous):
     if previous.get('env') != ENVIRONMENT or previous.get('schema') != result['schema']:
         return result
     fields = {'database': ['hive_daily'], 'reply': ['reply_ttft_daily'],
-              'network': ['days', 'network_sample_sources']}
+              'network': ['days', 'network_sample_sources'], 'rpc': ['rpc_daily'], 'legacy': ['legacy_failure_daily']}
     for stream, keys in fields.items():
         if result['readable_streams'][stream] == 0:
             for key in keys:

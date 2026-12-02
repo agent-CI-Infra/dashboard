@@ -1363,52 +1363,26 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   const mergedDays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   const charts = [];
 
-  // Quick reply and Bee queue measure different phases and have separate plots.
+  // Each non-network phase has its own distribution; never substitute a mean for a percentile.
   for (const [key, label, style, note] of [
     ['quick', 'M1 快回', 'env-tag-m1', '消息进入 HiveTurnStartup → 快回发送回调返回。'],
     ['bee_queue', '普通回复 · B1 调度 Bee', 'env-tag-b1', '普通回复进入任务队列 → Bee Run 启动。'],
+    ['bee_first', '普通回复 · M3 首吐字', 'env-tag-m3', '原始用户输入 → Bee 首条非空文本增量。'],
+    ['bee_final', '普通回复 · M4 最终答复', 'env-tag-m4', '原始用户输入 → 首次提交最终答复。'],
   ]) {
     const rows = mergedDays.filter(row => row[key]?.n > 0).map(row => ({
       date: row.date, partial: row.partial,
-      timing: { value: row[key].p50_ms ?? null, n: row[key].n },
+      timing: { mean: row[key].mean_ms ?? null, p50: row[key].p50_ms ?? null,
+        p95: row[key].p95_ms ?? null, n: row[key].n },
     }));
     if (!rows.length) continue;
     charts.push(envTrendChart({ days: rows }, {
-      title: `${label}（每日 P50，s）`, ariaLabel: `${label} 每日 P50`,
-      series: [{ key: `dp_${key}`, label, group: 'timing', field: 'value', style }],
+      title: `${label}（每日均值 / P50 / P95，s）`, ariaLabel: `${label} 每日均值及 P50/P95`,
+      series: [['mean', '均值'], ['p50', 'P50'], ['p95', 'P95']].map(([field, text]) =>
+        ({ key: `dp_${key}_${field}`, label: text, group: 'timing', field, style: `${style} distribution-${field}` })),
       formatAxis: fmtAxisSeconds, labelFormat: fmtAxisSeconds,
       sample: row => ({ n: row.timing.n, note: '个样本' }), note,
     }));
-  }
-
-  // 2. Normal Reply Bee Delivery (same scale: 5~20s) — M3 First Text vs M4 Final Reply
-  const beeDeliveryRows = mergedDays.filter((r) => r.bee_first || r.bee_final).map((r) => ({
-    date: r.date,
-    partial: r.partial,
-    bee_delivery: {
-      bee_first: r.bee_first?.p50_ms ?? r.bee_first?.mean_ms ?? null,
-      bee_final: r.bee_final?.p50_ms ?? r.bee_final?.mean_ms ?? null,
-      n: r.bee_final?.n || r.bee_first?.n || 0,
-    },
-  }));
-  if (beeDeliveryRows.length) {
-    const deliverySeries = [
-      ['bee_first', '普通回复 · M3 首吐字', 'env-tag-m3'],
-      ['bee_final', '普通回复 · M4 最终答复', 'env-tag-m4'],
-    ].filter(([field]) => beeDeliveryRows.some((r) => Number.isFinite(r.bee_delivery[field])))
-      .map(([field, label, style]) => ({ key: `bd_${field}`, label, group: 'bee_delivery', field, style }));
-    if (deliverySeries.length) {
-      charts.push(envTrendChart({ days: beeDeliveryRows }, {
-        title: '普通回复交付：M3 首吐字 vs M4 最终答复（每日 P50，s）',
-        ariaLabel: '普通回复 M3 首吐字与 M4 最终答复每日 P50 对比',
-        wide: false,
-        series: deliverySeries,
-        formatAxis: fmtAxisSeconds,
-        labelFormat: fmtAxisSeconds,
-        sample: (row) => ({ n: row.bee_delivery?.n, note: '个 Bee Run' }),
-        note: '对比原始请求到普通回复首吐字（M3）与最终答复（M4），两线间距反映 Bee 流式生成与工具执行跨度。',
-      }));
-    }
   }
 
   // 3. Edge-cloud network timings (same scale: 0~50ms) — N1 Uplink / N2 First Downlink / N3 Final Downlink
@@ -1447,8 +1421,8 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   if (!charts.length) return '';
   return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
     <div class="lifecycle-charts-head">
-      <h3>全链路核心趋势对比（按同量级分组）</h3>
-      <span class="muted">线色、虚实与编号（N1–N3 / M1 / B1 / M3–M4）与上方端到端时序图严格一一对应</span>
+      <h3>全链路核心趋势</h3>
+      <span class="muted">颜色与编号对应上方时序图；非端云耗时分别展示均值、P50 和 P95</span>
     </div>
     <div class="trend-grid">${charts.join('')}</div>
   </section>`;
@@ -2045,7 +2019,50 @@ function hiveFailureAnalysis(hive) {
   </section>`;
 }
 
+const RPC_FAILURE_LABELS = { bad_params: '请求参数无效', not_found: '方法或资源不存在', forbidden: '无权限',
+  unauthorized: '鉴权失败', timeout: '超时', rate_limit: '限流', unavailable: '服务不可用', busy: '服务忙',
+  internal: '服务内部错误', other: '其他 / 未分类', budget: '额度耗尽', connection: '连接失败' };
+
+function applicationFailureAnalysis(doc) {
+  const rpc = doc?.rpc_daily, legacy = doc?.legacy_failure_daily;
+  const valid = value => Number.isSafeInteger(value) && value >= 0;
+  const rows = rpc?.schema === 'digitalmate/rpc-results-daily@1' && Array.isArray(rpc.days)
+    ? rpc.days.filter(row => valid(row.succeeded) && valid(row.failed) && valid(row.cancelled)) : [];
+  const old = legacy?.schema === 'digitalmate/legacy-failures-daily@1' && Array.isArray(legacy.days) ? legacy.days : [];
+  const sum = key => rows.length ? rows.reduce((n, row) => n + row[key], 0) : null;
+  const reasons = (days, key, population) => {
+    const counts = new Map();
+    for (const row of days) for (const [reason, count] of Object.entries(row[key] || {}))
+      if (valid(count) && count > 0) counts.set(reason, (counts.get(reason) || 0) + count);
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([reason, count]) =>
+      `<tr><td>${population}</td><td>${esc(RPC_FAILURE_LABELS[reason] || '其他 / 未分类')}</td><td class="num">${fmtCount(count)}</td></tr>`).join('');
+  };
+  const details = reasons(rows, 'reasons', '应用 RPC 失败尝试') + reasons(old, 'model_errors', '历史模型调用错误事件')
+    + reasons(old, 'gateway_errors', '历史网关流异常事件');
+  const latest = days => days.map(row => row.date).filter(Boolean).sort().at(-1);
+  const coverage = (stream, days) => `采集于 ${esc(stream?.observed_at || '未知')} · 工作区读取 ${fmtCount(stream?.coverage?.read)} / ${fmtCount(stream?.coverage?.expected)} · 最新样本日 ${esc(latest(days) || '无')}`;
+  const count = key => old.length ? old.reduce((n, row) => n + Object.values(row[key] || {}).filter(valid).reduce((a, b) => a + b, 0), 0) : null;
+  return `<section class="rpc-failure-analysis" aria-label="应用 RPC 失败与历史日志">
+    <h3>应用 RPC 失败与取消</h3>
+    <p class="data-freshness">${coverage(rpc, rows)}</p>
+    <p class="muted">仅统计进入 Bridge 调用入口的已观测尝试；不含前置鉴权、城市处理、遥测、工具与访客路径或回传失败，成功不代表 Bee 任务完成。</p>
+    <section class="summary model-summary">
+      <div class="stat-card" data-failure-metric="rpc_failed"><div class="stat-label">应用 RPC 失败 / 已结束结果</div><div class="stat-value combo">${fmtCount(sum('failed'))} / ${fmtCount(rows.length ? sum('failed') + sum('succeeded') : null)}</div><div class="stat-hint">已观测尝试，重试分别计数</div></div>
+      <div class="stat-card"><div class="stat-label">应用 RPC 取消</div><div class="stat-value">${fmtCount(sum('cancelled'))}</div><div class="stat-hint">取消单独统计</div></div>
+      <div class="stat-card"><div class="stat-label">历史模型调用错误事件</div><div class="stat-value">${fmtCount(count('model_errors'))}</div><div class="stat-hint">日志事件数，不作为 RPC 失败数</div></div>
+    </section>
+    ${rows.length ? '' : '<p class="empty">所选范围未采集到应用 RPC 结果；未采集不代表失败数为 0。</p>'}
+    <h3>失败原因记录</h3>
+    ${details ? `<div class="table-wrap"><table class="history-table"><thead><tr><th>统计对象</th><th>原因</th><th class="num">次数</th></tr></thead><tbody>${details}</tbody></table></div>`
+      : `<p class="empty">${rows.length || old.length ? '可读样本中未记录失败原因；请核对覆盖和时间范围。' : '失败原因尚未采集。'}</p>`}
+    <p class="data-freshness">历史日志：${coverage(legacy, old)}</p>
+    <details><summary>每日应用 RPC 结果</summary><div class="table-wrap"><table class="history-table"><thead><tr><th>日期</th><th>成功</th><th>失败</th><th>取消</th></tr></thead><tbody>${rows.map(row => `<tr><td>${esc(row.date)}${row.partial ? ' *' : ''}</td><td>${fmtCount(row.succeeded)}</td><td>${fmtCount(row.failed)}</td><td>${fmtCount(row.cancelled)}</td></tr>`).join('') || '<tr><td colspan="4">暂无可读样本。</td></tr>'}</tbody></table></div></details>
+    <p class="chart-note">* 表示当天或覆盖不完整；结果日志为尽力采集，进程崩溃、队列满或写入失败可能丢失观测，不能推算全部用户请求失败率；历史日志与当前 RPC 结果分别计数。</p>
+  </section>`;
+}
+
 function envFailureAnalysis(doc) {
+  if (doc?.env === 'adx-jiuwen-test-7') return `<div class="failure-analysis-content">${hiveFailureAnalysis(doc.hive_daily)}${applicationFailureAnalysis(doc)}</div>`;
   const rows = (Array.isArray(doc?.days) ? doc.days : []).filter((row) => row?.date && row.source !== 'test7_workspace_telemetry');
   const traceDays = new Map((Array.isArray(doc?.cloud_trace_collection?.days) ? doc.cloud_trace_collection.days : [])
     .filter((row) => row?.date).map((row) => [row.date, row.anomaly]));
@@ -3536,6 +3553,7 @@ const MODEL_FAILURE_LABELS = {
   invalid_request: '请求参数无效',
   permission_denied: '无权限',
   other: '其他 / 未分类',
+  unauthorized: '鉴权失败', forbidden: '无权限', bad_params: '请求参数无效', connection: '连接失败', internal: '服务内部错误',
 };
 
 const MODEL_FAILURE_DETAIL_LIMIT = 20;
@@ -4949,10 +4967,66 @@ function cloudRequestSampleStatus(doc, today) {
   return { latest, lagDays, historical: lagDays > 1 };
 }
 
+function dailyBrief(doc, today) {
+  const rows = key => Array.isArray(doc?.[key]?.days) ? doc[key].days : [];
+  const reply = rows('reply_ttft_daily'), legacy = rows('cloud_reply_daily'), hive = rows('hive_daily');
+  const network = Array.isArray(doc?.days) ? doc.days : [], rpc = rows('rpc_daily');
+  const dates = [...new Set([...reply, ...legacy, ...hive, ...network, ...rpc].map(row => row?.date)
+    .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today))].sort();
+  const date = dates.at(-1);
+  if (!date) return { date: '', sentences: ['响应耗时尚无可读样本，暂不能判断变化。', '调度与端云时延尚无可比数据，等待采集。', '失败情况尚无当日覆盖，缺失不代表零失败。'] };
+  const previous = new Date(Date.parse(date + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+  const at = (items, day) => items.find(row => row.date === day);
+  const metric = (items, day, key) => ({ row: at(items, day), value: at(items, day)?.metrics?.[key] });
+  const quick = day => {
+    const current = metric(reply, day, 'quick_reply');
+    return current.value?.n > 0 ? { ...current, source: 'reply_ttft' }
+      : { row: at(legacy, day), value: at(legacy, day)?.quick_send, source: 'quick_send_wall' };
+  };
+  const describe = (label, current, before, unit = 's', field = 'p50_ms') => {
+    const value = current.value, baseline = before.value;
+    if (!(value?.n > 0) || !Number.isFinite(value[field])) return `${label} P50 尚缺样本`;
+    const formatted = (value[field] / (unit === 's' ? 1000 : 1)).toFixed(unit === 's' ? 2 : 1);
+    const lead = `${label} P50 ${formatted}${unit}（n=${value.n}）`;
+    if (date === today || current.row?.partial || before.row?.partial || current.row?.network_partial || before.row?.network_partial)
+      return `${lead}，当日或覆盖不完整，暂不判趋势`;
+    if (!(baseline?.n >= 10 && value.n >= 10) || !Number.isFinite(baseline[field]) || baseline[field] <= 0 || current.source !== before.source)
+      return `${lead}，相邻日同口径样本不足，暂不判趋势`;
+    const delta = (value[field] / baseline[field] - 1) * 100;
+    return `${lead}，较前日${Math.abs(delta) < .05 ? '持平' : `${delta > 0 ? '上升' : '下降'} ${Math.abs(delta).toFixed(1)}%`}`;
+  };
+  const quickText = describe('快回', quick(date), quick(previous));
+  const finalText = describe('最终答复', metric(reply, date, 'final_reply'), metric(reply, previous, 'final_reply'));
+  const queueText = describe('Bee 调度', metric(hive, date, 'bee_queue_wait'), metric(hive, previous, 'bee_queue_wait'));
+  const net = day => ({ row: at(network, day), value: at(network, day)?.uplink_send, source: at(network, day)?.source });
+  const networkText = describe('上行', net(date), net(previous), 'ms', 'p50');
+  const currentRpc = at(rpc, date), currentHive = at(hive, date);
+  const valid = value => Number.isSafeInteger(value) && value >= 0;
+  let failureText = '应用 RPC 结果尚无当日覆盖，缺失不代表零失败';
+  if (valid(currentRpc?.failed) && valid(currentRpc?.succeeded) && valid(currentRpc?.cancelled)) {
+    const total = currentRpc.failed + currentRpc.succeeded;
+    const old = at(rpc, previous);
+    failureText = `已观测应用 RPC 失败 ${currentRpc.failed} / ${total} 次、取消 ${currentRpc.cancelled} 次`;
+    if (date !== today && !currentRpc.partial && !old?.partial && valid(old?.failed))
+      failureText += `，失败次数较前日${currentRpc.failed === old.failed ? '持平' : `${currentRpc.failed > old.failed ? '增加' : '减少'} ${Math.abs(currentRpc.failed - old.failed)} 次`}`;
+    else failureText += '，覆盖尚不足以判断失败趋势';
+  }
+  if (valid(currentHive?.counts?.failure_attempts)) failureText += `；Hive 另有 ${currentHive.counts.failure_attempts} 次失败尝试`;
+  return { date, sentences: [`${date === today ? '当日截至采集时' : date}：${quickText}；${finalText}。`, `${queueText}；${networkText}。`, `${failureText}。`] };
+}
+
+function dailyBriefHtml(doc, today) {
+  const brief = dailyBrief(doc, today);
+  const environment = doc?.env === 'adx-jiuwen-test-7' ? 'test-7' : '现网';
+  return `<h3>Daily 日报 <span class="daily-date">${environment}${brief.date ? ` · ${esc(brief.date)}` : ''} · 最新样本日</span></h3>${brief.sentences.map(sentence => `<p>${esc(sentence)}</p>`).join('')}`;
+}
+
 function renderEnv() {
   const target = $('env-latency');
   if (!target) return;
   const daily = state.envDaily;
+  const brief = $('cloud-daily-brief');
+  if (brief) brief.innerHTML = dailyBriefHtml(daily || { env: cloudEnvironment(location.search) }, todayShanghai());
   const failures = $('analysis-failures');
   const slowSummary = $('analysis-slow-summary');
   if (!daily) {
@@ -4968,7 +5042,9 @@ function renderEnv() {
   // Historical rows with incomplete coverage remain visible and labelled.
   const completeThrough = daily.env === 'adx-jiuwen-test-7' ? todayShanghai() : historyCompleteThrough(state.history);
   const scoped = { ...daily, days: cloudScopedDays(all, state.rangeDays, todayShanghai(), completeThrough).map(cloudDisplayRow),
-    hive_daily: daily.hive_daily ? { ...daily.hive_daily, days: cloudScopedDays(daily.hive_daily.days, state.rangeDays, todayShanghai(), completeThrough) } : undefined };
+    hive_daily: daily.hive_daily ? { ...daily.hive_daily, days: cloudScopedDays(daily.hive_daily.days, state.rangeDays, todayShanghai(), completeThrough) } : undefined,
+    rpc_daily: daily.rpc_daily ? { ...daily.rpc_daily, days: cloudScopedDays(daily.rpc_daily.days, state.rangeDays, todayShanghai(), completeThrough) } : undefined,
+    legacy_failure_daily: daily.legacy_failure_daily ? { ...daily.legacy_failure_daily, days: cloudScopedDays(daily.legacy_failure_daily.days, state.rangeDays, todayShanghai(), completeThrough) } : undefined };
   renderAnalysisLatencyDistributions(scoped);
   if (failures) { failures.innerHTML = envFailureAnalysis(scoped); refineCharts(failures); }
   if (slowSummary) { slowSummary.innerHTML = daily.env === 'adx-jiuwen-test-7' ? '' : envAnomaly(scoped); refineCharts(slowSummary); }
