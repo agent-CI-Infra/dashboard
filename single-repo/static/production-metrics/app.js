@@ -1878,7 +1878,7 @@ function summarizeCloudAnomalies(rows) {
     }, {}) };
 }
 
-function envAnomaly(doc) {
+function envAnomaly(doc, status = null) {
   const traceDays = new Map((doc?.cloud_trace_collection?.days || []).filter((row) => row?.date)
     .map((row) => [row.date, row]));
   const rows = (Array.isArray(doc?.days) ? doc.days.filter((row) => row && row.date) : []).map((row) => {
@@ -1898,7 +1898,7 @@ function envAnomaly(doc) {
   const anchor = summary ? { date: `${summary.window_start} 至 ${summary.window_end}`, partial: summary.partial, anomaly: summary } : null;
   const head = (windowDays, sampled = false) => `<div class="trend-head"><h3>异常请求分析</h3><span class="muted">${sampled ? '采样慢请求 · 基线尚未采集' : `所选范围 ${fmtCount(windowDays)} 天 · 各日历史基线 P95`}</span></div>`;
   if (!anchor) {
-    return `<div class="trend-card wide env-anomaly">${head(7)}<p class="empty">等待下一次采集生成异常分析（需要按请求合并各阶段耗时）。</p><p class="chart-note">异常判定以当日之前的完整日为基线，不使用当日 P95，避免固定比例的样本被机械标为异常。</p></div>`;
+    return `<div class="trend-card wide env-anomaly">${head(7)}${requestSampleNote(doc, status)}<p class="empty">等待下一次采集生成异常分析（需要按请求合并各阶段耗时）。</p><p class="chart-note">异常判定以当日之前的完整日为基线，不使用当日 P95，避免固定比例的样本被机械标为异常。</p></div>`;
   }
   const a = anchor.anomaly;
   const sampled = a.source === 'kubernetes_slow_sample';
@@ -2004,6 +2004,7 @@ function envAnomaly(doc) {
 
   return `<div class="trend-card wide env-anomaly" aria-label="异常请求分析">
     ${head(a.window_days, sampled)}
+    ${requestSampleNote(doc, status)}
     <p class="chart-note">${esc(anchor.date)}${anchor.partial ? ' · 部分日' : ''} · ${a.available
       ? `各日分别使用其之前 7 个已结束自然日的可读日志样本建立基线，再汇总所选范围。分析覆盖 ${fmtCount(a.analysis_days)} / ${fmtCount(a.window_days)} 天；部分工作区未读到日志时按已读样本统计。`
       : '历史基线样本不足；最大时延、超时与慢请求明细按所选范围内已采集的样本展示。'}</p>
@@ -2018,7 +2019,27 @@ function envAnomaly(doc) {
   </div>`;
 }
 
-function envFailureAnalysis(doc) {
+// The analysis tabs still read request-level samples from the legacy gateway
+// stream logs. Name the days they actually hold and, once the newest sample is
+// more than a day old, say so: a range otherwise reads as current while it only
+// holds history. `status` is the whole document's cloudRequestSampleStatus().
+function requestSampleNote(doc, status) {
+  const sampled = (row) => row.gateway_stream?.observed > 0 || Number.isSafeInteger(row.anomaly?.timeouts?.records)
+    || row.anomaly?.latency?.n > 0 || row.gateway?.n > 0;
+  const dates = (Array.isArray(doc?.days) ? doc.days : [])
+    .filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row?.date || '') && sampled(row)).map((row) => row.date);
+  const latest = typeof status?.latest === 'string' ? status.latest : '';
+  const lagDays = Number.isSafeInteger(status?.lagDays) ? status.lagDays : null;
+  const parts = [];
+  if (dates.length) parts.push(`请求级日志样本 ${dates[0]}${dates.length > 1 ? ` 至 ${dates.at(-1)}` : ''}`);
+  else if (latest) parts.push('所选范围没有请求级日志样本');
+  if (latest) parts.push(`最新实际样本日 ${latest}${lagDays > 1 ? ` · 距今天 ${fmtCount(lagDays)} 天 · 以下为历史数据` : ''}`);
+  return parts.length
+    ? `<div class="env-data-notes" role="status"><div><strong>请求样本</strong><span>${esc(parts.join(' · '))}</span></div></div>`
+    : '';
+}
+
+function envFailureAnalysis(doc, status = null) {
   const rows = (Array.isArray(doc?.days) ? doc.days : []).filter((row) => row?.date);
   const traceDays = new Map((Array.isArray(doc?.cloud_trace_collection?.days) ? doc.cloud_trace_collection.days : [])
     .filter((row) => row?.date).map((row) => [row.date, row.anomaly]));
@@ -2057,6 +2078,7 @@ function envFailureAnalysis(doc) {
   const requestRows = requests.map((item) => `<tr><td>${esc(item.date)}</td><td class="run-id">${esc(item.request_id)}</td>
     <td class="num">${fmtDuration(item.gateway)}</td><td><button type="button" class="trace-link" data-trace-id="${esc(item.request_id)}">查看轨迹</button></td></tr>`).join('');
   return `<div class="failure-analysis-content">
+    ${requestSampleNote(doc, status)}
     <p class="muted">按所选范围内可读取的日志汇总显式网关流异常、超时和失败原因记录。</p>
     <section class="summary model-summary" aria-label="失败与超时指标">
       <div class="stat-card" data-failure-metric="stream_exception"><div class="stat-label">网关流异常 / 已识别结束记录</div>
@@ -4928,26 +4950,12 @@ function renderEnv() {
   // Historical rows with incomplete coverage remain visible and labelled.
   const scoped = { ...daily, days: cloudScopedDays(all, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history)).map(cloudDisplayRow) };
   renderAnalysisLatencyDistributions(scoped);
-  if (failures) { failures.innerHTML = envFailureAnalysis(scoped); refineCharts(failures); }
-  if (slowSummary) { slowSummary.innerHTML = envAnomaly(scoped); refineCharts(slowSummary); }
-  renderRequestTraces(daily);
-  const latestObserved = scoped.days.at(-1)?.observed_at;
-  const snapshotTime = daily.generated_at || daily.updated_at;
-  const ageStamp = latestObserved || snapshotTime;
-  const stale = Number.isFinite(Date.parse(ageStamp)) && Date.now() - Date.parse(ageStamp) > 6 * 60 * 60 * 1000;
-  const readTime = daily.cloud_trace_collection?.generated_at || latestObserved || snapshotTime;
-  const timeText = readTime ? `文件读取于 ${esc(fmtDateTime(readTime))}` : '文件读取时间未知';
+  // The analysis tabs read the legacy request-log rows, so they name the last
+  // sample day of the whole document, not only of the selected range.
   const sampleStatus = cloudRequestSampleStatus(daily, todayShanghai());
-  const sampleNote = sampleStatus.latest
-    ? `<div class="env-data-notes" role="status"><div><strong>请求样本</strong><span>最新实际样本日 ${esc(sampleStatus.latest)}${sampleStatus.historical ? ` · 距今天 ${fmtCount(sampleStatus.lagDays)} 天 · 以下请求时延曲线为历史数据` : ''}</span></div></div>` : '';
-  const requestOnly = scoped.days.some((row) => row.source === 'workspace_request_logs');
-  const warnings = [
-    stale && '超过 6 小时未更新，请检查采集任务',
-    state.envRefreshFailed && '刷新失败，保留上次快照',
-    state.rangeDays === 1 && !scoped.days.length && '尚无当天采集数据',
-    requestOnly && '模型用量及 Token 基于日志记录，可能重复；网关流异常率不代表业务请求失败率；工具耗时尚未完整采集',
-  ].filter(Boolean);
-  const freshness = `<div class="env-data-notes" aria-label="数据说明"><div><strong>文件读取</strong><span>${timeText}</span></div>${warnings.length ? `<div><strong>数据限制</strong><span>${warnings.join('；')}。</span></div>` : ''}<div><strong>覆盖标记</strong><span>* 表示部分日或日志覆盖不全。</span></div></div>`;
+  if (failures) { failures.innerHTML = envFailureAnalysis(scoped, sampleStatus); refineCharts(failures); }
+  if (slowSummary) { slowSummary.innerHTML = envAnomaly(scoped, sampleStatus); refineCharts(slowSummary); }
+  renderRequestTraces(daily);
   const sequenceOverview = sequenceOverviewPanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
   const lifecycleCharts = lifecycleChartsPanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));
   const dailyTable = dailyCoverageTablePanel(daily, scoped, state.rangeDays, todayShanghai(), historyCompleteThrough(state.history));

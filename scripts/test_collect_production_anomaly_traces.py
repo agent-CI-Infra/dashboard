@@ -174,6 +174,32 @@ class ProductionAnomalyTests(unittest.TestCase):
             self.assertEqual(day['anomaly']['timeouts']['requests'][0]['gateway'], 5000)
             self.assertNotIn('PRIVATE', json.dumps(result))
 
+    def test_workspace_anomalies_publish_no_failure_reasons_they_never_classified(self):
+        grouped = {'2026-11-17': self.records([100] * 20), '2026-11-18': self.records([100, 1000])}
+        result = traces.request_anomalies(grouped, {}, 'now', False, self.today)
+        self.assertTrue(result['2026-11-18']['available'])
+        for record in result.values():
+            self.assertNotIn('error_categories', record)
+        self.assertEqual(result['2026-11-18']['timeouts']['records'], 0)
+
+    def test_merge_drops_the_unclassified_placeholder_only_from_retained_workspace_days(self):
+        def retained(date, source, categories):
+            return {'date': date, 'n': 3, 'anomaly': {'source': source, 'timeouts': {'records': 0},
+                    'error_categories': categories}}
+        previous = {'days': [retained('2026-11-01', 'workspace_request_logs', {}),
+                             retained('2026-11-02', 'legacy_gateway_logs', {'timeout': 1}),
+                             retained('2026-11-03', 'legacy_gateway_logs', {})]}
+        before = json.dumps(previous)
+        result = cloud.with_workspace_traces(previous, {'schema': 'digitalmate/cloud-traces@1',
+            'read_log_count': 1, 'days': []})
+        anomaly = {item['date']: item['anomaly'] for item in result['days']}
+        self.assertNotIn('error_categories', anomaly['2026-11-01'])
+        self.assertEqual(anomaly['2026-11-01']['timeouts'], {'records': 0})
+        self.assertEqual(anomaly['2026-11-02']['error_categories'], {'timeout': 1})
+        # An empty mapping from a reader that does classify remains a measured zero.
+        self.assertEqual(anomaly['2026-11-03']['error_categories'], {})
+        self.assertEqual(json.dumps(previous), before)
+
 
 if __name__ == '__main__':
     unittest.main()
