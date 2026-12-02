@@ -11,6 +11,22 @@ collector = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(collector)
 
 class ProductionTraceTests(unittest.TestCase):
+    def test_real_model_error_timestamp_without_milliseconds_reaches_daily_reasons(self):
+        now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+        line = now.strftime('%Y-%m-%d %H:%M:%S') + ' | llm | default_trace_id | ERROR | ' + json.dumps({
+            'event_type': 'llm_call_error', 'exception': 'AuthenticationError 401 PRIVATE', 'messages': ['timeout budget']})
+        with patch.object(collector, 'query_for', return_value={}), \
+             patch.object(collector, 'listing', return_value=[{'name': 'process.log', 'type': 'file', 'size': len(line)}]), \
+             patch.object(collector, 'download_log', return_value=iter([line])):
+            _, rows, status, usage = collector.read_log({})
+        self.assertEqual(status, 'ok')
+        self.assertEqual(rows, [])
+        day = now.astimezone(collector.CST).date().isoformat()
+        result = collector.request_anomalies({}, usage, now.isoformat())[day]
+        self.assertEqual(result['error_categories'], {'unauthorized': 1})
+        self.assertEqual(result['timeouts']['records'], 0)
+        self.assertNotIn('PRIVATE', json.dumps(result))
+
     def test_inventory_includes_unfinished_requests_without_changing_finished_metrics(self):
         now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
         old = now - dt.timedelta(days=8)

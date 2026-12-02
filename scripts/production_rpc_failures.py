@@ -53,14 +53,19 @@ def valid_number(value):
 
 
 def collect_rpc_daily(names, path_for, *, now):
-    days, read, invalid = {}, 0, 0
+    days, read, invalid, read_errors = {}, 0, 0, 0
     cutoff = now - dt.timedelta(days=31)
     for name in names:
         seen = set()
         readable = False
         for path in sorted(path_for(name, 'workswarm').glob('rpc-results-*.jsonl')):
+            try:
+                lines = path.read_text(encoding='utf-8').splitlines()
+            except (OSError, UnicodeError):
+                read_errors += 1
+                continue
             readable = True
-            for line in path.read_text(encoding='utf-8').splitlines():
+            for line in lines:
                 try:
                     row = json.loads(line)
                     if (not isinstance(row, dict) or type(row.get('v')) is not int or row['v'] != 1
@@ -96,9 +101,9 @@ def collect_rpc_daily(names, path_for, *, now):
                     invalid += 1
         read += int(readable)
     for day in days.values():
-        day['partial'] = read < len(names) or invalid > 0 or day['date'] == now.astimezone(CST).date().isoformat()
+        day['partial'] = read < len(names) or invalid > 0 or read_errors > 0 or day['date'] == now.astimezone(CST).date().isoformat()
     return {'schema': 'digitalmate/rpc-results-daily@1', 'source': 'bridge_dispatch_results',
-            'observed_at': now.isoformat(), 'coverage': {'expected': len(names), 'read': read, 'invalid_records': invalid},
+            'observed_at': now.isoformat(), 'coverage': {'expected': len(names), 'read': read, 'invalid_records': invalid, 'read_errors': read_errors},
             'days': [days[key] for key in sorted(days)]}
 
 

@@ -250,6 +250,7 @@ def collect(api, *, now=None):
         hive = collect_hive_daily(names, path_for, snapshot, now=now)
         replies = collect_reply_ttft_daily(names, path_for, now=now)
         rpc = collect_rpc_daily(names, path_for, now=now)
+        streams['rpc'] = rpc['coverage']['read']
         streams['database'] = hive['coverage']['read']
     hive['consistency'] = 'console_metadata_observed_stable'
     replies['source'] = 'test7_workspace_reply_ttft'

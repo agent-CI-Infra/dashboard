@@ -50,9 +50,12 @@ def new_usage():
 
 def record_timeout(usage, line):
     """Recognize explicit failure events, never a timeout word in a user message."""
+    structured = legacy_event(line)
+    if structured is not None and structured[1] != 'timeout':
+        return
     if not ('llm_call_error' in line or '[MessageHandler] Stream 异常:' in line):
         return
-    if not re.search(r'\b(?:timeouterror|timeout|timed out|deadline exceeded)\b', line, re.I):
+    if structured is None and not re.search(r'\b(?:timeouterror|timeout|timed out|deadline exceeded)\b', line, re.I):
         return
     usage['timeout_events'] = usage.get('timeout_events', 0) + 1
     match = REQ.search(line)
@@ -169,8 +172,11 @@ def listing(query, path):
 
 
 def stamp(line):
+    match = re.match(r'^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)(?=\s)', line)
+    if not match:
+        return None
     try:
-        return dt.datetime.strptime(line[:23], '%Y-%m-%d %H:%M:%S.%f').replace(tzinfo=UTC).timestamp()
+        return dt.datetime.fromisoformat(match[1]).replace(tzinfo=UTC).timestamp()
     except ValueError:
         return None
 
