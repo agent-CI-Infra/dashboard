@@ -748,7 +748,7 @@ function envTrendChart(doc, opts) {
   if (!usable.length) return '';
 
   const { width, height } = chartSize(1000, opts.height || 320, { hostId: 'env-latency' });
-  const pad = { left: 76, right: 32, top: 28, bottom: 44 };
+  const pad = { left: 76, right: 32, top: opts.labelTopPadding || 28, bottom: 44 };
   const innerWidth = width - pad.left - pad.right;
   const innerHeight = height - pad.top - pad.bottom;
   const max = niceMax(Math.max(...usable));
@@ -786,7 +786,7 @@ function envTrendChart(doc, opts) {
         const labelX = Math.min(Math.max(x(index), pad.left + 18), width - pad.right - 18);
         const label = opts.pointLabels === false
           ? ''
-          : pointLabel(labelX, y(value), value, item.values[index - 1], { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
+          : pointLabel(labelX, y(value) + (item.labelOffset || 0), value, item.values[index - 1], { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
         return `<circle class="trend-dot" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="3.8" />${label}`;
       })
       .join('');
@@ -1378,8 +1378,10 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     if (!rows.length) continue;
     charts.push(envTrendChart({ days: rows }, {
       title: `${label}（每日均值 / P50 / P95，s）`, ariaLabel: `${label} 每日均值及 P50/P95`,
+      labelTopPadding: 50,
       series: [['mean', '均值'], ['p50', 'P50'], ['p95', 'P95']].map(([field, text]) =>
-        ({ key: `dp_${key}_${field}`, label: text, group: 'timing', field, style: `${style} distribution-${field}` })),
+        ({ key: `dp_${key}_${field}`, label: text, group: 'timing', field, style: `${style} distribution-${field}`,
+          below: field === 'mean', labelOffset: field === 'p95' ? -18 : 0 })),
       formatAxis: fmtAxisSeconds, labelFormat: fmtAxisSeconds,
       sample: row => ({ n: row.timing.n, note: '个样本' }), note,
     }));

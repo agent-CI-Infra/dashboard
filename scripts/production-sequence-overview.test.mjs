@@ -59,6 +59,18 @@ test('mean-only history does not invent P50 or P95 samples', () => {
   assert.doesNotMatch(html, /1.2s · P50|1.2s · P95/);
 });
 
+test('equal distribution values retain readable separate point labels', () => {
+  const ctx = loadHelpers();
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
+    { date: '2026-12-01', metrics: { quick_reply: { n: 1, mean_ms: 1000, p50_ms: 1000, p95_ms: 1000 } } },
+  ] } };
+  const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-02', '2026-12-01');
+  const ys = [...html.matchAll(/class="point-label" x="[^"]+" y="([^"]+)"/g)].map(match => Number(match[1])).sort((a, b) => a - b);
+  assert.equal(ys.length, 3);
+  assert(ys[0] >= 14);
+  assert(ys[1] - ys[0] >= 18 && ys[2] - ys[1] >= 18);
+});
+
 test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations', () => {
   const ctx = loadHelpers();
   const bucket = (n, mean, p50, p95) => ({
