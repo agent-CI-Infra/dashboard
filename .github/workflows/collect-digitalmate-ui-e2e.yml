@@ -1,0 +1,195 @@
+name: Collect DigitalMate UI E2E Full
+
+# Collects `ui-e2e-full-summary-*` artifacts (`ui-e2e-summary.json` +
+# `startup-summary.json`) from openJiuwen-ai/DigitalMate's
+# `.github/workflows/ui-e2e-full-nightly.yml` runs, merges them into
+# `site/data/ui-e2e-full/history.json` on the `digitalmate` data branch,
+# and redeploys the dashboard when data changes.
+#
+# Requires DIGITALMATE_TOKEN (fine-grained PAT on openJiuwen-ai/DigitalMate)
+# with Actions: read. Without the secret the job is a no-op.
+on:
+  schedule:
+    # Nightly UI E2E starts at 16:00 UTC (00:00 Asia/Shanghai) and finishes in
+    # ~30-60 min. Poll every 2 hours so scheduled and manual runs reach the board
+    # promptly without redundant deploys.
+    - cron: '30 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Completed ui-e2e-full-nightly run id (empty = sync recent completed runs)'
+        type: string
+        default: ''
+      branch:
+        description: 'Optional branch filter when run_id is empty (empty = all branches)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: collect-digitalmate-ui-e2e
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check source token
+        id: token
+        env:
+          TOKEN: ${{ secrets.DIGITALMATE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+            echo '::warning::DIGITALMATE_TOKEN is not configured; skipping DigitalMate UI E2E Full collection.'
+          else
+            echo 'skip=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Collect and merge UI E2E Full runs
+        id: collect
+        if: steps.token.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DIGITALMATE_TOKEN }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          repo=openJiuwen-ai/DigitalMate
+          workflow=ui-e2e-full-nightly.yml
+
+          cp scripts/merge-ui-e2e-full.mjs /tmp/merge-ui-e2e-full.mjs
+          rm -f /tmp/ui-e2e-history.json
+          git fetch origin digitalmate:refs/remotes/origin/digitalmate
+          if git cat-file -e origin/digitalmate:site/data/ui-e2e-full/history.json 2>/dev/null; then
+            git show origin/digitalmate:site/data/ui-e2e-full/history.json > /tmp/ui-e2e-history.json
+          fi
+
+          if [ -n "$INPUT_RUN_ID" ]; then
+            gh api "repos/$repo/actions/runs/$INPUT_RUN_ID" > /tmp/target-run.json
+            if [ "$(jq -r .status /tmp/target-run.json)" != completed ] || [ "$(jq -r .path /tmp/target-run.json)" != ".github/workflows/$workflow" ]; then
+              echo "::error::run_id $INPUT_RUN_ID must identify a completed $workflow run."
+              exit 1
+            fi
+            jq -c '[.]' /tmp/target-run.json > /tmp/target-runs.json
+          else
+            query="status=completed&per_page=12"
+            if [ -n "$INPUT_BRANCH" ]; then
+              query="$query&branch=$INPUT_BRANCH"
+            fi
+            # Process oldest-to-newest so history builds in chronological order.
+            gh api "repos/$repo/actions/workflows/$workflow/runs?$query" \
+              --jq '.workflow_runs | reverse' > /tmp/target-runs.json
+          fi
+
+          total=$(jq 'length' /tmp/target-runs.json)
+          if [ "$total" -eq 0 ]; then
+            echo '::notice::No completed ui-e2e-full-nightly runs found yet.'
+            echo 'merged=0' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          merged_count=0
+          for idx in $(seq 0 $((total - 1))); do
+            jq ".[$idx] | {id, run_number, run_attempt, event, head_branch, head_sha, conclusion, status, created_at, updated_at, html_url}" \
+              /tmp/target-runs.json > /tmp/one-run.json
+            rid=$(jq -r '.id' /tmp/one-run.json)
+            attempt=$(jq -r '.run_attempt // 1' /tmp/one-run.json)
+
+            # Skip already-collected data-bearing runs unless explicitly requested via run_id.
+            if [ -z "$INPUT_RUN_ID" ] && [ -f /tmp/ui-e2e-history.json ]; then
+              already=$(jq --arg rid "$rid" --arg att "$attempt" \
+                '[.runs[]? | select((.runId | tostring) == $rid and ((.attempt // 1) | tostring) == $att and ((.counts.executed // 0) > 0 or (.issues | length) > 0))] | length' \
+                /tmp/ui-e2e-history.json)
+              if [ "$already" -gt 0 ]; then
+                echo "Skipping already collected run $rid (attempt $attempt)"
+                continue
+              fi
+            fi
+
+            gh api "repos/$repo/actions/runs/$rid/artifacts?per_page=100" > /tmp/one-artifacts.json
+            artifact_id=$(jq -r '[.artifacts[] | select(.expired == false) | select(.name | startswith("ui-e2e-full-summary-"))] | sort_by(.created_at) | last | .id // empty' /tmp/one-artifacts.json)
+
+            rm -rf /tmp/one-artifact /tmp/one-artifact.zip
+            summary_arg=()
+            startup_arg=()
+            err_arg=()
+            if [ -n "$artifact_id" ]; then
+              mkdir -p /tmp/one-artifact
+              gh api "repos/$repo/actions/artifacts/${artifact_id}/zip" > /tmp/one-artifact.zip
+              unzip -q /tmp/one-artifact.zip -d /tmp/one-artifact
+              summary_file=$(find /tmp/one-artifact -name ui-e2e-summary.json -type f | head -1 || true)
+              startup_file=$(find /tmp/one-artifact -name startup-summary.json -type f | head -1 || true)
+              if [ -n "$summary_file" ]; then
+                summary_arg=(--summary "$summary_file")
+              else
+                err_arg=(--error-message "Artifact ui-e2e-full-summary-$rid has no ui-e2e-summary.json")
+              fi
+              if [ -n "$startup_file" ]; then
+                startup_arg=(--startup "$startup_file")
+              fi
+            else
+              conclusion=$(jq -r '.conclusion // "unknown"' /tmp/one-run.json)
+              if [ "$conclusion" = "cancelled" ] || [ "$conclusion" = "skipped" ]; then
+                err_arg=(--error-message "Workflow $conclusion before generating ui-e2e-summary.json")
+              else
+                err_arg=(--error-message "No unexpired ui-e2e-full-summary-$rid artifact found (conclusion: $conclusion)")
+              fi
+            fi
+
+            prev_arg=()
+            if [ -f /tmp/ui-e2e-history.json ]; then
+              prev_arg=(--previous /tmp/ui-e2e-history.json)
+            fi
+
+            node /tmp/merge-ui-e2e-full.mjs \
+              --run /tmp/one-run.json \
+              --out /tmp/ui-e2e-history.json \
+              "${prev_arg[@]}" \
+              "${summary_arg[@]}" \
+              "${startup_arg[@]}" \
+              "${err_arg[@]}"
+            merged_count=$((merged_count + 1))
+          done
+
+          echo "merged=$merged_count" >> "$GITHUB_OUTPUT"
+
+      - name: Update digitalmate branch
+        id: update
+        if: steps.token.outputs.skip != 'true' && steps.collect.outputs.merged != '0'
+        run: |
+          set -euo pipefail
+          git fetch origin digitalmate:refs/remotes/origin/digitalmate
+          git checkout -B digitalmate origin/digitalmate
+          if git cat-file -e HEAD:site/data/ui-e2e-full/history.json 2>/dev/null; then
+            if node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('site/data/ui-e2e-full/history.json','utf8'));const b=JSON.parse(fs.readFileSync('/tmp/ui-e2e-history.json','utf8'));delete a.updatedAt;delete b.updatedAt;process.exit(JSON.stringify(a)===JSON.stringify(b)?0:1)"; then
+              echo 'changed=false' >> "$GITHUB_OUTPUT"
+              echo 'ui-e2e-full history unchanged'
+              exit 0
+            fi
+          fi
+          mkdir -p site/data/ui-e2e-full
+          cp /tmp/ui-e2e-history.json site/data/ui-e2e-full/history.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/data/ui-e2e-full/history.json
+          git commit -m 'chore(digitalmate): update UI E2E Full nightly results'
+          git pull --rebase origin digitalmate
+          git push origin HEAD:digitalmate
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+
+      - name: Deploy dashboard
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
