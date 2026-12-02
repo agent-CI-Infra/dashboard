@@ -1,0 +1,1680 @@
+{
+ "schema": "digitalmate/env-request-latency-daily@1",
+ "env": "adx-jiuwen-test-7",
+ "generated_at": "2026-12-02T11:04:07.672625+00:00",
+ "days": [
+  {
+   "date": "2026-12-02",
+   "n": 0,
+   "partial": true,
+   "observed_at": "2026-12-02T11:04:07.672625+00:00",
+   "telemetry_observed_at": "2026-12-02T11:04:07.672625+00:00",
+   "telemetry_partial": true,
+   "source": "test7_workspace_telemetry",
+   "uplink_send": {
+    "n": 152,
+    "sum": 15542,
+    "mean": 102.2,
+    "p50": 31,
+    "p95": 439,
+    "histogram": [
+     [
+      121,
+      3
+     ],
+     [
+      125,
+      1
+     ],
+     [
+      129,
+      1
+     ],
+     [
+      133,
+      5
+     ],
+     [
+      136,
+      3
+     ],
+     [
+      140,
+      2
+     ],
+     [
+      143,
+      2
+     ],
+     [
+      145,
+      1
+     ],
+     [
+      148,
+      1
+     ],
+     [
+      153,
+      5
+     ],
+     [
+      156,
+      4
+     ],
+     [
+      158,
+      13
+     ],
+     [
+      160,
+      16
+     ],
+     [
+      162,
+      7
+     ],
+     [
+      164,
+      1
+     ],
+     [
+      166,
+      4
+     ],
+     [
+      168,
+      2
+     ],
+     [
+      170,
+      3
+     ],
+     [
+      171,
+      1
+     ],
+     [
+      173,
+      4
+     ],
+     [
+      175,
+      2
+     ],
+     [
+      176,
+      2
+     ],
+     [
+      178,
+      3
+     ],
+     [
+      179,
+      5
+     ],
+     [
+      180,
+      1
+     ],
+     [
+      183,
+      3
+     ],
+     [
+      185,
+      1
+     ],
+     [
+      186,
+      6
+     ],
+     [
+      187,
+      3
+     ],
+     [
+      188,
+      3
+     ],
+     [
+      189,
+      1
+     ],
+     [
+      193,
+      1
+     ],
+     [
+      202,
+      2
+     ],
+     [
+      204,
+      1
+     ],
+     [
+      205,
+      1
+     ],
+     [
+      236,
+      2
+     ],
+     [
+      237,
+      1
+     ],
+     [
+      242,
+      1
+     ],
+     [
+      243,
+      1
+     ],
+     [
+      245,
+      1
+     ],
+     [
+      246,
+      1
+     ],
+     [
+      252,
+      1
+     ],
+     [
+      253,
+      1
+     ],
+     [
+      257,
+      1
+     ],
+     [
+      267,
+      1
+     ],
+     [
+      275,
+      1
+     ],
+     [
+      287,
+      2
+     ],
+     [
+      288,
+      3
+     ],
+     [
+      289,
+      1
+     ],
+     [
+      292,
+      2
+     ],
+     [
+      293,
+      1
+     ],
+     [
+      294,
+      1
+     ],
+     [
+      302,
+      1
+     ],
+     [
+      303,
+      3
+     ],
+     [
+      305,
+      1
+     ],
+     [
+      306,
+      3
+     ],
+     [
+      307,
+      1
+     ],
+     [
+      308,
+      1
+     ],
+     [
+      309,
+      1
+     ],
+     [
+      313,
+      1
+     ],
+     [
+      316,
+      1
+     ],
+     [
+      319,
+      1
+     ],
+     [
+      323,
+      1
+     ],
+     [
+      324,
+      1
+     ]
+    ]
+   },
+   "downlink_first_text": {
+    "n": 2,
+    "sum": 91,
+    "mean": 45.5,
+    "p50": 24,
+    "p95": 67,
+    "histogram": [
+     [
+      160,
+      1
+     ],
+     [
+      212,
+      1
+     ]
+    ]
+   },
+   "downlink_terminal": {
+    "n": 1,
+    "sum": 24,
+    "mean": 24.0,
+    "p50": 24,
+    "p95": 24,
+    "histogram": [
+     [
+      160,
+      1
+     ]
+    ]
+   },
+   "network_partial": true,
+   "model_usage_events": 0,
+   "tokens": {
+    "input": null,
+    "output": null,
+    "total": null,
+    "samples": {
+     "input": 0,
+     "output": 0,
+     "total": 0
+    }
+   },
+   "tpot": {
+    "n": 0,
+    "tokens": 0
+   },
+   "gateway_stream": {
+    "normal": 0,
+    "exception": 0,
+    "cancelled": 0,
+    "unknown": 0,
+    "observed": 0,
+    "population": 0,
+    "exception_rate": null
+   },
+   "request_latency_distributions": {
+    "schema": "digitalmate/request-latency-distributions@1",
+    "observed_at": "2026-12-02T11:04:07.672625+00:00",
+    "partial": true,
+    "all": {
+     "n": 0
+    },
+    "failed": {
+     "n": 0
+    },
+    "slow": {
+     "n": 0
+    },
+    "slow_policy": {
+     "ratio": 0.1,
+     "minimum": 10
+    }
+   },
+   "gateway": {
+    "n": 0
+   },
+   "first_token": {
+    "n": 0
+   },
+   "answer_first": {
+    "n": 0
+   },
+   "react": {
+    "n": 0
+   },
+   "answer_first_history": {
+    "n": 0
+   }
+  }
+ ],
+ "hive_daily": {
+  "schema": "digitalmate/hive-daily@1",
+  "observed_at": "2026-12-02T11:04:07.672625+00:00",
+  "start": "2026-11-03",
+  "today": "2026-12-02",
+  "consistency": "console_metadata_observed_stable",
+  "coverage": {
+   "expected": 5,
+   "read": 3,
+   "with_hive": 3,
+   "missing": 2,
+   "incomplete": 0
+  },
+  "days": [
+   {
+    "date": "2026-11-26",
+    "observed_at": "2026-12-02T11:04:07.672625+00:00",
+    "partial": true,
+    "retained": false,
+    "active_workspaces": 1,
+    "counts": {
+     "user_inputs": 25,
+     "runs_started": 4,
+     "runs_unended": 0,
+     "tasks_created": 4,
+     "failure_attempts": 0
+    },
+    "run_states": {
+     "ENDED/natural": 4
+    },
+    "task_states": {
+     "completed": 4
+    },
+    "failure_kinds": {},
+    "invalid_timestamps": 0,
+    "metrics": {
+     "normal_claim": {
+      "n": 25,
+      "sum_ms": 309,
+      "histogram": [
+       [
+        98,
+        1
+       ],
+       [
+        110,
+        2
+       ],
+       [
+        116,
+        5
+       ],
+       [
+        121,
+        6
+       ],
+       [
+        125,
+        3
+       ],
+       [
+        129,
+        3
+       ],
+       [
+        136,
+        1
+       ],
+       [
+        140,
+        1
+       ],
+       [
+        143,
+        1
+       ],
+       [
+        145,
+        1
+       ],
+       [
+        166,
+        1
+       ]
+      ],
+      "mean_ms": 12.36,
+      "p50_ms": 11,
+      "p95_ms": 18
+     },
+     "quick_commit": {
+      "n": 18,
+      "sum_ms": 77002,
+      "histogram": [
+       [
+        393,
+        1
+       ],
+       [
+        400,
+        1
+       ],
+       [
+        401,
+        1
+       ],
+       [
+        403,
+        1
+       ],
+       [
+        413,
+        1
+       ],
+       [
+        415,
+        1
+       ],
+       [
+        417,
+        1
+       ],
+       [
+        418,
+        1
+       ],
+       [
+        421,
+        1
+       ],
+       [
+        422,
+        1
+       ],
+       [
+        423,
+        2
+       ],
+       [
+        424,
+        2
+       ],
+       [
+        431,
+        1
+       ],
+       [
+        439,
+        1
+       ],
+       [
+        443,
+        1
+       ],
+       [
+        446,
+        1
+       ]
+      ],
+      "mean_ms": 4277.888888888889,
+      "p50_ms": 4229,
+      "p95_ms": 6944
+     },
+     "bee_queue_wait": {
+      "n": 4,
+      "sum_ms": 2199,
+      "histogram": [
+       [
+        178,
+        1
+       ],
+       [
+        254,
+        1
+       ],
+       [
+        344,
+        1
+       ],
+       [
+        353,
+        1
+       ]
+      ],
+      "mean_ms": 549.75,
+      "p50_ms": 154,
+      "p95_ms": 1096
+     },
+     "bee_run_natural": {
+      "n": 4,
+      "sum_ms": 98779,
+      "histogram": [
+       [
+        490,
+        1
+       ],
+       [
+        503,
+        1
+       ],
+       [
+        506,
+        1
+       ],
+       [
+        532,
+        1
+       ]
+      ],
+      "mean_ms": 24694.75,
+      "p50_ms": 21598,
+      "p95_ms": 37941
+     },
+     "bee_run_ended": {
+      "n": 4,
+      "sum_ms": 98779,
+      "histogram": [
+       [
+        490,
+        1
+       ],
+       [
+        503,
+        1
+       ],
+       [
+        506,
+        1
+       ],
+       [
+        532,
+        1
+       ]
+      ],
+      "mean_ms": 24694.75,
+      "p50_ms": 21598,
+      "p95_ms": 37941
+     }
+    }
+   },
+   {
+    "date": "2026-11-27",
+    "observed_at": "2026-12-02T11:04:07.672625+00:00",
+    "partial": true,
+    "retained": false,
+    "active_workspaces": 1,
+    "counts": {
+     "user_inputs": 23,
+     "runs_started": 9,
+     "runs_unended": 0,
+     "tasks_created": 9,
+     "failure_attempts": 0
+    },
+    "run_states": {
+     "ENDED/natural": 9
+    },
+    "task_states": {
+     "completed": 9
+    },
+    "failure_kinds": {},
+    "invalid_timestamps": 0,
+    "metrics": {
+     "normal_claim": {
+      "n": 23,
+      "sum_ms": 290,
+      "histogram": [
+       [
+        98,
+        4
+       ],
+       [
+        105,
+        4
+       ],
+       [
+        110,
+        5
+       ],
+       [
+        116,
+        1
+       ],
+       [
+        121,
+        1
+       ],
+       [
+        125,
+        1
+       ],
+       [
+        136,
+        2
+       ],
+       [
+        153,
+        2
+       ],
+       [
+        162,
+        2
+       ],
+       [
+        171,
+        1
+       ]
+      ],
+      "mean_ms": 12.608695652173912,
+      "p50_ms": 9,
+      "p95_ms": 25
+     },
+     "quick_commit": {
+      "n": 16,
+      "sum_ms": 58182,
+      "histogram": [
+       [
+        400,
+        1
+       ],
+       [
+        404,
+        2
+       ],
+       [
+        406,
+        1
+       ],
+       [
+        408,
+        1
+       ],
+       [
+        410,
+        1
+       ],
+       [
+        411,
+        1
+       ],
+       [
+        413,
+        1
+       ],
+       [
+        415,
+        1
+       ],
+       [
+        416,
+        1
+       ],
+       [
+        419,
+        3
+       ],
+       [
+        421,
+        1
+       ],
+       [
+        422,
+        1
+       ],
+       [
+        423,
+        1
+       ]
+      ],
+      "mean_ms": 3636.375,
+      "p50_ms": 3633,
+      "p95_ms": 4354
+     },
+     "bee_queue_wait": {
+      "n": 9,
+      "sum_ms": 7287,
+      "histogram": [
+       [
+        270,
+        1
+       ],
+       [
+        276,
+        1
+       ],
+       [
+        307,
+        1
+       ],
+       [
+        315,
+        1
+       ],
+       [
+        328,
+        1
+       ],
+       [
+        340,
+        1
+       ],
+       [
+        350,
+        1
+       ],
+       [
+        366,
+        1
+       ],
+       [
+        381,
+        1
+       ]
+      ],
+      "mean_ms": 809.6666666666666,
+      "p50_ms": 671,
+      "p95_ms": 1914
+     },
+     "bee_run_natural": {
+      "n": 9,
+      "sum_ms": 156146,
+      "histogram": [
+       [
+        456,
+        1
+       ],
+       [
+        478,
+        1
+       ],
+       [
+        481,
+        1
+       ],
+       [
+        489,
+        1
+       ],
+       [
+        490,
+        1
+       ],
+       [
+        494,
+        1
+       ],
+       [
+        495,
+        1
+       ],
+       [
+        510,
+        1
+       ],
+       [
+        515,
+        1
+       ]
+      ],
+      "mean_ms": 17349.555555555555,
+      "p50_ms": 16582,
+      "p95_ms": 26986
+     },
+     "bee_run_ended": {
+      "n": 9,
+      "sum_ms": 156146,
+      "histogram": [
+       [
+        456,
+        1
+       ],
+       [
+        478,
+        1
+       ],
+       [
+        481,
+        1
+       ],
+       [
+        489,
+        1
+       ],
+       [
+        490,
+        1
+       ],
+       [
+        494,
+        1
+       ],
+       [
+        495,
+        1
+       ],
+       [
+        510,
+        1
+       ],
+       [
+        515,
+        1
+       ]
+      ],
+      "mean_ms": 17349.555555555555,
+      "p50_ms": 16582,
+      "p95_ms": 26986
+     }
+    }
+   },
+   {
+    "date": "2026-12-01",
+    "observed_at": "2026-12-02T11:04:07.672625+00:00",
+    "partial": true,
+    "retained": false,
+    "active_workspaces": 1,
+    "counts": {
+     "user_inputs": 5,
+     "runs_started": 0,
+     "runs_unended": 0,
+     "tasks_created": 0,
+     "failure_attempts": 0
+    },
+    "run_states": {},
+    "task_states": {},
+    "failure_kinds": {},
+    "invalid_timestamps": 0,
+    "metrics": {
+     "normal_claim": {
+      "n": 5,
+      "sum_ms": 93,
+      "histogram": [
+       [
+        110,
+        1
+       ],
+       [
+        116,
+        1
+       ],
+       [
+        121,
+        1
+       ],
+       [
+        125,
+        1
+       ],
+       [
+        198,
+        1
+       ]
+      ],
+      "mean_ms": 18.6,
+      "p50_ms": 11,
+      "p95_ms": 51
+     },
+     "quick_commit": {
+      "n": 3,
+      "sum_ms": 14015,
+      "histogram": [
+       [
+        404,
+        1
+       ],
+       [
+        422,
+        1
+       ],
+       [
+        445,
+        1
+       ]
+      ],
+      "mean_ms": 4671.666666666667,
+      "p50_ms": 4303,
+      "p95_ms": 6721
+     },
+     "bee_queue_wait": {
+      "n": 0,
+      "sum_ms": 0,
+      "histogram": [],
+      "mean_ms": null,
+      "p50_ms": null,
+      "p95_ms": null
+     },
+     "bee_run_natural": {
+      "n": 0,
+      "sum_ms": 0,
+      "histogram": [],
+      "mean_ms": null,
+      "p50_ms": null,
+      "p95_ms": null
+     },
+     "bee_run_ended": {
+      "n": 0,
+      "sum_ms": 0,
+      "histogram": [],
+      "mean_ms": null,
+      "p50_ms": null,
+      "p95_ms": null
+     }
+    }
+   },
+   {
+    "date": "2026-12-02",
+    "observed_at": "2026-12-02T11:04:07.672625+00:00",
+    "partial": true,
+    "retained": false,
+    "active_workspaces": 2,
+    "counts": {
+     "user_inputs": 5,
+     "runs_started": 4,
+     "runs_unended": 0,
+     "tasks_created": 4,
+     "failure_attempts": 0
+    },
+    "run_states": {
+     "ENDED/natural": 4
+    },
+    "task_states": {
+     "completed": 4
+    },
+    "failure_kinds": {},
+    "invalid_timestamps": 3,
+    "metrics": {
+     "normal_claim": {
+      "n": 5,
+      "sum_ms": 120,
+      "histogram": [
+       [
+        151,
+        1
+       ],
+       [
+        156,
+        2
+       ],
+       [
+        158,
+        1
+       ],
+       [
+        176,
+        1
+       ]
+      ],
+      "mean_ms": 24.0,
+      "p50_ms": 22,
+      "p95_ms": 33
+     },
+     "quick_commit": {
+      "n": 5,
+      "sum_ms": 24995,
+      "histogram": [
+       [
+        397,
+        1
+       ],
+       [
+        409,
+        1
+       ],
+       [
+        429,
+        1
+       ],
+       [
+        441,
+        1
+       ],
+       [
+        453,
+        1
+       ]
+      ],
+      "mean_ms": 4999.0,
+      "p50_ms": 4958,
+      "p95_ms": 7872
+     },
+     "bee_queue_wait": {
+      "n": 1,
+      "sum_ms": 5602,
+      "histogram": [
+       [
+        435,
+        1
+       ]
+      ],
+      "mean_ms": 5602.0,
+      "p50_ms": 5602,
+      "p95_ms": 5602
+     },
+     "bee_run_natural": {
+      "n": 4,
+      "sum_ms": 89821,
+      "histogram": [
+       [
+        485,
+        1
+       ],
+       [
+        498,
+        1
+       ],
+       [
+        516,
+        1
+       ],
+       [
+        517,
+        1
+       ]
+      ],
+      "mean_ms": 22455.25,
+      "p50_ms": 19249,
+      "p95_ms": 28106
+     },
+     "bee_run_ended": {
+      "n": 4,
+      "sum_ms": 89821,
+      "histogram": [
+       [
+        485,
+        1
+       ],
+       [
+        498,
+        1
+       ],
+       [
+        516,
+        1
+       ],
+       [
+        517,
+        1
+       ]
+      ],
+      "mean_ms": 22455.25,
+      "p50_ms": 19249,
+      "p95_ms": 28106
+     }
+    }
+   }
+  ]
+ },
+ "reply_ttft_daily": {
+  "schema": "digitalmate/reply-ttft-daily@1",
+  "timezone": "Asia/Shanghai",
+  "observed_at": "2026-12-02T11:04:07.672625+00:00",
+  "source": "test7_workspace_reply_ttft",
+  "sample_units": {
+   "quick_reply": "user_input",
+   "normal_reply_bee": "bee_run",
+   "final_reply": "bee_run"
+  },
+  "coverage": {
+   "expected": 5,
+   "read": 2,
+   "with_reply_ttft": 1,
+   "with_cloud_extras": 1,
+   "missing": 3,
+   "incomplete": 0,
+   "transport_incomplete": 3
+  },
+  "non_observed": {
+   "missing_source": 0,
+   "missing_start": 0,
+   "invalid_clock": 0
+  },
+  "days": [
+   {
+    "date": "2026-11-26",
+    "observed_at": "2026-12-02T11:04:07.672625+00:00",
+    "partial": true,
+    "active_workspaces": 1,
+    "metrics": {
+     "quick_reply": {
+      "n": 0,
+      "sum_ms": 0,
+      "mean_ms": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "histogram": []
+     },
+     "normal_reply_bee": {
+      "n": 0,
+      "sum_ms": 0,
+      "mean_ms": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "histogram": []
+     },
+     "final_reply": {
+      "n": 0,
+      "sum_ms": 0,
+      "mean_ms": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "histogram": []
+     }
+    },
+    "build_versions": {},
+    "metrics_by_version": {},
+    "cloud_observations": {
+     "tool_calls": {
+      "n": 9,
+      "sum_ms": 20936.129,
+      "mean_ms": 2326.237,
+      "p50_ms": 2854.964,
+      "p95_ms": 4747.71,
+      "histogram": [
+       [
+        152,
+        1
+       ],
+       [
+        157,
+        1
+       ],
+       [
+        160,
+        2
+       ],
+       [
+        401,
+        1
+       ],
+       [
+        422,
+        1
+       ],
+       [
+        423,
+        1
+       ],
+       [
+        425,
+        1
+       ],
+       [
+        427,
+        1
+       ]
+      ],
+      "status": {
+       "unknown": 9
+      }
+     },
+     "product_admissions": {
+      "n": 25,
+      "sum_ms": 2043.0,
+      "mean_ms": 81.72,
+      "p50_ms": 62.0,
+      "p95_ms": 115.0,
+      "histogram": [
+       [
+        200,
+        1
+       ],
+       [
+        202,
+        3
+       ],
+       [
+        203,
+        1
+       ],
+       [
+        204,
+        3
+       ],
+       [
+        205,
+        2
+       ],
+       [
+        207,
+        2
+       ],
+       [
+        208,
+        2
+       ],
+       [
+        210,
+        2
+       ],
+       [
+        212,
+        1
+       ],
+       [
+        213,
+        1
+       ],
+       [
+        215,
+        1
+       ],
+       [
+        219,
+        2
+       ],
+       [
+        227,
+        1
+       ],
+       [
+        231,
+        1
+       ],
+       [
+        239,
+        1
+       ],
+       [
+        307,
+        1
+       ]
+      ],
+      "duplicates": 0
+     },
+     "home_response": {
+      "n": 25,
+      "sum_ms": 548279.0,
+      "mean_ms": 21931.16,
+      "p50_ms": 9929.0,
+      "p95_ms": 73074.0,
+      "histogram": [
+       [
+        423,
+        1
+       ],
+       [
+        425,
+        1
+       ],
+       [
+        436,
+        1
+       ],
+       [
+        443,
+        1
+       ],
+       [
+        447,
+        2
+       ],
+       [
+        448,
+        1
+       ],
+       [
+        449,
+        1
+       ],
+       [
+        451,
+        1
+       ],
+       [
+        460,
+        1
+       ],
+       [
+        462,
+        1
+       ],
+       [
+        464,
+        2
+       ],
+       [
+        465,
+        1
+       ],
+       [
+        466,
+        1
+       ],
+       [
+        471,
+        1
+       ],
+       [
+        499,
+        1
+       ],
+       [
+        520,
+        1
+       ],
+       [
+        527,
+        1
+       ],
+       [
+        531,
+        1
+       ],
+       [
+        532,
+        1
+       ],
+       [
+        543,
+        1
+       ],
+       [
+        552,
+        1
+       ],
+       [
+        565,
+        1
+       ],
+       [
+        573,
+        1
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "date": "2026-12-02",
+    "observed_at": "2026-12-02T11:04:07.672625+00:00",
+    "partial": true,
+    "active_workspaces": 1,
+    "metrics": {
+     "quick_reply": {
+      "n": 4,
+      "sum_ms": 18139.2,
+      "mean_ms": 4534.8,
+      "p50_ms": 3451.864,
+      "p95_ms": 6316.157,
+      "histogram": [
+       [
+        399,
+        1
+       ],
+       [
+        411,
+        1
+       ],
+       [
+        436,
+        1
+       ],
+       [
+        441,
+        1
+       ]
+      ]
+     },
+     "normal_reply_bee": {
+      "n": 4,
+      "sum_ms": 210669.667,
+      "mean_ms": 52667.417,
+      "p50_ms": 52607.613,
+      "p95_ms": 73622.184,
+      "histogram": [
+       [
+        519,
+        1
+       ],
+       [
+        548,
+        1
+       ],
+       [
+        551,
+        1
+       ],
+       [
+        565,
+        1
+       ]
+      ]
+     },
+     "final_reply": {
+      "n": 4,
+      "sum_ms": 219018.673,
+      "mean_ms": 54754.668,
+      "p50_ms": 55467.187,
+      "p95_ms": 73877.652,
+      "histogram": [
+       [
+        521,
+        1
+       ],
+       [
+        551,
+        1
+       ],
+       [
+        554,
+        1
+       ],
+       [
+        566,
+        1
+       ]
+      ]
+     }
+    },
+    "build_versions": {
+     "22a2f764d101": 12
+    },
+    "metrics_by_version": {
+     "22a2f764d101": {
+      "quick_reply": {
+       "n": 4,
+       "sum_ms": 18139.2,
+       "mean_ms": 4534.8,
+       "p50_ms": 3451.864,
+       "p95_ms": 6316.157,
+       "histogram": [
+        [
+         399,
+         1
+        ],
+        [
+         411,
+         1
+        ],
+        [
+         436,
+         1
+        ],
+        [
+         441,
+         1
+        ]
+       ]
+      },
+      "normal_reply_bee": {
+       "n": 4,
+       "sum_ms": 210669.667,
+       "mean_ms": 52667.417,
+       "p50_ms": 52607.613,
+       "p95_ms": 73622.184,
+       "histogram": [
+        [
+         519,
+         1
+        ],
+        [
+         548,
+         1
+        ],
+        [
+         551,
+         1
+        ],
+        [
+         565,
+         1
+        ]
+       ]
+      },
+      "final_reply": {
+       "n": 4,
+       "sum_ms": 219018.673,
+       "mean_ms": 54754.668,
+       "p50_ms": 55467.187,
+       "p95_ms": 73877.652,
+       "histogram": [
+        [
+         521,
+         1
+        ],
+        [
+         551,
+         1
+        ],
+        [
+         554,
+         1
+        ],
+        [
+         566,
+         1
+        ]
+       ]
+      }
+     }
+    },
+    "cloud_observations": {
+     "tool_calls": {
+      "n": 6,
+      "sum_ms": 5931.458,
+      "mean_ms": 988.576,
+      "p50_ms": 230.549,
+      "p95_ms": 4285.369,
+      "histogram": [
+       [
+        249,
+        1
+       ],
+       [
+        263,
+        1
+       ],
+       [
+        274,
+        1
+       ],
+       [
+        276,
+        1
+       ],
+       [
+        340,
+        1
+       ],
+       [
+        422,
+        1
+       ]
+      ],
+      "status": {
+       "unknown": 6
+      }
+     },
+     "product_admissions": {
+      "n": 4,
+      "sum_ms": 833.0,
+      "mean_ms": 208.25,
+      "p50_ms": 67.0,
+      "p95_ms": 628.0,
+      "histogram": [
+       [
+        211,
+        1
+       ],
+       [
+        212,
+        1
+       ],
+       [
+        215,
+        1
+       ],
+       [
+        325,
+        1
+       ]
+      ],
+      "duplicates": 0
+     },
+     "home_response": {
+      "n": 4,
+      "sum_ms": 169783.0,
+      "mean_ms": 42445.75,
+      "p50_ms": 31372.0,
+      "p95_ms": 69958.0,
+      "histogram": [
+       [
+        467,
+        1
+       ],
+       [
+        522,
+        1
+       ],
+       [
+        553,
+        1
+       ],
+       [
+        563,
+        1
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "collection_source": "test7_console_read_only",
+ "coverage": {
+  "expected": 5,
+  "workspace": 0,
+  "database": 2,
+  "telemetry": 3
+ },
+ "network_sample_sources": {
+  "hk_protocol_probe": {
+   "2026-12-02": {
+    "uplink_send": 48,
+    "downlink_first_text": 2,
+    "downlink_terminal": 1
+   }
+  },
+  "other_clients": {
+   "2026-12-02": {
+    "uplink_send": 104,
+    "downlink_first_text": 0,
+    "downlink_terminal": 0
+   }
+  }
+ },
+ "readable_streams": {
+  "database": 3,
+  "reply": 1,
+  "network": 2
+ },
+ "sample_context": "test-7 validation traffic; not a production latency population",
+ "retained_streams": []
+}
