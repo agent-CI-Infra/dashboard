@@ -91,7 +91,7 @@ export function spanBar(span, total) {
 export async function startArchive() {
   const host = document.getElementById('trajectory-archive');
   if (new URLSearchParams(location.search).get('env') === 'test7') {
-    if (host) host.innerHTML = '<p class="empty">test-7 尚未接入全量逐请求轨迹与请求 ID 查询。当前仅提供上方已采集的时延聚合，未采集的轨迹不会显示为 0 条。</p>';
+    // Test-7 uses its independently scoped snapshot and renderer in test7-analysis.js.
     return;
   }
   if (!host) return;

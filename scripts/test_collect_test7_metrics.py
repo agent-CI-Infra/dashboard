@@ -47,7 +47,7 @@ class Test7Metrics(unittest.TestCase):
         from test_production_rpc_failures import record
         real_datetime = dt.datetime
         class SnapshotClock(real_datetime):
-            readings = iter([NOW, NOW + dt.timedelta(seconds=10)])
+            readings = iter([NOW, NOW + dt.timedelta(seconds=10), NOW + dt.timedelta(seconds=10)])
 
             @classmethod
             def now(cls, tz=None):

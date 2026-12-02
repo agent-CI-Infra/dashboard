@@ -40,7 +40,19 @@ test('test-7 renders and refreshes all seven metrics when production history is 
       hive_daily: { schema: 'digitalmate/hive-daily@1', observed_at: '2026-12-02T10:00:00Z', coverage: {},
         days: [{ date: '2026-12-02', metrics: { bee_queue_wait: cloud } }] },
       reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', observed_at: '2026-12-02T10:00:00Z', coverage: {},
-        days: [{ date: '2026-12-02', metrics: { quick_reply: cloud, normal_reply_bee: cloud, final_reply: cloud } }] } };
+        days: [{ date: '2026-12-02', metrics: { quick_reply: cloud, normal_reply_bee: cloud, final_reply: cloud },
+          metrics_by_version: { buildA: { quick_reply: { ...cloud, n: 5, mean_ms: 1200 } },
+            buildB: { quick_reply: { ...cloud, n: 5, mean_ms: 2800 } } } }] },
+      prefix_cache: { schema: 'digitalmate/prefix-cache-daily@1', source: 'test7_console_read_only',
+        observed_at: '2026-12-02T10:00:00Z', workspaces: 5, coverage: {beebou:{read:1,with_calls:1},bees:{read:0,with_calls:0}},
+        days: [{date:'2026-12-02',groups:[{source:'beebou',model:'test/model',cohort:'returning',calls:10,known:10,
+          input_tokens:100000,cache_read_tokens:75000,miss_eligible:10,near_miss:0,histogram:[[750,10]]}],sessions:{},watch:{}}]},
+      request_analysis: { schema: 'digitalmate/test7-request-analysis@1', observed_at:'2026-12-02T10:00:00Z',
+        coverage:{read:1,expected:5},native_coverage:{read:1,databases:1},rows:Array.from({length:25},(_,i)=>({
+          id:i.toString(16).padStart(64,'0'),kind:'native',date:'2026-12-02',start_time:'2026-12-02T09:00:00Z',
+          status:i===24?'incomplete':'observed',latency_ms:i===24?null:1000*(i+1),
+          build_version:i<12?'buildA':'unknown',build_versions:[i<12?'buildA':'unknown'],
+          phases:[{name:'模型调用',start_ms:0,duration_ms:1000}]}))} };
     const site = new URL('../single-repo/static/production-metrics/', import.meta.url);
     let reads = 0;
     await page.route('**/*', route => {
@@ -55,7 +67,7 @@ test('test-7 renders and refreshes all seven metrics when production history is 
         return route.fulfill({ status: 404 });
       }
       const name = url.pathname.split('/').at(-1) || 'index.html';
-      if (!/^(index\.html|[a-z.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
+      if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
     await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7#models');
@@ -67,9 +79,21 @@ test('test-7 renders and refreshes all seven metrics when production history is 
     await page.locator('#version-analysis > summary').click();
     assert.match(await page.locator('#analysis-failures').innerText(), /未采集不代表失败数为 0/);
     await page.getByRole('tab', { name: '慢请求分析' }).click();
-    assert.match(await page.locator('#trace-result').innerText(), /test-7 尚未接入/);
+    assert.match(await page.locator('#trace-result').innerText(), /慢请求 10 条/);
+    assert.match(await page.locator('#test7-detail-slow').innerText(), /模型调用/);
+    await page.getByLabel('slow 云侧版本',{exact:true}).selectOption('buildA');
+    assert.match(await page.locator('#trace-result').innerText(), /12\.00s/);
+    assert.doesNotMatch(await page.locator('#test7-detail-slow').innerText(), /24\.00s/);
     await page.getByRole('tab', { name: '全量分析' }).click();
-    assert.match(await page.locator('#trajectory-archive').innerText(), /test-7 尚未接入/);
+    assert.match(await page.locator('#trajectory-archive').innerText(), /全部记录 25 条.*第 1\/2 页/s);
+    await page.locator('#trajectory-archive').getByRole('button',{name:'下一页'}).click();
+    assert.match(await page.locator('#trajectory-archive').innerText(), /第 2\/2 页/);
+    assert.match(await page.locator('#trajectory-archive').innerText(), /结束点未齐/);
+    await page.getByLabel('all 脱敏标识',{exact:true}).fill('0000000000000000000000000000000000000000000000000000000000000001');
+    await page.getByLabel('all 脱敏标识',{exact:true}).press('Tab');
+    assert.match(await page.locator('#trajectory-archive').innerText(), /全部记录 1 条/);
+    assert.match(await page.locator('[data-cache-source="beebou"]').innerText(), /75\.0%/);
+    assert.match(await page.locator('[data-cache-source="bees"]').innerText(), /命中率未知/);
     assert.equal(await page.locator('#request-lookup').isVisible(), false);
     assert.match(await page.locator('#cloud-environment-source').innerText(), /香港协议探针/);
     const cards = page.locator('.lifecycle-charts .trend-card');
@@ -98,6 +122,10 @@ test('test-7 renders and refreshes all seven metrics when production history is 
     assert.match(await cards.nth(1).innerText(), /B1 调度/);
     assert(await cards.first().locator('.legend-toggle').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 16);
     assert(await cards.first().locator('.axis-text').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 14);
+    assert.match(await cards.first().innerText(), /buildA.*buildB.*2 个版本混合/s);
+    await cards.first().getByRole('combobox').selectOption('buildA');
+    assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA.*n=5.*1\.2s/s);
+    assert.doesNotMatch(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildB/);
     await page.evaluate(() => refreshProductionSnapshots());
     assert.equal(reads, 2, 'refresh remains independent of the failing production history');
     assert(!requested.some(path => path.startsWith('/data/') && /trajectory-archive|request-trace-local|request-cloud-traces-local|production-request-latency|env-request-latency/.test(path)));

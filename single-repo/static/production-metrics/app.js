@@ -18,6 +18,7 @@ const state = {
   view: 'cases',
   rangeDays: 0,
   granularity: 'daily',
+  chartVersions: {},
   tokenVisibility: {
     input_per_request: true,
     output_per_request: true,
@@ -741,14 +742,22 @@ const ENV_TPOT_SERIES = [
 // aggregated per Asia/Shanghai day; the tooltip shows the sample count used for
 // each metric so request counts and model-call counts never get mixed up.
 function envTrendChart(doc, opts) {
-  const rows = Array.isArray(doc?.days) ? doc.days.filter((row) => row && row.date) : [];
+  let rows = Array.isArray(doc?.days) ? doc.days.filter((row) => row && row.date) : [];
+  const versions = [...new Set(rows.flatMap(row => Object.keys(row.cohorts || row.build_versions || { unknown: 1 })))].sort();
+  let selectedVersion = opts.versionKey ? state.chartVersions[opts.versionKey] || '' : '';
+  if (!versions.includes(selectedVersion)) selectedVersion = '';
+  if (selectedVersion) rows = rows.filter(row => row.cohorts?.[selectedVersion]?.n > 0).map(row => ({
+    ...row, timing: { mean: row.cohorts[selectedVersion].mean_ms, p50: row.cohorts[selectedVersion].p50_ms,
+      p95: row.cohorts[selectedVersion].p95_ms, n: row.cohorts[selectedVersion].n },
+    build_versions: { [selectedVersion]: row.cohorts[selectedVersion].n },
+  }));
   if (!rows.length) return '';
   const series = opts.series.map((item) => ({ ...item, values: envLatencyDailySeries(rows, item.group, item.field) }));
   const usable = series.flatMap((item) => item.values).filter((value) => value !== null);
   if (!usable.length) return '';
 
   const { width, height } = chartSize(1000, opts.height || 320, { hostId: 'env-latency' });
-  const pad = { left: 76, right: 32, top: opts.labelTopPadding || 28, bottom: 44 };
+  const pad = { left: 76, right: 32, top: opts.labelTopPadding || 28, bottom: 68 };
   const innerWidth = width - pad.left - pad.right;
   const innerHeight = height - pad.top - pad.bottom;
   const max = niceMax(Math.max(...usable));
@@ -797,7 +806,11 @@ function envTrendChart(doc, opts) {
     ? rows.map((_, index) => index)
     : [...new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])].filter((index) => index >= 0);
   const xLabels = labelIndexes
-    .map((index) => `<text class="axis-text" x="${x(index)}" y="${height - 8}" text-anchor="middle">${esc(String(rows[index].date).slice(5))}${rows[index].partial ? '*' : ''}</text>`)
+    .map((index) => {
+      const names = Object.keys(rows[index].build_versions || { unknown: 1 });
+      const label = names.length > 1 ? `${names.length} 个版本混合` : names[0] === 'unknown' ? '版本未标注' : names[0];
+      return `<text class="axis-text" x="${x(index)}" y="${height - 32}" text-anchor="middle">${esc(String(rows[index].date).slice(5))}${rows[index].partial ? '*' : ''}</text><text class="axis-text chart-build-label" x="${x(index)}" y="${height - 8}" text-anchor="middle">${esc(label)}</text>`;
+    })
     .join('');
 
   const zoneWidth = rows.length > 1 ? innerWidth / (rows.length - 1) : innerWidth;
@@ -805,6 +818,7 @@ function envTrendChart(doc, opts) {
     .map((row, index) => {
       const sample = opts.sample ? opts.sample(row) : { n: row.n };
       const lines = [`${row.date}${row.partial ? ' · 部分日' : ''} · n=${fmtCount(sample?.n)}${sample?.note ? ` · ${sample.note}` : ''}`];
+      lines.push(`云侧版本：${Object.entries(row.build_versions || { unknown: sample?.n || 0 }).map(([v,n]) => `${v === 'unknown' ? '未标注版本' : v}（n=${n}）`).join(' / ')}`);
       series.forEach((item) => {
         if (item.values[index] !== null) lines.push(`${formatValue(item.values[index])} · ${item.label}`);
       });
@@ -821,6 +835,7 @@ function envTrendChart(doc, opts) {
     .join('');
 
   const head = `<div class="trend-head"><h3>${opts.title}</h3><div class="trend-legend">${legend}</div></div>`;
+  const versionTools = `<div class="chart-version-tools">${opts.versionKey ? `<label>云侧版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '未标注版本' : v)}</option>`).join('')}</select></label>` : '<span>云侧版本</span>'}<span>${versions.map(v => esc(v === 'unknown' ? '未标注版本' : v)).join(' · ')}</span></div>`;
   const svg = `<svg class="trend-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
     ${grid}
     <line class="axis-line" x1="${pad.left}" y1="${pad.top + innerHeight}" x2="${width - pad.right}" y2="${pad.top + innerHeight}" />
@@ -830,7 +845,7 @@ function envTrendChart(doc, opts) {
     ${zones}
   </svg>`;
 
-  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${svg}<p class="chart-note">${opts.note}</p></div>`;
+  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionTools}${svg}<p class="chart-note">${opts.note} 版本来自实际样本；未记录时标为未知，不按 Release 日期推定部署版本。</p></div>`;
 }
 
 function envLatencyTrend(doc) {
@@ -1346,6 +1361,8 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     row.quick = d.metrics?.quick_reply?.n > 0 ? d.metrics.quick_reply : row.quick;
     row.bee_first = d.metrics?.normal_reply_bee?.n > 0 ? d.metrics.normal_reply_bee : row.bee_first;
     row.bee_final = d.metrics?.final_reply?.n > 0 ? d.metrics.final_reply : row.bee_final;
+    row.version_metrics = Object.fromEntries([['quick','quick_reply'],['bee_first','normal_reply_bee'],['bee_final','final_reply']].map(([key,metric]) =>
+      [key, Object.fromEntries(Object.entries(d.metrics_by_version || {}).filter(([,m]) => m[metric]?.n > 0).map(([version,m]) => [version,m[metric]]))]));
   }
   for (const d of replyDays) {
     const row = ensure(d.date);
@@ -1370,15 +1387,19 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     ['bee_first', '普通回复 · M3 首吐字', 'env-tag-m3', '原始用户输入 → Bee 首条非空文本增量。'],
     ['bee_final', '普通回复 · M4 最终答复', 'env-tag-m4', '原始用户输入 → 首次提交最终答复。'],
   ]) {
-    const rows = mergedDays.filter(row => row[key]?.n > 0).map(row => ({
-      date: row.date, partial: row.partial,
+    const rows = mergedDays.filter(row => row[key]?.n > 0).map(row => {
+      const known = row.version_metrics?.[key];
+      const cohorts = known && Object.keys(known).length ? known : { unknown: row[key] };
+      return { date: row.date, partial: row.partial, cohorts,
+      build_versions: Object.fromEntries(Object.entries(cohorts).map(([version,m]) => [version,m.n])),
       timing: { mean: row[key].mean_ms ?? null, p50: row[key].p50_ms ?? null,
         p95: row[key].p95_ms ?? null, n: row[key].n },
-    }));
+    }; });
     if (!rows.length) continue;
     charts.push(envTrendChart({ days: rows }, {
       title: `${label}（每日均值 / P50 / P95，s）`, ariaLabel: `${label} 每日均值及 P50/P95`,
       labelTopPadding: 50,
+      versionKey: key,
       series: [['mean', '均值'], ['p50', 'P50'], ['p95', 'P95']].map(([field, text]) =>
         ({ key: `dp_${key}_${field}`, label: text, group: 'timing', field, style: `${style} distribution-${field}`,
           below: field === 'mean', labelOffset: field === 'p95' ? -18 : 0 })),
@@ -1700,7 +1721,7 @@ function prefixCachePanel(doc, range, today, completeThrough) {
   }).join(' · ');
   const details = `<p class="data-freshness">最近采集 ${esc(fmtDateTime(doc.observed_at))} · 有调用记录的工作区 ${coverage}</p>`;
   if (!days.length) {
-    return '';
+    return doc.source === 'test7_console_read_only' ? `<section class="env-anomaly">${title}${details}<p class="empty">所选范围尚无可读缓存调用样本；未采集不代表命中率为 0。</p></section>` : '';
   }
   const groups = days.flatMap((day) => day.groups);
   const pct = (ratio) => Number.isFinite(ratio) ? fmtPercent(100 * ratio) : '—';
@@ -1710,7 +1731,7 @@ function prefixCachePanel(doc, range, today, completeThrough) {
   const samples = (stats) => `${fmtCount(stats.known)} / ${fmtCount(stats.calls)}`;
   const sourceSummaries = Object.entries(PREFIX_CACHE_SOURCES).map(([source, name]) => {
     const stats = summarizePrefixCache(groups.filter((group) => group.source === source));
-    if (!(stats.calls > 0)) return '';
+    if (!(stats.calls > 0)) return doc.source === 'test7_console_read_only' ? `<section class="stat-card prefix-cache-source" data-cache-source="${source}"><h4>${name}</h4><p>所选范围尚无该来源的缓存调用记录。</p><p class="stat-hint">命中率未知，不补 0；仅使用该来源专用的 usage 日志。</p></section>` : '';
     return `<section class="stat-card prefix-cache-source" data-cache-source="${source}" aria-label="${name} 前缀缓存命中率">
       <h4>${name}</h4>
       ${stats.known > 0 ? `<div class="prefix-cache-metric"><div class="stat-label">加权命中率</div><div class="stat-value">${pct(stats.rate)}</div><div class="stat-hint">命中 Token ÷ 有效样本的输入 Token</div></div>
@@ -4552,7 +4573,7 @@ function cloudCollectionLabel(collection) {
 function renderRequestTraces(doc) {
   if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
     $('trace-picker').innerHTML = '';
-    $('trace-result').innerHTML = '<p class="empty">test-7 尚未接入逐请求慢请求与超时轨迹；上方核心时延聚合可用。未采集不代表没有慢请求。</p>';
+    window.Test7Analysis?.render(doc, state.rangeDays, todayShanghai());
     return;
   }
   const picker = $('trace-picker');
@@ -5260,6 +5281,12 @@ function handleCloudMetricClick(event) {
 }
 $('env-latency').addEventListener('click', handleCloudMetricClick);
 $('version-analysis')?.addEventListener('click', handleCloudMetricClick);
+$('env-latency')?.addEventListener('change', event => {
+  const control = event.target.closest('[data-chart-version]');
+  if (!control) return;
+  state.chartVersions[control.dataset.chartVersion] = control.value;
+  renderEnv();
+});
 $('version-analysis')?.addEventListener('click', (event) => {
   const button = event.target.closest('[data-analysis-view]');
   if (button) setAnalysisView(button.dataset.analysisView);
@@ -5431,7 +5458,7 @@ window.addEventListener('resize', () => {
 setAnalysisView(state.analysisView);
 const environmentPicker = $('cloud-environment');
 if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
-  $('analysis-environment-note').textContent = '当前分析环境：test-7。Hive 失败与任务状态按已读取数据展示；逐请求网关、慢请求与全量轨迹尚未接入。';
+  $('analysis-environment-note').textContent = '当前分析环境：test-7。按实际云侧版本查看原生请求、回复 Run、Hive 轮次及 RPC；不同调用类型分别统计，不代表前置网关与网络全链路覆盖。';
   $('request-lookup').hidden = true;
   $('analysis-failures').innerHTML = envFailureAnalysis(null);
   renderRequestTraces(null);
