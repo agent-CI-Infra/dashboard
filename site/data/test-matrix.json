@@ -1,9 +1,9 @@
 {
  "schema": "digitalmate/test-matrix@1",
- "generatedAt": "2026-12-01T19:04:43.325Z",
+ "generatedAt": "2026-12-02T03:40:49.037Z",
  "source": {
   "repository": "openJiuwen-ai/DigitalMate",
-  "main": "1f0854d2",
+  "main": "e7360998",
   "refs": [
    {
     "label": "test/st-complete-coverage",
@@ -78,14 +78,14 @@
  "summary": {
   "layers": {
    "UT": {
-    "cases": 323,
-    "tests": 3628,
+    "cases": 328,
+    "tests": 3652,
     "byStatus": {
-     "ci_lane": 323
+     "ci_lane": 328
     },
     "bySuite": {},
     "byImpl": {
-     "main": 323
+     "main": 328
     }
    },
    "REG": {
@@ -6005,6 +6005,69 @@
    "evidence": null,
    "issue": null,
    "note": "",
+   "tests": 7,
+   "layer": "UT",
+   "id": "mobile-p13-interaction-cards.test.mjs",
+   "title": "mobile",
+   "module": "mobile",
+   "file": "tests/unit/mobile-p13-interaction-cards.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
+   "tests": 2,
+   "layer": "UT",
+   "id": "mobile-p15-artifacts-search.test.mjs",
+   "title": "mobile",
+   "module": "mobile",
+   "file": "tests/unit/mobile-p15-artifacts-search.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
+   "tests": 4,
+   "layer": "UT",
+   "id": "mobile-p20-p21-connections-and-reports.test.mjs",
+   "title": "mobile",
+   "module": "mobile",
+   "file": "tests/unit/mobile-p20-p21-connections-and-reports.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
    "tests": 4,
    "layer": "UT",
    "id": "mobile-pet-taskrow-key.test.mjs",
@@ -6070,6 +6133,27 @@
    "note": "",
    "tests": 5,
    "layer": "UT",
+   "id": "mobile-report-views.test.mjs",
+   "title": "mobile",
+   "module": "mobile",
+   "file": "tests/unit/mobile-report-views.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
+   "tests": 5,
+   "layer": "UT",
    "id": "mobile-session-client.test.mjs",
    "title": "mobile",
    "module": "mobile",
@@ -6116,6 +6200,27 @@
    "title": "mobile",
    "module": "mobile",
    "file": "tests/unit/mobile-skill-center.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
+   "tests": 6,
+   "layer": "UT",
+   "id": "mobile-task-cleanup-views.test.mjs",
+   "title": "mobile",
+   "module": "mobile",
+   "file": "tests/unit/mobile-task-cleanup-views.test.mjs",
    "impl": "main",
    "status": "ci_lane",
    "lane": "ut.yml"
