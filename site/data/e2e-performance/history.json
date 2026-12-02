@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-02T06:37:00Z",
+  "updated_at": "2026-12-02T17:45:00Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-46923015561-1",
+      "branch": "release_v0.1.13",
+      "createdAt": "2026-12-02T16:10:00Z",
+      "status": "blocked",
+      "reason": "E2E app install failed: install sign info inconsistent (hdc 9568332); 0 cases executed; ST 8/13 due Bee dispatch not linked (#3786)."
+    },
     {
       "run_id": "nightly-46821351219-1",
       "branch": "main",
