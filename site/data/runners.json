@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T12:22:56Z",
+  "updatedAt": "2026-12-02T11:16:43Z",
   "source": "openJiuwen-ai/DigitalMate",
   "runners": [
     {
@@ -21,7 +21,7 @@
       "name": "architecture-01",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -41,7 +41,7 @@
       "name": "architecture-02",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -54,78 +54,72 @@
         "feature-review",
         "pr-routing",
         "protected-changes"
-      ],
-      "job": {
-        "name": "node-ut",
-        "workflow": "CI",
-        "run_number": 3685,
-        "run_id": 46644148437,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644148437",
-        "started_at": "2026-12-01T12:14:47Z"
-      }
+      ]
     },
     {
       "id": 66,
       "name": "architecture-03",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
         "Linux",
         "dm-architecture"
-      ],
-      "job": {
-        "name": "Read-only Gate Report",
-        "workflow": "CI Advisory",
-        "run_number": 2925,
-        "run_id": 46643198287,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46643198287",
-        "started_at": "2026-12-01T12:21:59Z"
-      }
+      ]
     },
     {
       "id": 67,
       "name": "architecture-04",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
         "Linux",
         "dm-architecture"
-      ],
-      "job": {
-        "name": "Read-only Gate Report",
-        "workflow": "CI Advisory",
-        "run_number": 2927,
-        "run_id": 46643249199,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46643249199",
-        "started_at": "2026-12-01T12:22:19Z"
-      }
+      ]
+    },
+    {
+      "id": 68,
+      "name": "architecture-05",
+      "os": "Linux",
+      "status": "online",
+      "busy": false,
+      "labels": [
+        "self-hosted",
+        "X64",
+        "Linux",
+        "dm-architecture"
+      ]
+    },
+    {
+      "id": 69,
+      "name": "architecture-06",
+      "os": "Linux",
+      "status": "online",
+      "busy": false,
+      "labels": [
+        "self-hosted",
+        "X64",
+        "Linux",
+        "dm-architecture"
+      ]
     },
     {
       "id": 55,
       "name": "codecheck-01",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
         "Linux",
         "dm-codecheck"
-      ],
-      "job": {
-        "name": "size",
-        "workflow": "repo-size-guard",
-        "run_number": 4729,
-        "run_id": 46644426306,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644426306",
-        "started_at": "2026-12-01T12:17:47Z"
-      }
+      ]
     },
     {
       "id": 31,
@@ -148,7 +142,15 @@
       ],
       "machine": "winbox · PC-20261103OHIZ",
       "emulator": "Mate 90 Pro",
-      "device": "127.0.0.1:5555"
+      "device": "127.0.0.1:5555",
+      "job": {
+        "name": "Fast Checks / 2 · HarmonyOS UT",
+        "workflow": "CI Advisory",
+        "run_number": 3513,
+        "run_id": 46865229627,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46865229627",
+        "started_at": "2026-12-02T11:11:10Z"
+      }
     },
     {
       "id": 34,
@@ -172,12 +174,12 @@
       "emulator": "Mate 90 Pro",
       "device": "127.0.0.1:5555",
       "job": {
-        "name": "hypium-ut",
-        "workflow": "CI",
-        "run_number": 3685,
-        "run_id": 46644148437,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644148437",
-        "started_at": "2026-12-01T12:17:22Z"
+        "name": "Fast Checks / 2 · HarmonyOS UT",
+        "workflow": "CI Advisory",
+        "run_number": 3508,
+        "run_id": 46864776034,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46864776034",
+        "started_at": "2026-12-02T11:05:38Z"
       }
     },
     {
@@ -200,7 +202,15 @@
       ],
       "machine": "winbox2 · PC-20261103SYCB",
       "emulator": "Mate 90 Pro B",
-      "device": "127.0.0.1:10001"
+      "device": "127.0.0.1:10001",
+      "job": {
+        "name": "hypium-ut",
+        "workflow": "CI",
+        "run_number": 3748,
+        "run_id": 46864756722,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46864756722",
+        "started_at": "2026-12-02T11:16:12Z"
+      }
     },
     {
       "id": 42,
@@ -222,14 +232,22 @@
       ],
       "machine": "winbox · PC-20261103OHIZ",
       "emulator": "Mate 90 Pro B",
-      "device": "127.0.0.1:10002"
+      "device": "127.0.0.1:10002",
+      "job": {
+        "name": "Fast Checks / 2 · HarmonyOS UT",
+        "workflow": "CI Advisory",
+        "run_number": 3506,
+        "run_id": 46863797925,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46863797925",
+        "started_at": "2026-12-02T11:03:21Z"
+      }
     },
     {
       "id": 35,
       "name": "dm-hk-ci-03",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -277,7 +295,7 @@
       "name": "linux-ut-01",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -292,7 +310,7 @@
       "name": "linux-ut-02",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -300,15 +318,7 @@
         "dm-codecheck",
         "dm-nodeut",
         "dm-architecture"
-      ],
-      "job": {
-        "name": "TLS client-Gateway regressions",
-        "workflow": "Mobile client ST-1",
-        "run_number": 192,
-        "run_id": 46645415639,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46645415639",
-        "started_at": "2026-12-01T12:22:30Z"
-      }
+      ]
     },
     {
       "id": 53,
@@ -330,7 +340,7 @@
       "name": "linux-ut-04",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -345,7 +355,7 @@
       "name": "linux-ut-05",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -353,22 +363,14 @@
         "dm-codecheck",
         "dm-nodeut",
         "dm-architecture"
-      ],
-      "job": {
-        "name": "ArkTS Code Check",
-        "workflow": "Code Check",
-        "run_number": 4141,
-        "run_id": 46644424488,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644424488",
-        "started_at": "2026-12-01T12:18:35Z"
-      }
+      ]
     },
     {
       "id": 59,
       "name": "linux-ut-06",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -383,7 +385,7 @@
       "name": "linux-ut-07",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -398,7 +400,7 @@
       "name": "linux-ut-08",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -440,7 +442,15 @@
         "Linux",
         "dm-nodeut",
         "dm-utility"
-      ]
+      ],
+      "job": {
+        "name": "Fast Checks / gate-report",
+        "workflow": "CI Advisory",
+        "run_number": 3512,
+        "run_id": 46865201495,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46865201495",
+        "started_at": "2026-12-02T11:16:13Z"
+      }
     },
     {
       "id": 51,
@@ -473,7 +483,7 @@
       "name": "runtime-ut-01",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -499,7 +509,7 @@
       "name": "runtime-ut-03",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -512,7 +522,7 @@
       "name": "runtime-ut-04",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -538,7 +548,7 @@
       "name": "runtime-ut-06",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -549,74 +559,67 @@
   ],
   "queued": [
     {
-      "name": "size",
-      "workflow": "repo-size-guard",
-      "run_number": 4734,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46645415668",
-      "created_at": "2026-12-01T12:22:04Z"
-    },
-    {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2941,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46645412615",
-      "created_at": "2026-12-01T12:22:03Z"
+      "run_number": 3522,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46867447307",
+      "created_at": "2026-12-02T11:04:56Z"
     },
     {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2940,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46645058180",
-      "created_at": "2026-12-01T12:20:12Z"
+      "run_number": 3520,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46867004688",
+      "created_at": "2026-12-02T11:02:15Z"
     },
     {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2939,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644718116",
-      "created_at": "2026-12-01T12:17:50Z"
+      "run_number": 3519,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46866409767",
+      "created_at": "2026-12-02T10:58:56Z"
     },
     {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2938,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644474847",
-      "created_at": "2026-12-01T12:16:20Z"
+      "run_number": 3518,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46866178684",
+      "created_at": "2026-12-02T10:57:07Z"
     },
     {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2937,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644426799",
-      "created_at": "2026-12-01T12:16:03Z"
+      "run_number": 3517,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46866149511",
+      "created_at": "2026-12-02T10:57:21Z"
     },
     {
-      "name": "size",
-      "workflow": "repo-size-guard",
-      "run_number": 4728,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644383332",
-      "created_at": "2026-12-01T12:15:47Z"
-    },
-    {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2936,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644382995",
-      "created_at": "2026-12-01T12:15:47Z"
+      "run_number": 3516,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46865908409",
+      "created_at": "2026-12-02T10:55:30Z"
     },
     {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2934,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644351761",
-      "created_at": "2026-12-01T12:15:36Z"
+      "run_number": 3499,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46862157124",
+      "created_at": "2026-12-02T11:06:54Z"
     },
     {
-      "name": "Read-only Gate Report",
+      "name": "Fast Checks / 2 · HarmonyOS UT",
       "workflow": "CI Advisory",
-      "run_number": 2933,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46644013232",
-      "created_at": "2026-12-01T12:13:35Z"
+      "run_number": 3435,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46848059710",
+      "created_at": "2026-12-02T10:55:36Z"
+    },
+    {
+      "name": "Fast Checks / 2 · HarmonyOS UT",
+      "workflow": "CI Advisory",
+      "run_number": 3411,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46844502946",
+      "created_at": "2026-12-02T10:55:30Z"
     }
   ],
   "history": [
@@ -2171,6 +2174,62 @@
         "digitalmate-win-st-02": "hypium-ut",
         "linux-ut-02": "TLS client-Gateway regressions",
         "linux-ut-05": "ArkTS Code Check"
+      }
+    },
+    {
+      "at": "2026-12-02T11:16:43Z",
+      "s": {
+        "HwdeMacBook-Air-2": "online",
+        "architecture-01": "online",
+        "architecture-02": "online",
+        "architecture-03": "online",
+        "architecture-04": "online",
+        "architecture-05": "online",
+        "architecture-06": "online",
+        "codecheck-01": "online",
+        "digitalmate-win-st-01": "online",
+        "digitalmate-win-st-02": "online",
+        "digitalmate-win-st-03": "online",
+        "digitalmate-win-st-04": "online",
+        "dm-hk-ci-03": "online",
+        "dm-hk-ci-04": "online",
+        "harmonyos-ut-01": "offline",
+        "linux-ut-01": "online",
+        "linux-ut-02": "online",
+        "linux-ut-03": "online",
+        "linux-ut-04": "online",
+        "linux-ut-05": "online",
+        "linux-ut-06": "online",
+        "linux-ut-07": "online",
+        "linux-ut-08": "online",
+        "merge-01": "online",
+        "merge-gate-01": "online",
+        "report-01": "online",
+        "report-02": "online",
+        "report-03": "online",
+        "runtime-ut-01": "online",
+        "runtime-ut-02": "online",
+        "runtime-ut-03": "online",
+        "runtime-ut-04": "online",
+        "runtime-ut-05": "online",
+        "runtime-ut-06": "online"
+      },
+      "b": {
+        "digitalmate-win-st-01": true,
+        "digitalmate-win-st-02": true,
+        "digitalmate-win-st-03": true,
+        "digitalmate-win-st-04": true,
+        "dm-hk-ci-04": true,
+        "linux-ut-03": true,
+        "report-01": true,
+        "runtime-ut-05": true
+      },
+      "j": {
+        "digitalmate-win-st-01": "Fast Checks / 2 · HarmonyOS UT",
+        "digitalmate-win-st-02": "Fast Checks / 2 · HarmonyOS UT",
+        "digitalmate-win-st-03": "hypium-ut",
+        "digitalmate-win-st-04": "Fast Checks / 2 · HarmonyOS UT",
+        "report-01": "Fast Checks / gate-report"
       }
     }
   ]
