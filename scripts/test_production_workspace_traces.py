@@ -11,6 +11,22 @@ collector = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(collector)
 
 class ProductionTraceTests(unittest.TestCase):
+    def test_model_timeout_never_treats_user_body_as_a_request_identifier(self):
+        now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+        line = now.strftime('%Y-%m-%d %H:%M:%S') + ' | llm | default_trace_id | ERROR | ' + json.dumps({
+            'event_type': 'llm_call_error', 'exception': 'TimeoutError request_id=digitalmate-PRIVATEERROR',
+            'messages': [{'content': 'request_id=digitalmate-PRIVATECONTENT'}]})
+        with patch.object(collector, 'query_for', return_value={}), \
+             patch.object(collector, 'listing', return_value=[{'name': 'process.log', 'type': 'file', 'size': len(line)}]), \
+             patch.object(collector, 'download_log', return_value=iter([line])):
+            _, _, _, usage = collector.read_log({})
+        day = now.astimezone(collector.CST).date().isoformat()
+        self.assertEqual(usage[day]['timeout_events'], 1)
+        self.assertEqual(usage[day]['timeout_unlinked'], 1)
+        self.assertNotIn('PRIVATE', json.dumps(usage))
+        collector.record_timeout(usage[day], 'INFO chat: quoted [llm_call_error] request_id=digitalmate-PRIVATE timeout')
+        self.assertEqual(usage[day]['timeout_events'], 1)
+
     def test_real_model_error_timestamp_without_milliseconds_reaches_daily_reasons(self):
         now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
         line = now.strftime('%Y-%m-%d %H:%M:%S') + ' | llm | default_trace_id | ERROR | ' + json.dumps({

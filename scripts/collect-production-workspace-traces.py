@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from production_rpc_failures import legacy_event
+from production_rpc_failures import legacy_event, GATEWAY_LOG
 
 BASE = os.environ.get('ADX_BASE', 'https://onlineswarm.openjiuwen.com:31472').rstrip('/')
 TOKEN = os.environ.get('ADX_TOKEN', '')
@@ -51,14 +51,22 @@ def new_usage():
 def record_timeout(usage, line):
     """Recognize explicit failure events, never a timeout word in a user message."""
     structured = legacy_event(line)
-    if structured is not None and structured[1] != 'timeout':
-        return
-    if not ('llm_call_error' in line or '[MessageHandler] Stream 异常:' in line):
-        return
-    if structured is None and not re.search(r'\b(?:timeouterror|timeout|timed out|deadline exceeded)\b', line, re.I):
-        return
+    tail = ''
+    if structured is not None:
+        if structured[1] != 'timeout':
+            return
+        if structured[0] == 'gateway_failed':
+            tail = GATEWAY_LOG.fullmatch(line.rstrip('\r\n'))[2]
+        # Structured model logs have no established request-ID field contract.
+        # Never infer an identity from request messages or exception prose.
+    else:
+        legacy = re.match(r'^(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?\s+)?'
+                          r'(?:\[llm_call_error\]|\[MessageHandler\] Stream 异常:)\s+(.*)$', line)
+        if not legacy or not re.search(r'\b(?:timeouterror|timeout|timed out|deadline exceeded)\b', legacy[1], re.I):
+            return
+        tail = legacy[1]
     usage['timeout_events'] = usage.get('timeout_events', 0) + 1
-    match = REQ.search(line)
+    match = REQ.match(tail)
     rid = match.group(1) if match else None
     if rid and REQUEST_ID.fullmatch(rid):
         usage.setdefault('timeout_requests', {}).setdefault(rid, {'request_id': rid})

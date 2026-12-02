@@ -7,6 +7,9 @@ import sqlite3
 import tempfile
 import unittest
 import zlib
+import collections
+import subprocess
+import sys
 from unittest.mock import patch
 
 
@@ -23,6 +26,25 @@ publisher = load('kube_publisher', 'publish-local-kube-metrics.py')
 
 
 class KubeTraceTests(unittest.TestCase):
+    def test_bundled_collector_runs_in_isolated_remote_without_checkout_modules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); workspace = 'w-' + 'f' * 64
+            logs = root / workspace / 'workswarm'; logs.mkdir(parents=True)
+            now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+            event = {'event_type': 'llm_call_error', 'exception': 'AuthenticationError 401 PRIVATE', 'messages': ['timeout budget']}
+            (logs / 'process.log').write_text(now.strftime('%Y-%m-%d %H:%M:%S') + ' | llm | default_trace_id | ERROR | ' + json.dumps(event), encoding='utf-8')
+            remote_source = kube.REMOTE.replace("ROOT = Path('/mnt/sfs/adx-jiuwen/workspaces')", 'ROOT = Path(' + repr(str(root)) + ')')
+            def operation(payload):
+                result = subprocess.run([sys.executable, '-I', '-c', remote_source], input=json.dumps(payload),
+                                        text=True, capture_output=True, cwd=folder, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return json.loads(result.stdout)
+            result = kube.collect_workspaces(operation, [workspace], 1, collections.Counter())
+            day, = result['request_daily_metrics']
+            self.assertEqual(day['anomaly']['error_categories'], {'unauthorized': 1})
+            self.assertEqual(day['anomaly']['timeouts']['records'], 0)
+            self.assertNotIn('PRIVATE', json.dumps(result))
+
     def test_request_id_fallback_requires_unique_complete_inventory(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder); workspace = 'w-' + 'e' * 64
