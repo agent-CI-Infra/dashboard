@@ -33,6 +33,7 @@ MAX_SESSIONS = 25
 MAX_TRACE_REQUESTS = 100
 SUMMARY_DAYS = 30
 TRACE_DAYS = 7
+VALIDATION_DIAGNOSTICS = False
 NAME = re.compile(r'^[A-Za-z0-9_.-]{1,160}$')
 REQ = re.compile(r'request_id=([^\s,;]+)')
 REQUEST_ID = re.compile(r'^digitalmate-[A-Za-z0-9_-]{1,128}$')
@@ -195,7 +196,14 @@ def download_log(query):
 
 def read_log(item, *, request_inventory=None):
     query = query_for(item)
-    files = listing(query, 'workswarm')
+    try:
+        files = listing(query, 'workswarm')
+    except urllib.error.HTTPError as error:
+        # A bound production workspace without a WorkSwarm directory has no
+        # request-log source; do not count it as an unread log.
+        if error.code == 404:
+            return query, [], 'missing', {}
+        raise
     logfile = next((f for f in files if f.get('name') == 'process.log' and f.get('type') == 'file'), None)
     if not logfile:
         return query, [], 'missing', {}
@@ -204,13 +212,33 @@ def read_log(item, *, request_inventory=None):
     requests = {}
     correlations = {}
     usage = {}
+    parse_diagnostics = collections.Counter()
+    dispatch_days = collections.Counter()
+    terminal_days = collections.Counter()
     today = dt.datetime.now(CST).date()
     cutoff = dt.datetime.combine(today - dt.timedelta(days=SUMMARY_DAYS - 1), dt.time.min, CST).timestamp()
     for line in download_log(query):
+        if VALIDATION_DIAGNOSTICS:
+            parse_diagnostics['lines'] += 1
         ts = stamp(line)
-        if ts is None or ts < cutoff:
+        if ts is None:
+            if VALIDATION_DIAGNOSTICS:
+                parse_diagnostics['invalid_timestamp_lines'] += 1
+            continue
+        if ts < cutoff:
+            if VALIDATION_DIAGNOSTICS:
+                parse_diagnostics['older_than_window_lines'] += 1
             continue
         day = dt.datetime.fromtimestamp(ts, CST).date()
+        if VALIDATION_DIAGNOSTICS:
+            if day > today:
+                parse_diagnostics['future_timestamp_lines'] += 1
+            if '[MessageHandler] dispatch:' in line:
+                parse_diagnostics['dispatch_marker_lines'] += 1
+                dispatch_days[day.isoformat()] += 1
+            if '[MessageHandler] Stream ' in line and 'total_chunks=' in line:
+                parse_diagnostics['terminal_marker_lines'] += 1
+                terminal_days[day.isoformat()] += 1
         if day <= today and ('llm_call_error' in line or '[MessageHandler] Stream 异常:' in line):
             record_timeout(usage.setdefault(day.isoformat(), new_usage()), line)
         if day <= today and "[JiuWenSwarmDeepAdapter] llm_usage chunk: type='llm_usage'" in line:
@@ -238,14 +266,22 @@ def read_log(item, *, request_inventory=None):
         match = REQ.search(line)
         if not match:
             continue
+        if VALIDATION_DIAGNOSTICS:
+            parse_diagnostics['request_id_marker_lines'] += 1
         rid = match.group(1)
         if not REQUEST_ID.fullmatch(rid):
+            if VALIDATION_DIAGNOSTICS:
+                parse_diagnostics['invalid_request_id_lines'] += 1
             continue
         span = requests.setdefault(rid, [None, None, None, None, None])
         if '[MessageHandler] dispatch:' in line and span[0] is None:
             span[0] = ts
+            if VALIDATION_DIAGNOSTICS:
+                parse_diagnostics['dispatch_ids_started'] += 1
         elif '[MessageHandler] Stream ' in line and 'total_chunks=' in line and span[1] is None:
             span[1] = ts
+            if VALIDATION_DIAGNOSTICS:
+                parse_diagnostics['request_ids_with_terminal'] += 1
             if '[MessageHandler] Stream 正常完成:' in line:
                 span[4] = 'normal'
             elif '[MessageHandler] Stream 异常:' in line:
@@ -298,6 +334,17 @@ def read_log(item, *, request_inventory=None):
     read_network(query, files, usage, today)
     if request_inventory is not None:
         request_inventory.extend(inventory)
+    if VALIDATION_DIAGNOSTICS:
+        parse_diagnostics['unique_request_ids'] = len(requests)
+        parse_diagnostics['request_ids_with_start'] = sum(span[0] is not None for span in requests.values())
+        parse_diagnostics['request_ids_with_end'] = sum(span[1] is not None for span in requests.values())
+        parse_diagnostics['finished_requests'] = sum(span[0] is not None and span[1] is not None
+                                                     and span[1] >= span[0] for span in requests.values())
+        parse_diagnostics['recent_inventory_requests'] = len(inventory)
+        parse_diagnostics['metric_rows'] = len(result)
+        parse_diagnostics.update({'dispatch_day_' + day: count for day, count in dispatch_days.items()})
+        parse_diagnostics.update({'terminal_day_' + day: count for day, count in terminal_days.items()})
+        usage['_request_log_diagnostics'] = dict(parse_diagnostics)
     return query, result, 'ok', dict(usage)
 
 
@@ -729,6 +776,7 @@ def collect():
     snapshots, problems = [], {}
     inventories = {index: [] for index in range(len(items))}
     usage_by_day = {}
+    request_log_diagnostics = collections.Counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         future_map = {pool.submit(read_log, item, request_inventory=inventories[idx]): idx
                       for idx, item in enumerate(items)}
@@ -739,6 +787,9 @@ def collect():
                 if status == 'ok':
                     snapshots.append((idx, query, rows))
                     for day, values in usage.items():
+                        if day == '_request_log_diagnostics':
+                            request_log_diagnostics.update(values)
+                            continue
                         pooled = usage_by_day.setdefault(day, new_usage())
                         for key in ('events', 'input', 'output', 'total', 'input_samples', 'output_samples', 'total_samples'):
                             pooled[key] += values[key]
@@ -817,6 +868,8 @@ def collect():
               'trace_request_limit':MAX_TRACE_REQUESTS,
               'slow_trace_sampling': {'ratio': .1, 'minimum': 10, 'population': 'finished_gateway_requests'},
               'days':days}
+    if VALIDATION_DIAGNOSTICS:
+        output['request_log_diagnostics'] = dict(request_log_diagnostics)
     print('output: days',len(days),'slow requests',sum(len(d['anomaly']['latency']['slow_requests']) for d in days),
           'requests with tool events',sum(bool(row.get('tool_events')) for d in days for row in d['anomaly']['latency']['slow_requests']),flush=True)
     return output

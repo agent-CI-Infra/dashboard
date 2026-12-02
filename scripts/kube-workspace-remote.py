@@ -15,7 +15,7 @@ import zlib
 
 ROOT = Path('/mnt/sfs/adx-jiuwen/workspaces')
 NAME = re.compile(r'^(?:digitalmate-)?w-[0-9a-f]{64}$')
-MAX_LOG = 200_000_000
+MAX_LOG = 512_000_000
 MAX_NATIVE_SPANS = 300
 MAX_NATIVE_PAYLOAD = 1_000_000
 MAX_NATIVE_DATABASES = 64
@@ -63,6 +63,105 @@ def inventory():
         except (OSError, ValueError):
             continue
     return found
+
+
+def diagnose(names):
+    """Return aggregate workspace/log path metadata without reading log bodies."""
+    if len(names) != len(set(names)) or any(not NAME.fullmatch(name) for name in names):
+        raise ValueError('invalid workspace allowlist')
+    counts = {'workspaces': len(names), 'workspace_missing': 0, 'digitalmate_missing': 0,
+              'workswarm_missing': 0, 'process_log_missing': 0, 'process_logs': 0,
+              'oversized_process_logs': 0, 'rotated_log_workspaces': 0, 'rotated_log_files': 0,
+              'largest_process_log_bytes': 0, 'large_process_logs': 0,
+              'large_tail_dispatches': 0, 'large_tail_dispatch_id_missing': 0,
+              'large_tail_dispatch_id_valid': 0, 'large_tail_dispatch_id_other': 0,
+              'large_tail_stream_terminals': 0, 'large_tail_terminal_id_missing': 0,
+              'large_tail_terminal_id_valid': 0, 'large_tail_terminal_id_other': 0}
+    latest_mtime = None
+    latest_large_tail_day = None
+    tail_bytes = 8 * 1024 * 1024
+    for name in names:
+        try:
+            path_for(name, '.')
+        except FileNotFoundError:
+            counts['workspace_missing'] += 1
+            continue
+        try:
+            path_for(name, 'digitalmate')
+        except FileNotFoundError:
+            counts['digitalmate_missing'] += 1
+            continue
+        try:
+            directory = path_for(name, 'workswarm')
+        except FileNotFoundError:
+            counts['workswarm_missing'] += 1
+            continue
+        if not directory.is_dir():
+            counts['workswarm_missing'] += 1
+            continue
+
+        process_log = None
+        rotated = 0
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                if entry.is_symlink() or not entry.is_file(follow_symlinks=False):
+                    continue
+                if entry.name == 'process.log':
+                    process_log = Path(entry.path)
+                elif entry.name.startswith('process.log.') or entry.name.startswith('process.log-'):
+                    rotated += 1
+        if rotated:
+            counts['rotated_log_workspaces'] += 1
+            counts['rotated_log_files'] += rotated
+        if process_log is None:
+            counts['process_log_missing'] += 1
+            continue
+
+        stat = process_log.stat()
+        size = stat.st_size
+        counts['process_logs'] += 1
+        counts['largest_process_log_bytes'] = max(counts['largest_process_log_bytes'], size)
+        latest_mtime = max(latest_mtime or stat.st_mtime, stat.st_mtime)
+        if size > MAX_LOG:
+            counts['oversized_process_logs'] += 1
+        # Inspect the tail of logs that exceeded the collector's former 200 MB
+        # limit even when the current parser can now read them. This diagnostic
+        # is aggregate-only and runs only for an explicit validation dispatch.
+        if size <= 200_000_000:
+            continue
+
+        counts['large_process_logs'] += 1
+        offset = max(0, size - tail_bytes)
+        with process_log.open('rb') as handle:
+            handle.seek(offset)
+            if offset:
+                handle.readline()
+            for line in handle:
+                try:
+                    timestamp = dt.datetime.strptime(line[:23].decode('ascii'), '%Y-%m-%d %H:%M:%S.%f')
+                except (UnicodeDecodeError, ValueError):
+                    continue
+                day = timestamp.date().isoformat()
+                latest_large_tail_day = max(latest_large_tail_day or day, day)
+                if b'[MessageHandler] dispatch:' in line:
+                    counts['large_tail_dispatches'] += 1
+                    marker = re.search(rb'request_id=([^\s,;]+)', line)
+                    kind = ('missing' if not marker else 'valid' if re.fullmatch(
+                        rb'digitalmate-[A-Za-z0-9_-]{1,128}', marker.group(1)) else 'other')
+                    counts['large_tail_dispatch_id_' + kind] += 1
+                if b'[MessageHandler] Stream ' in line and b'total_chunks=' in line:
+                    counts['large_tail_stream_terminals'] += 1
+                    marker = re.search(rb'request_id=([^\s,;]+)', line)
+                    kind = ('missing' if not marker else 'valid' if re.fullmatch(
+                        rb'digitalmate-[A-Za-z0-9_-]{1,128}', marker.group(1)) else 'other')
+                    counts['large_tail_terminal_id_' + kind] += 1
+
+    if latest_mtime is not None:
+        counts['latest_process_log_mtime_day'] = dt.datetime.fromtimestamp(
+            latest_mtime, dt.timezone.utc).date().isoformat()
+    if latest_large_tail_day is not None:
+        counts['latest_large_tail_day'] = latest_large_tail_day
+    return counts
 
 
 def native_span_name(blob):
@@ -240,17 +339,27 @@ def read_native_by_request_ids(query, request_ids):
         return {}
 
 
-def run_collector(names, source):
+def run_collector(names, source, validation_diagnostics=False):
     if len(names) != len(set(names)) or any(not NAME.fullmatch(n) for n in names):
         raise ValueError('invalid workspace allowlist')
     namespace = {'__name__': 'kube_traces', '__file__': 'collect-production-workspace-traces.py'}
     exec(compile(source, namespace['__file__'], 'exec'), namespace)
     namespace['TOKEN'] = 'not-used'
+    namespace['VALIDATION_DIAGNOSTICS'] = bool(validation_diagnostics)
+    # The SFS reader streams lines on the production node, so allow the
+    # bounded file size observed on the mounted filesystem without moving the
+    # raw log through the runner.
+    namespace['MAX_LOG'] = MAX_LOG
     namespace['binding_list'] = lambda: [{'name': name} for name in names]
     namespace['query_for'] = lambda item: {'name': item['name']}
 
     def listing(query, relative):
-        root = path_for(query['name'], relative)
+        try:
+            root = path_for(query['name'], relative)
+        except FileNotFoundError:
+            if relative == 'workswarm':
+                return []
+            raise
         result = []
         with os.scandir(root) as entries:
             for entry in entries:
@@ -302,8 +411,10 @@ def main():
     command = json.load(sys.stdin)
     if command.get('mode') == 'inventory':
         output = inventory()
+    elif command.get('mode') == 'diagnose':
+        output = diagnose(command['names'])
     elif command.get('mode') == 'collect':
-        output = run_collector(command['names'], command['source'])
+        output = run_collector(command['names'], command['source'], command.get('validation_diagnostics', False))
         if command.get('prefix_cache'):
             output['prefix_cache'] = collect_prefix_cache(command['names'], path_for)
     else:

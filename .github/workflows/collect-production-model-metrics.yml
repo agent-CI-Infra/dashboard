@@ -1,6 +1,12 @@
 name: Collect DigitalMate production model metrics
 on:
   workflow_dispatch:
+    inputs:
+      inspect_requests:
+        description: Comma-separated YYYY-MM-DDTHH-MM:request_id pairs; read-only per-request timing inspection
+        required: false
+        type: string
+        default: ''
   schedule:
     # GitHub can delay scheduled runs by hours and drops some of them, so a
     # single daily tick left the board up to a day behind. Collect every three
@@ -22,7 +28,33 @@ jobs:
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
+      - name: Inspect selected production model requests
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_requests != '' }}
+        env:
+          PRODUCTION_GATEWAY_KEY: ${{ secrets.PRODUCTION_GATEWAY_KEY }}
+          PRODUCTION_GATEWAY_TRANSPORT: sfs-ssh
+          SFS_SSH_PRIVATE_KEY: ${{ secrets.SFS_SSH_PRIVATE_KEY }}
+          INSPECT_REQUESTS: ${{ inputs.inspect_requests }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PRODUCTION_GATEWAY_KEY" ]; then
+            echo '::error::PRODUCTION_GATEWAY_KEY is not configured.'
+            exit 1
+          fi
+          if [ -z "$SFS_SSH_PRIVATE_KEY" ]; then
+            echo '::error::SFS_SSH_PRIVATE_KEY is not configured.'
+            exit 1
+          fi
+          key_file="$RUNNER_TEMP/production-sfs-key"
+          trap 'rm -f "$key_file"' EXIT
+          umask 077
+          printf '%s\n' "$SFS_SSH_PRIVATE_KEY" > "$key_file"
+          unset SFS_SSH_PRIVATE_KEY
+          export SFS_SSH_KEY_FILE="$key_file"
+          export SFS_KNOWN_HOSTS_FILE="$GITHUB_WORKSPACE/config/production-sfs-known-hosts"
+          python3 scripts/diagnose-production-model-requests.py "$INSPECT_REQUESTS"
       - name: Collect aggregated gateway metrics
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.inspect_requests == '' }}
         env:
           PRODUCTION_GATEWAY_KEY: ${{ secrets.PRODUCTION_GATEWAY_KEY }}
           PRODUCTION_GATEWAY_TRANSPORT: sfs-ssh
@@ -56,6 +88,7 @@ jobs:
           python3 scripts/collect-production-model-history.py /tmp/production-model-metrics 2 "$previous"
       - name: Publish aggregate to the DigitalMate data branch
         id: update
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.inspect_requests == '' }}
         run: |
           set -euo pipefail
           git fetch origin digitalmate:refs/remotes/origin/digitalmate
@@ -73,7 +106,8 @@ jobs:
           git push origin HEAD:digitalmate
           echo 'changed=true' >> "$GITHUB_OUTPUT"
       - name: Deploy dashboard
-        if: steps.update.outputs.changed == 'true'
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.inspect_requests == '') && steps.update.outputs.changed == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
+
