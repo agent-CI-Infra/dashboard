@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const code = readFileSync(new URL('../single-repo/static/production-metrics/app.js', import.meta.url), 'utf8');
 const extract = (a, b) => { const x = code.indexOf(a), y = code.indexOf(b, x); assert(x >= 0 && y > x); return code.slice(x, y); };
 const ctx = vm.createContext({});
-vm.runInContext(`const esc=String,fmtCount=(v)=>Number.isFinite(v)?String(v):'—',fmtDuration=String,fmtPercent=String,fmtTpotBare=String;
+vm.runInContext(`const esc=String,fmtCount=(v)=>Number.isFinite(v)?String(v):'—',fmtDuration=String,fmtPercent=String,fmtTpotBare=String,fmtDateTime=String;
  const MODEL_FAILURE_LABELS={}; const chartSize=()=>({width:1000,height:300}); const niceMax=v=>v||1;
  const fmtAxis=String; const envLatencyDailySeries=(rows,key,field)=>rows.map(row=>row[key]?.[field]??null);` +
  extract('function pointLabel(', '// A signed delta') +
@@ -15,7 +15,10 @@ vm.runInContext(`const esc=String,fmtCount=(v)=>Number.isFinite(v)?String(v):'�
  extract('function mergeMetricHistogram(', '// Each bucket covers') +
  extract('const LATENCY_DISTRIBUTION_BUCKETS =', 'function setAnalysisView(') +
  extract('function refineCharts(', 'function hideChartHover(') +
- ';globalThis.label=pointLabel;globalThis.chart=envTrendChart;globalThis.summary=summarizeCloudAnomalies;globalThis.render=envAnomaly;globalThis.failures=envFailureAnalysis;globalThis.refine=refineCharts;globalThis.aggregateLatency=aggregateAnalysisLatency;globalThis.latencyHtml=analysisLatencyHtml;', ctx);
+ extract('function addDays(', 'function weekSeries(') +
+ extract('function inRange(', '// A single-day window') +
+ extract('function cloudScopedDays(', '// The slow-request list') +
+ ';globalThis.label=pointLabel;globalThis.chart=envTrendChart;globalThis.summary=summarizeCloudAnomalies;globalThis.render=envAnomaly;globalThis.failures=envFailureAnalysis;globalThis.refine=refineCharts;globalThis.aggregateLatency=aggregateAnalysisLatency;globalThis.latencyHtml=analysisLatencyHtml;globalThis.hiveSample=hiveFailureSample;', ctx);
 
 const latencyMetric = (value, n = 1) => ({ n, sum: value * n,
   histogram: n ? [[value === 0 ? -1001 : Math.floor(Math.log(value) / Math.log(1.02)), n]] : [] });
@@ -131,6 +134,71 @@ test('analysis panels name the request-log days they hold and label an old sampl
   assert.match(held, /请求级日志样本 2026-11-23 至 2026-11-24$/);
   assert.doesNotMatch(held, /最新实际样本日|历史数据|2026-11-25/);
   assert.doesNotMatch(ctx.failures({ days: [{ date: '2026-11-25' }] }), /请求样本/);
+});
+
+const hiveDay = (date, attempts, kinds, taskStates) => ({ date, partial: false, observed_at: '2026-12-01T04:40:03Z',
+  active_workspaces: 3, counts: { user_inputs: 40, runs_started: 20, runs_unended: 0,
+    tasks_created: Object.values(taskStates).reduce((sum, n) => sum + n, 0), failure_attempts: attempts },
+  run_states: { 'ENDED/natural': 20 }, task_states: taskStates, failure_kinds: kinds });
+const failureCard = (html, key) => html.match(new RegExp(`data-failure-metric="${key}"[\\s\\S]*?(?=<div class="stat-card|</section>)`))?.[0];
+
+test('failure analysis reports Hive failure attempts, causes and failed tasks for the selected range', () => {
+  const days = [
+    hiveDay('2026-11-29', 1, { model: 1 }, { completed: 15 }),
+    hiveDay('2026-11-30', 20, { model: 20 }, { completed: 48, waiting_user: 2, failed: 1, cancelled: 3 }),
+    { ...hiveDay('2026-12-01', 22, { model: 18, interrupted: 4 }, { completed: 35 }), partial: true },
+  ];
+  const html = ctx.failures({ days: [] }, null, { days, held: days, observedAt: new Date().toISOString() });
+  // The current path comes first; the gateway stream logs stay below it.
+  assert.ok(html.indexOf('Hive 运行失败</h3>') < html.indexOf('网关请求日志失败</h3>'));
+  assert.match(html, /Hive 运行样本 2026-11-29 至 2026-12-01 · 采集于 /);
+  assert.doesNotMatch(html, /未更新/);
+  assert.match(failureCard(html, 'hive_failure_attempts'), /stat-value">43<\/div>/);
+  // Attempts may be retries, so they are never presented as a share of anything.
+  assert.doesNotMatch(failureCard(html, 'hive_failure_attempts'), /占比|%/);
+  assert.match(failureCard(html, 'hive_failed_tasks'), /stat-value combo">1 \/ 104<\/div>/);
+  assert.match(failureCard(html, 'hive_failed_tasks'), /占比 0\.96/);
+  assert.match(failureCard(html, 'hive_cancelled_tasks'), /stat-value">3<\/div>/);
+  // Causes are pooled over the range and ordered by count.
+  assert.match(html, /<td>模型失败 model<\/td><td class="num">39<\/td>/);
+  assert.match(html, /<td>被中断 interrupted<\/td><td class="num">4<\/td>/);
+  assert.doesNotMatch(html, /超时 timeout|其他 \/ 未分类/);
+  // The daily table is newest first and keeps partial days marked.
+  assert.match(html, /2026-12-01\*<\/td><td class="num">22<\/td><td>模型失败 model 18 · 被中断 interrupted 4<\/td>/);
+  assert.match(html, /2026-11-30<\/td><td class="num">20<\/td><td>模型失败 model 20<\/td><td class="num">1 \/ 54<\/td><td class="num">3<\/td>/);
+  assert.ok(html.indexOf('2026-12-01*</td>') < html.indexOf('2026-11-30</td>'));
+  assert.doesNotMatch(html, /NaN|undefined|Infinity/);
+});
+
+test('Hive failures distinguish an empty range, a day without failures and a missing sample', () => {
+  const quiet = ctx.failures({ days: [] }, null, { days: [hiveDay('2026-11-29', 0, {}, { completed: 15 })],
+    held: [{ date: '2026-11-29' }], observedAt: new Date().toISOString() });
+  assert.match(failureCard(quiet, 'hive_failure_attempts'), /stat-value">0<\/div>/);
+  assert.match(quiet, /所选范围没有 Hive 失败尝试。/);
+  // Attempts without a recorded cause are not reported as cause-free.
+  const unsorted = ctx.failures({ days: [] }, null, { days: [hiveDay('2026-11-29', 2, {}, { completed: 15 })],
+    held: [{ date: '2026-11-29' }], observedAt: new Date().toISOString() });
+  assert.match(unsorted, /所选范围的失败尝试没有记录原因。/);
+  // A range without Hive rows names the held window and says when it was collected.
+  const held = [{ date: '2026-11-24' }, { date: '2026-12-01' }];
+  const empty = ctx.failures({ days: [] }, null, { days: [], held, observedAt: '2026-12-01T04:40:03Z' });
+  assert.match(empty, /所选范围没有 Hive 运行样本，现有样本 2026-11-24 至 2026-12-01 · 采集于 [^<]*，已超过 6 小时未更新/);
+  assert.doesNotMatch(empty, /data-failure-metric="hive_|每日 Hive 失败记录/);
+  // A document without the Hive sample leaves the section out altogether.
+  assert.doesNotMatch(ctx.failures({ days: [] }, null, null), /Hive/);
+});
+
+test('Hive failure rows follow the selected range while All keeps the current day', () => {
+  const doc = { schema: 'digitalmate/hive-daily@1', observed_at: '2026-12-02T03:00:00Z',
+    days: [{ date: '2026-11-24' }, { date: '2026-11-30' }, { date: '2026-12-01' }, { date: '2026-12-02' }, { date: 'bad' }] };
+  const dates = (range) => ctx.hiveSample(doc, range, '2026-12-02', '2026-12-01').days.map((row) => row.date);
+  assert.deepEqual(dates(7), ['2026-11-30', '2026-12-01']);
+  assert.deepEqual(dates(30), ['2026-11-24', '2026-11-30', '2026-12-01']);
+  assert.deepEqual(dates(1), ['2026-12-02']);
+  assert.deepEqual(dates(0), ['2026-11-24', '2026-11-30', '2026-12-01', '2026-12-02']);
+  assert.deepEqual(ctx.hiveSample(doc, 7, '2026-12-02', '2026-12-01').held.map((row) => row.date),
+    ['2026-11-24', '2026-11-30', '2026-12-01', '2026-12-02']);
+  assert.equal(ctx.hiveSample({ schema: 'digitalmate/other@1', days: [] }, 7, '2026-12-02', null), null);
 });
 
 test('18 and 30 day charts retain values and change annotations', () => {
