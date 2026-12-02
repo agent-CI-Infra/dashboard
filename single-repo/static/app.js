@@ -54,7 +54,7 @@
   const loadCovSort = () => { try { return localStorage.getItem(COV_SORT_KEY) === 'lines' ? 'lines' : 'name'; } catch (e) { return 'name'; } };
   // A nightly run pinned in the E2E view switcher; '' means the latest data.
   const loadPerfRun = () => { try { const value = localStorage.getItem(PERF_RUN_KEY) || ''; return /^\d+$/.test(value) ? value : ''; } catch (e) { return ''; } };
-  const STATE = { snap: null, status: null, tab: 'overview', views: loadViews(), line: loadLine(), covOpen: new Set(), covSort: loadCovSort(), sort: {}, filters: { issueQ: '', issueLabel: '', issueAssignee: '', runBranch: '' }, ageFilter: { issues: null, prs: null }, coverageWeekOffset: 0, e2e: null, nightlyRuns: [], e2eSteps: {}, e2eFilter: { status: '', q: '' }, e2eLoading: new Set(), e2eErrors: new Set(), e2eCollapsed: new Set(), performance: null, perfCase: null, perfRunId: loadPerfRun(), st: null, pollTimer: null };
+  const STATE = { snap: null, status: null, tab: 'overview', views: loadViews(), line: loadLine(), covOpen: new Set(), covSort: loadCovSort(), sort: {}, filters: { issueQ: '', issueLabel: '', issueAssignee: '', runBranch: '' }, ageFilter: { issues: null, prs: null }, coverageWeekOffset: 0, e2e: null, nightlyRuns: [], e2eSteps: {}, e2eFilter: { status: '', q: '' }, e2eLoading: new Set(), e2eErrors: new Set(), e2eCollapsed: new Set(), performance: null, perfCase: null, perfRunId: loadPerfRun(), st: null, uiE2eFull: null, uiE2eView: { branch: '', range: 14, runId: '', filter: 'all', category: '', q: '' }, pollTimer: null };
   const returnParams = new URLSearchParams(location.search);
   const returnFocus = { line: returnParams.get('returnLine'), caseName: returnParams.get('returnCase'), pending: !!returnParams.get('returnCase'),
     e2eKey: returnParams.get('returnE2E'), e2ePending: !!returnParams.get('returnE2E') };
@@ -1434,9 +1434,14 @@
 
   function performanceSection() {
     const runs = Array.isArray(STATE.performance?.runs) ? STATE.performance.runs : [];
-    const latest = (statuses) => runs.filter((r) => statuses.includes(r.status)).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
-    const failedE2E = latest(['failed', 'blocked']);
-    const pausedE2E = latest(['skipped']);
+    const latestCaseAt = Object.values(STATE.performance?.cases || {})
+      .map((c) => String(c?.latest?.finished_at || ''))
+      .sort()
+      .at(-1) || '';
+    const newestRun = runs.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+    const showStale = newestRun && (!latestCaseAt || String(newestRun.createdAt || '') >= latestCaseAt);
+    const failedE2E = showStale && ['failed', 'blocked'].includes(newestRun.status) ? newestRun : null;
+    const pausedE2E = showStale && newestRun.status === 'skipped' ? newestRun : null;
     const banner = (run, title) => run ? `<div class="banner warn"><span class="icon">▲</span><div><div class="title">${title}：${esc(run.reason || 'nightly 未完成')}</div><div>${esc(run.branch || '')} · ${esc(run.createdAt || '')}</div></div></div>` : '';
     return banner(failedE2E, 'E2E 最近一次运行失败') + banner(pausedE2E, 'E2E 未运行') + performanceSectionInner();
   }
@@ -1738,29 +1743,675 @@
     return html;
   }
 
+  // --- UI E2E Full (35-scenario nightly cluster) ---
+  const UI_E2E_DIM_LABEL = {
+    answer_quality: '回答质量',
+    interaction_naturalness: '交互自然度',
+    speed: '响应速度',
+    ui_aesthetics: '界面美观',
+  };
+  const UI_E2E_CAT_LABEL = {
+    'ui_e2e/chat': '基础对话',
+    'ui_e2e/conversation': '多轮上下文',
+    'ui_e2e/files': '文件与产物',
+    'ui_e2e/interaction': '复杂交互',
+    'ui_e2e/lifecycle': '启停与恢复',
+    'ui_e2e/router': '意图路由',
+    'ui_e2e/skills': '技能调用',
+    'ui_e2e/structured': '结构化输出',
+    'ui_e2e/ui': '界面呈现',
+  };
+  const uiE2eCatName = (cat) => UI_E2E_CAT_LABEL[cat] || String(cat || '未分类').replace(/^ui_e2e\//, '');
+  const uiE2eDimName = (dim) => UI_E2E_DIM_LABEL[dim] || dim;
+  const uiE2eIsDataRun = (r) => Boolean(r && ((r.counts?.executed || 0) > 0 || (Array.isArray(r.cases) && r.cases.length > 0)));
+  const uiE2eReportHref = (run, item) => {
+    const base = String(run?.controlPlaneUrl || 'https://dm-eval.llmbots.co').replace(/\/+$/, '');
+    const p = String(item?.reportPath || '');
+    return /^https:\/\//.test(base) && /^\/i\/[A-Za-z0-9._-]+\/runs\/[A-Za-z0-9._-]+\/web\/index\.html$/.test(p) ? `${base}${p}` : '';
+  };
+  const uiE2eDelta = (curr, prev, { suffix = '', digits = 1, invert = false } = {}) => {
+    if (curr == null || prev == null || !Number.isFinite(Number(curr)) || !Number.isFinite(Number(prev))) return '';
+    const diff = Number(curr) - Number(prev);
+    const eps = digits >= 2 ? 0.005 : 0.05;
+    if (Math.abs(diff) < eps) return `<span class="ue2e-delta flat">较前日持平</span>`;
+    const up = diff > 0;
+    const good = invert ? !up : up;
+    const sign = up ? '+' : '';
+    return `<span class="ue2e-delta ${good ? 'good' : 'bad'}">${up ? '▲' : '▼'} ${sign}${diff.toFixed(digits)}${esc(suffix)}</span>`;
+  };
+  function uiE2eDailySeries(runs) {
+    const byDay = new Map();
+    for (const run of runs || []) {
+      const day = run?.day || scoreDay(run?.createdAt);
+      if (!day) continue;
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push(run);
+    }
+    // `runs` is newest-first. Prefer the newest data-bearing run for each Beijing day,
+    // keeping a failed/empty day visible when none of that day's runs produced cases.
+    const desc = [...byDay.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([day, dayRuns]) => {
+        const rep = dayRuns.find(uiE2eIsDataRun) || dayRuns[0];
+        return { ...rep, day, dayRuns: dayRuns.length };
+      });
+    return { desc, asc: desc.slice().reverse() };
+  }
+  function uiE2eAnalyzeDiff(currentRun, prevRun, dailyDesc) {
+    const curCases = new Map((currentRun?.cases || []).map((c) => [c.id, c]));
+    const prevCases = new Map((prevRun?.cases || []).map((c) => [c.id, c]));
+    const regressed = [];
+    const recovered = [];
+    const persistent = [];
+    for (const c of currentRun?.cases || []) {
+      const p = prevCases.get(c.id);
+      if (!p) continue;
+      if (p.outcome === 'pass' && c.outcome !== 'pass') regressed.push({ curr: c, prev: p });
+      else if (p.outcome !== 'pass' && c.outcome === 'pass') recovered.push({ curr: c, prev: p });
+      else if (p.outcome !== 'pass' && c.outcome !== 'pass') persistent.push({ curr: c, prev: p });
+    }
+    const streaks = new Map();
+    const currentDay = currentRun?.day || scoreDay(currentRun?.createdAt) || '';
+    const windowDesc = (dailyDesc || []).filter((r) => uiE2eIsDataRun(r) && (!currentDay || r.day <= currentDay));
+    for (const id of curCases.keys()) {
+      let streak = 0;
+      for (const r of windowDesc) {
+        const hit = (r.cases || []).find((c) => c.id === id);
+        if (!hit) continue;
+        if (hit.outcome !== 'pass') streak += 1;
+        else break;
+      }
+      if (streak > 0) streaks.set(id, streak);
+    }
+    const hotspots = new Map();
+    for (const r of (dailyDesc || []).filter(uiE2eIsDataRun)) {
+      for (const c of r.cases || []) {
+        const item = hotspots.get(c.id) || { id: c.id, name: c.name || c.id, category: c.category || '', runs: 0, pass: 0, fail: 0, blocked: 0, latestOutcome: c.outcome, lastReason: '' };
+        item.runs += 1;
+        if (c.outcome === 'pass') item.pass += 1;
+        else if (c.outcome === 'blocked') item.blocked += 1;
+        else item.fail += 1;
+        if (!item.lastReason && c.outcome !== 'pass') {
+          item.lastReason = c.blockedReason || (c.failedCheckpoints || []).join('；') || c.verdict || '';
+        }
+        hotspots.set(c.id, item);
+      }
+    }
+    const rankedHotspots = [...hotspots.values()]
+      .filter((h) => h.fail + h.blocked > 0)
+      .map((h) => ({ ...h, nonPass: h.fail + h.blocked, nonPassRate: h.runs ? ((h.fail + h.blocked) / h.runs) * 100 : 0 }))
+      .sort((a, b) => b.nonPass - a.nonPass || b.nonPassRate - a.nonPassRate || a.id.localeCompare(b.id));
+    return { regressed, recovered, persistent, streaks, rankedHotspots, regressedIds: new Set(regressed.map((x) => x.curr.id)), recoveredIds: new Set(recovered.map((x) => x.curr.id)) };
+  }
+  function uiE2ePassTrendChart(dailyAsc) {
+    if (!dailyAsc.length) return empty('还没有每日运行趋势数据');
+    const W = 640, H = 236, L = 44, R = 16, T = 18, B = 34;
+    const plotW = W - L - R, plotH = H - T - B;
+    const count = dailyAsc.length;
+    const slotW = plotW / Math.max(count, 1);
+    const barW = Math.min(34, Math.max(10, slotW * 0.56));
+    const xAt = (i) => L + (i + 0.5) * slotW;
+    const yPct = (v) => T + ((100 - Math.max(0, Math.min(100, v))) / 100) * plotH;
+    const maxCases = Math.max(...dailyAsc.map((r) => Math.max(r.counts?.executed || 0, r.counts?.expected || 0)), 1);
+
+    const grid = [0, 25, 50, 75, 100].map((v) => {
+      const y = yPct(v).toFixed(1);
+      return `<line class="ue2e-grid" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}"/><text class="ue2e-axis-txt" x="${L - 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end">${v}%</text>`;
+    }).join('');
+
+    const barsSvg = dailyAsc.map((r, i) => {
+      const cx = xAt(i), x0 = (cx - barW / 2).toFixed(1);
+      const pass = r.counts?.pass || 0, fail = r.counts?.fail || 0, blk = r.counts?.blocked || 0;
+      const total = pass + fail + blk;
+      if (!total) {
+        return `<rect class="ue2e-bar-empty" x="${x0}" y="${(T + plotH - 8).toFixed(1)}" width="${barW.toFixed(1)}" height="8" rx="2"/>`;
+      }
+      const hPass = (pass / maxCases) * plotH;
+      const hBlk = (blk / maxCases) * plotH;
+      const hFail = (fail / maxCases) * plotH;
+      let cursor = T + plotH;
+      const segs = [];
+      if (hPass > 0) { cursor -= hPass; segs.push(`<rect class="ue2e-bar-pass" x="${x0}" y="${cursor.toFixed(1)}" width="${barW.toFixed(1)}" height="${hPass.toFixed(1)}" rx="2"/>`); }
+      if (hBlk > 0) { cursor -= hBlk; segs.push(`<rect class="ue2e-bar-blocked" x="${x0}" y="${cursor.toFixed(1)}" width="${barW.toFixed(1)}" height="${hBlk.toFixed(1)}" rx="1"/>`); }
+      if (hFail > 0) { cursor -= hFail; segs.push(`<rect class="ue2e-bar-fail" x="${x0}" y="${cursor.toFixed(1)}" width="${barW.toFixed(1)}" height="${hFail.toFixed(1)}" rx="1"/>`); }
+      return segs.join('');
+    }).join('');
+
+    let lineD = '', started = false;
+    const dots = [];
+    const hits = [];
+    let prevRate = null;
+    dailyAsc.forEach((r, i) => {
+      const cx = xAt(i);
+      const rate = r.counts?.passRate;
+      const ver = dmVersionOf(r.createdAt);
+      const deltaStr = rate != null && prevRate != null ? `（较前日 ${rate - prevRate >= 0 ? '+' : ''}${(rate - prevRate).toFixed(1)}%）` : '';
+      const dropped = rate != null && prevRate != null && (prevRate - rate) >= 5;
+      const tipText = [
+        `${r.day}${ver ? ` · ${ver}` : ''}${r.branch ? ` · ${r.branch}` : ''}`,
+        rate != null ? `严格通过率：${rate.toFixed(1)}%${deltaStr}` : '无有效用例执行数据',
+        `PASS ${r.counts?.pass ?? 0} · FAIL ${r.counts?.fail ?? 0} · BLOCKED ${r.counts?.blocked ?? 0}（共 ${r.counts?.executed ?? 0}/${r.counts?.expected ?? 0}）`,
+        r.ai?.avgScore != null ? `AI 均分：${r.ai.avgScore.toFixed(2)} / 10` : '',
+        `run #${r.runId}${r.dayRuns > 1 ? `（当天 ${r.dayRuns} 轮）` : ''}`,
+      ].filter(Boolean).join('\n');
+      if (rate != null) {
+        const cy = yPct(rate);
+        lineD += `${started ? 'L' : 'M'}${cx.toFixed(1)},${cy.toFixed(1)} `;
+        started = true;
+        if (dropped) {
+          dots.push(`<circle class="ue2e-dot-reg-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8"/>`);
+        }
+        dots.push(`<circle class="ue2e-dot-rate${dropped ? ' regressed' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2"/>`);
+        if (count <= 10 || i === count - 1 || dropped) {
+          dots.push(`<text class="ue2e-val-lbl${dropped ? ' regressed' : ''}" x="${cx.toFixed(1)}" y="${Math.max(T + 10, cy - 9).toFixed(1)}" text-anchor="middle">${rate.toFixed(0)}%</text>`);
+        }
+        prevRate = rate;
+      } else {
+        started = false;
+      }
+      hits.push(`<rect class="ue2e-hit" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
+    });
+
+    const labelStep = count > 12 ? Math.ceil(count / 8) : 1;
+    const xAxis = dailyAsc.map((r, i) => {
+      if (i !== 0 && i !== count - 1 && i % labelStep !== 0) return '';
+      return `<text class="ue2e-axis-txt" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${esc(r.day.slice(5).replace('-', '/'))}</text>`;
+    }).join('');
+    const singleNote = count === 1 ? `<text class="ue2e-single-note" x="${W / 2}" y="${H - 22}" text-anchor="middle">首个执行日，累计多日后将连成趋势曲线</text>` : '';
+
+    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="每日 UI E2E 严格通过率与三态结果趋势">${grid}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${barsSvg}${lineD ? `<path class="ue2e-line-rate" d="${lineD}"/>` : ''}${dots.join('')}${xAxis}${singleNote}${hits.join('')}</svg></div>
+      <div class="legend ue2e-legend"><span><i style="background:var(--good)"></i>PASS 严格通过</span><span><i style="background:var(--critical)"></i>FAIL 产品失败</span><span><i style="background:var(--warning)"></i>BLOCKED 环境阻塞</span><span><i style="background:var(--s1)"></i>严格通过率 %（红圈 = 单日回退 ≥ 5%）</span></div>`;
+  }
+  function uiE2eScoreTrendChart(dailyAsc) {
+    const hasScore = dailyAsc.some((r) => r.ai?.avgScore != null || r.checkpoints?.passRate != null);
+    if (!dailyAsc.length || !hasScore) return empty('还没有 AI 评分或检查点趋势数据');
+    const W = 640, H = 236, L = 42, R = 44, T = 18, B = 34;
+    const plotW = W - L - R, plotH = H - T - B;
+    const count = dailyAsc.length;
+    const slotW = plotW / Math.max(count, 1);
+    const xAt = (i) => L + (i + 0.5) * slotW;
+    const yScore = (v) => T + ((10 - Math.max(0, Math.min(10, v))) / 10) * plotH;
+    const yCp = (v) => T + ((100 - Math.max(0, Math.min(100, v))) / 100) * plotH;
+
+    const grid = [0, 2.5, 5, 7.5, 10].map((v, idx) => {
+      const y = yScore(v).toFixed(1);
+      const cpPct = idx * 25;
+      return `<line class="ue2e-grid" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}"/>`
+        + `<text class="ue2e-axis-txt ue2e-y-left" x="${L - 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end">${v.toFixed(v % 1 ? 1 : 0)}</text>`
+        + `<text class="ue2e-axis-txt ue2e-y-right" x="${W - R + 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="start">${cpPct}%</text>`;
+    }).join('');
+
+    let aiLine = '', aiArea = '', aiPts = [], cpLine = '', cpStarted = false;
+    const dots = [], hits = [];
+    let prevAi = null, prevCp = null;
+    dailyAsc.forEach((r, i) => {
+      const cx = xAt(i);
+      const ai = r.ai?.avgScore;
+      const cp = r.checkpoints?.passRate;
+      const aiDrop = ai != null && prevAi != null && (prevAi - ai) >= 0.5;
+      const tipText = [
+        `${r.day}${dmVersionOf(r.createdAt) ? ` · ${dmVersionOf(r.createdAt)}` : ''}`,
+        ai != null ? `AI 综合均分：${ai.toFixed(2)} / 10${prevAi != null ? `（${ai - prevAi >= 0 ? '+' : ''}${(ai - prevAi).toFixed(2)}）` : ''}` : 'AI 均分：—',
+        cp != null ? `检查点通过率：${cp.toFixed(1)}%（${r.checkpoints?.passed ?? 0}/${r.checkpoints?.total ?? 0}）${prevCp != null ? `（${cp - prevCp >= 0 ? '+' : ''}${(cp - prevCp).toFixed(1)}%）` : ''}` : '检查点：—',
+        r.ai?.abnormalTurns != null ? `AI 异常轮次：${r.ai.abnormalTurns}` : '',
+        r.latency?.e2eMedianMs != null ? `端云 E2E 中位耗时：${msText(r.latency.e2eMedianMs)}` : '',
+      ].filter(Boolean).join('\n');
+
+      if (cp != null) {
+        const cy = yCp(cp);
+        cpLine += `${cpStarted ? 'L' : 'M'}${cx.toFixed(1)},${cy.toFixed(1)} `;
+        cpStarted = true;
+        dots.push(`<circle class="ue2e-dot-cp" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.4"/>`);
+        prevCp = cp;
+      } else {
+        cpStarted = false;
+      }
+      if (ai != null) {
+        const cy = yScore(ai);
+        aiLine += `${aiPts.length ? 'L' : 'M'}${cx.toFixed(1)},${cy.toFixed(1)} `;
+        aiPts.push([cx, cy]);
+        if (aiDrop) dots.push(`<circle class="ue2e-dot-reg-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5"/>`);
+        dots.push(`<circle class="ue2e-dot-ai${aiDrop ? ' regressed' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2"/>`);
+        if (count <= 10 || i === count - 1 || aiDrop) {
+          dots.push(`<text class="ue2e-val-lbl${aiDrop ? ' regressed' : ''}" x="${cx.toFixed(1)}" y="${Math.max(T + 10, cy - 9).toFixed(1)}" text-anchor="middle">${ai.toFixed(1)}</text>`);
+        }
+        prevAi = ai;
+      }
+      hits.push(`<rect class="ue2e-hit" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
+    });
+    if (aiPts.length > 1) {
+      const baseY = (T + plotH).toFixed(1);
+      aiArea = `${aiPts.map(([x, y], idx) => `${idx ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} L${aiPts.at(-1)[0].toFixed(1)},${baseY} L${aiPts[0][0].toFixed(1)},${baseY} Z`;
+    }
+    const labelStep = count > 12 ? Math.ceil(count / 8) : 1;
+    const xAxis = dailyAsc.map((r, i) => {
+      if (i !== 0 && i !== count - 1 && i % labelStep !== 0) return '';
+      return `<text class="ue2e-axis-txt" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${esc(r.day.slice(5).replace('-', '/'))}</text>`;
+    }).join('');
+
+    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI 综合均分与检查点通过率趋势">${grid}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${aiArea ? `<path class="ue2e-area-ai" d="${aiArea}"/>` : ''}${cpLine ? `<path class="ue2e-line-cp" d="${cpLine}"/>` : ''}${aiLine ? `<path class="ue2e-line-ai" d="${aiLine}"/>` : ''}${dots.join('')}${xAxis}${hits.join('')}</svg></div>
+      <div class="legend ue2e-legend"><span><i style="background:var(--s1)"></i>AI 综合均分（左轴 0–10）</span><span><i style="background:var(--s3)"></i>检查点通过率（右轴 0–100%）</span></div>`;
+  }
+  function uiE2eDimensionsStrip(currentRun, prevRun) {
+    const dims = currentRun?.ai?.dimensions || {};
+    const keys = Object.keys(dims);
+    if (!keys.length) return '';
+    const prevDims = prevRun?.ai?.dimensions || {};
+    const ordered = ['answer_quality', 'interaction_naturalness', 'speed', 'ui_aesthetics']
+      .filter((k) => keys.includes(k))
+      .concat(keys.filter((k) => !['answer_quality', 'interaction_naturalness', 'speed', 'ui_aesthetics'].includes(k)));
+    return `<div class="ue2e-dims">${ordered.map((k) => {
+      const v = Number(dims[k]);
+      const p = prevDims[k] != null ? Number(prevDims[k]) : null;
+      const tone = v >= 8 ? 'good' : v >= 6.5 ? 'warn' : 'bad';
+      return `<div class="ue2e-dim-item"><div class="ue2e-dim-head"><span>${esc(uiE2eDimName(k))}</span><strong class="num">${v.toFixed(2)}</strong>${uiE2eDelta(v, p, { digits: 2 })}</div><div class="ue2e-dim-track"><span class="ue2e-dim-fill ${tone}" style="width:${Math.max(0, Math.min(100, v * 10)).toFixed(1)}%"></span></div></div>`;
+    }).join('')}</div>`;
+  }
+  function uiE2eIssuesPanel(currentRun, prevRun, diff, catSummary) {
+    const cases = currentRun?.cases || [];
+    const failed = cases.filter((c) => c.outcome === 'fail');
+    const blocked = cases.filter((c) => c.outcome === 'blocked');
+    const activeCat = STATE.uiE2eView.category;
+
+    const catBar = catSummary.length
+      ? `<div class="ue2e-cat-strip" role="group" aria-label="按场景分类筛选">${catSummary.map((c) => {
+          const active = activeCat === c.category;
+          const tone = c.fail ? 'bad' : c.blocked ? 'warn' : 'good';
+          return `<button type="button" class="ue2e-cat-chip ${tone}${active ? ' active' : ''}" data-ue2e-cat-pick="${esc(c.category)}" aria-pressed="${active}"><span>${esc(uiE2eCatName(c.category))}</span><strong>${c.pass}/${c.total}</strong></button>`;
+        }).join('')}${activeCat ? '<button type="button" class="btn small" data-ue2e-cat-pick="">清除分类筛选</button>' : ''}</div>`
+      : '';
+
+    const changeStrip = prevRun
+      ? `<div class="ue2e-changes">
+          <span class="ue2e-change-pill ${diff.regressed.length ? 'bad' : 'muted'}">较前日新增退化 <b>${diff.regressed.length}</b></span>
+          <span class="ue2e-change-pill ${diff.persistent.length ? 'warn' : 'muted'}">持续异常 <b>${diff.persistent.length}</b></span>
+          <span class="ue2e-change-pill ${diff.recovered.length ? 'good' : 'muted'}">今日恢复 <b>${diff.recovered.length}</b></span>
+          ${diff.regressed.length ? `<span class="ue2e-change-names bad-text">退化：${diff.regressed.slice(0, 6).map((x) => esc(x.curr.name || x.curr.id)).join('、')}${diff.regressed.length > 6 ? ' 等' : ''}</span>` : ''}
+          ${diff.recovered.length ? `<span class="ue2e-change-names good-text">恢复：${diff.recovered.slice(0, 6).map((x) => esc(x.curr.name || x.curr.id)).join('、')}${diff.recovered.length > 6 ? ' 等' : ''}</span>` : ''}
+        </div>`
+      : '';
+
+    const renderIssueList = (rows, kind) => {
+      const isBlocked = kind === 'blocked';
+      return `<div class="ue2e-issue-list">${rows.map((c) => {
+        const streak = diff.streaks.get(c.id) || 0;
+        const isReg = diff.regressedIds.has(c.id);
+        const href = uiE2eReportHref(currentRun, c);
+        const cps = (c.failedCheckpoints || []).length
+          ? `<div class="ue2e-issue-cps">${c.failedCheckpoints.map((cp) => `<span class="ue2e-cp-chip">${esc(cp)}</span>`).join('')}</div>`
+          : '';
+        const detail = isBlocked
+          ? (c.blockedReason || c.verdict || '环境或平台前置阻塞，详见执行报告')
+          : (c.verdict || (c.failedCheckpoints?.length ? '' : '步骤或检查点未通过，详见执行报告'));
+        return `<article class="ue2e-issue-card ${isBlocked ? 'blocked' : 'fail'}">
+          <div class="ue2e-issue-top">
+            <div class="ue2e-issue-title">
+              ${badge(isBlocked ? 'BLOCKED' : (c.statusBadge || 'FAIL'), isBlocked ? 'warn' : 'bad')}
+              ${isReg ? badge('今日新增退化', 'bad') : (streak >= 2 ? badge(`连续 ${streak} 天异常`, 'warn') : '')}
+              <strong>${esc(c.name || c.id)}</strong>
+              <code>${esc(c.id)}</code>
+            </div>
+            <div class="ue2e-issue-meta">
+              <span class="ue2e-tag">${esc(uiE2eCatName(c.category))}</span>
+              <span>步骤 ${c.stepsPassed}/${c.stepsTotal}</span>
+              <span>检查点 ${c.cpPassed}/${c.cpTotal}</span>
+              ${c.aiScore != null ? `<span>AI <b>${c.aiScore.toFixed(1)}</b></span>` : ''}
+              ${c.instanceId ? `<code>${esc(c.instanceId)}</code>` : ''}
+              ${href ? link(href, '查看报告 ↗', ' class="btn small"') : ''}
+            </div>
+          </div>
+          ${cps}
+          ${detail ? `<p class="ue2e-issue-detail">${esc(detail)}</p>` : ''}
+        </article>`;
+      }).join('')}</div>`;
+    };
+
+    let body = catBar + changeStrip;
+    if ((currentRun?.issues || []).length) {
+      body += `<div class="banner warn" style="margin:10px 0"><span class="icon">▲</span><div><div class="title">运行级告警</div><div>${currentRun.issues.map((m) => esc(m)).join(' · ')}</div></div></div>`;
+    }
+    if (!failed.length && !blocked.length) {
+      if ((currentRun?.counts?.executed || 0) > 0) {
+        body += `<div class="ue2e-all-pass"><strong>✓ 全部 ${n(currentRun.counts.executed)} 个场景严格通过</strong><span>产品失败 0 · 环境阻塞 0 · 检查点 ${n(currentRun.checkpoints?.passed)}/${n(currentRun.checkpoints?.total)}</span></div>`;
+      } else {
+        body += empty('该次运行没有产生逐场景结果，请查看上方运行告警或 GitHub Actions 日志。');
+      }
+    } else {
+      if (failed.length) {
+        body += `<div class="ue2e-issue-group"><h4>产品失败 · FAIL <span class="sub">${n(failed.length)} 个场景（优先排查产品或回归缺陷）</span></h4>${renderIssueList(failed, 'fail')}</div>`;
+      }
+      if (blocked.length) {
+        body += `<div class="ue2e-issue-group"><h4>环境 / 平台阻塞 · BLOCKED <span class="sub">${n(blocked.length)} 个场景（与产品逻辑失败分开统计）</span></h4>${renderIssueList(blocked, 'blocked')}</div>`;
+      }
+    }
+    if (diff.rankedHotspots.length) {
+      body += `<details class="ue2e-hotspots"><summary>窗口内高频异常场景排行 <span class="sub">共 ${n(diff.rankedHotspots.length)} 个场景出现过失败或阻塞</span></summary>${table('t-ue2e-hotspots', [
+        { key: 'name', label: '场景', render: (h) => `<strong>${esc(h.name)}</strong> <code class="muted">${esc(h.id)}</code>` },
+        { key: 'category', label: '分类', render: (h) => `<span class="ue2e-tag">${esc(uiE2eCatName(h.category))}</span>` },
+        { key: 'nonPassRate', label: '异常率', num: true, render: (h) => `${ratioBar(h.nonPassRate, h.nonPassRate >= 50 ? 'bad' : 'warn')}${pct(h.nonPassRate)}` },
+        { key: 'fail', label: 'FAIL 次数', num: true, render: (h) => h.fail ? `<span class="bad">${n(h.fail)}</span>` : '0' },
+        { key: 'blocked', label: 'BLOCKED 次数', num: true },
+        { key: 'runs', label: '窗口运行', num: true },
+        { key: 'lastReason', label: '最近异常摘要', sortable: false, render: (h) => `<span class="muted">${esc(h.lastReason || '—')}</span>` },
+      ], diff.rankedHotspots.slice(0, 15), { defaultSort: { key: 'nonPassRate', dir: 'desc' } })}</details>`;
+    }
+    return `<div id="ui-e2e-issues" class="card ue2e-issues-card"><h3>当前问题与回退聚焦 <span class="sub">按「产品失败」与「环境阻塞」分列 · 自动识别新增退化与连续失败</span></h3>${body}</div>`;
+  }
+  function uiE2eScenarioMatrix(catalog, currentRun, dailyDesc, diff) {
+    const view = STATE.uiE2eView;
+    const matrixDays = dailyDesc.slice(0, 14);
+    const curMap = new Map((currentRun?.cases || []).map((c) => [c.id, c]));
+    const allItems = (catalog || []).length
+      ? catalog
+      : (currentRun?.cases || []).map((c) => ({ id: c.id, name: c.name, category: c.category }));
+    const cats = [...new Set(allItems.map((c) => c.category).filter(Boolean))].sort();
+
+    const failCnt = allItems.filter((c) => curMap.get(c.id)?.outcome === 'fail').length;
+    const blkCnt = allItems.filter((c) => curMap.get(c.id)?.outcome === 'blocked').length;
+    const chgCnt = allItems.filter((c) => diff.regressedIds.has(c.id) || diff.recoveredIds.has(c.id)).length;
+
+    const q = (view.q || '').trim().toLowerCase();
+    const filtered = allItems.filter((item) => {
+      const cur = curMap.get(item.id);
+      if (view.filter === 'fail' && cur?.outcome !== 'fail') return false;
+      if (view.filter === 'blocked' && cur?.outcome !== 'blocked') return false;
+      if (view.filter === 'changed' && !diff.regressedIds.has(item.id) && !diff.recoveredIds.has(item.id)) return false;
+      if (view.category && item.category !== view.category) return false;
+      if (q && !`${item.id} ${item.name} ${uiE2eCatName(item.category)} ${cur?.verdict || ''} ${cur?.blockedReason || ''} ${(cur?.failedCheckpoints || []).join(' ')}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    // Surface current FAIL / BLOCKED scenarios first so problems never hide at the bottom.
+    const outcomeRank = (id) => {
+      const o = curMap.get(id)?.outcome;
+      return o === 'fail' ? 0 : o === 'blocked' ? 1 : o === 'pass' ? 2 : 3;
+    };
+    filtered.sort((a, b) => outcomeRank(a.id) - outcomeRank(b.id) || a.id.localeCompare(b.id));
+
+    const toolbar = `<div class="ue2e-matrix-bar">
+      <div class="seg" role="group" aria-label="按当前结果筛选">
+        <button type="button" class="${view.filter === 'all' ? 'on' : ''}" data-ue2e-filter="all">全部 (${n(allItems.length)})</button>
+        <button type="button" class="${view.filter === 'fail' ? 'on' : ''}" data-ue2e-filter="fail">仅失败 FAIL (${n(failCnt)})</button>
+        <button type="button" class="${view.filter === 'blocked' ? 'on' : ''}" data-ue2e-filter="blocked">仅阻塞 BLOCKED (${n(blkCnt)})</button>
+        <button type="button" class="${view.filter === 'changed' ? 'on' : ''}" data-ue2e-filter="changed">有变化 (${n(chgCnt)})</button>
+      </div>
+      <select data-ue2e-category aria-label="按场景分类筛选">
+        <option value="">全部分类</option>
+        ${cats.map((cat) => `<option value="${esc(cat)}"${view.category === cat ? ' selected' : ''}>${esc(uiE2eCatName(cat))}</option>`).join('')}
+      </select>
+      <input type="search" data-ue2e-q value="${esc(view.q || '')}" placeholder="搜索场景名 / ID / 失败原因" aria-label="搜索 UI E2E 场景">
+    </div>`;
+
+    if (!filtered.length) {
+      return `<div id="ui-e2e-matrix" class="card"><h3>场景 × 每日状态矩阵 <span class="sub">共 ${n(allItems.length)} 场景 · 最近 ${n(matrixDays.length)} 天</span></h3>${toolbar}${empty('当前筛选条件下没有匹配的场景')}</div>`;
+    }
+
+    const head = matrixDays.map((r) => {
+      const p = r.counts?.pass ?? 0, ex = r.counts?.executed ?? 0;
+      const isCur = String(r.runId) === String(currentRun?.runId);
+      return `<th class="ue2e-day-col${isCur ? ' current' : ''}"><span>${esc(r.day.slice(5).replace('-', '/'))}</span><small>${ex ? `${p}/${ex}` : '无数据'}</small></th>`;
+    }).join('');
+
+    const rows = filtered.map((item) => {
+      const streak = diff.streaks.get(item.id) || 0;
+      const isReg = diff.regressedIds.has(item.id);
+      const isRec = diff.recoveredIds.has(item.id);
+      let winPass = 0, winRun = 0;
+      const cells = matrixDays.map((r) => {
+        const c = (r.cases || []).find((x) => x.id === item.id);
+        if (!c) return '<td class="ue2e-cell empty"><span class="muted">·</span></td>';
+        winRun += 1;
+        if (c.outcome === 'pass') winPass += 1;
+        const mark = c.outcome === 'pass' ? '✓' : c.outcome === 'blocked' ? '!' : '✕';
+        const tone = c.outcome === 'pass' ? 'good' : c.outcome === 'blocked' ? 'warn' : 'bad';
+        const sub = c.aiScore != null ? c.aiScore.toFixed(1) : (c.durationS != null ? `${Math.round(c.durationS)}s` : '');
+        const href = uiE2eReportHref(r, c);
+        const detail = [
+          `${r.day} · ${item.name} (${item.id})`,
+          `结果：${c.statusBadge || c.outcome.toUpperCase()} · 步骤 ${c.stepsPassed}/${c.stepsTotal} · 检查点 ${c.cpPassed}/${c.cpTotal}`,
+          c.aiScore != null ? `AI 评分：${c.aiScore.toFixed(2)} / 10` : '',
+          c.durationS != null ? `耗时：${dur(c.durationS)}${c.instanceId ? ` · 节点 ${c.instanceId}` : ''}` : '',
+          c.blockedReason ? `阻塞原因：${c.blockedReason}` : '',
+          (c.failedCheckpoints || []).length ? `失败检查点：${c.failedCheckpoints.join('；')}` : '',
+          c.verdict ? `裁判摘要：${c.verdict}` : '',
+          href ? '点击打开 Control Plane 详细报告' : '',
+        ].filter(Boolean).join('\n');
+        const inner = `<span class="ue2e-mark ${tone}">${mark}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`;
+        return `<td class="ue2e-cell ${c.outcome}">${href
+          ? `<a class="ue2e-cell-link" href="${esc(href)}" target="_blank" rel="noopener"${tip(detail)}>${inner}</a>`
+          : `<span class="ue2e-cell-link" tabindex="0"${tip(detail)}>${inner}</span>`}</td>`;
+      }).join('');
+      const rateBadge = winRun ? `<span class="muted">${Math.round((winPass / winRun) * 100)}% (${winPass}/${winRun})</span>` : '';
+      const flags = `${isReg ? ` ${badge('退化', 'bad')}` : ''}${isRec ? ` ${badge('恢复', 'good')}` : ''}${!isReg && streak >= 2 ? ` ${badge(`连败${streak}天`, 'warn')}` : ''}`;
+      return `<tr><th scope="row" class="ue2e-sc-col"><div class="ue2e-sc-name">${esc(item.name || item.id)}${flags}</div><div class="ue2e-sc-meta"><code>${esc(item.id)}</code> · <span class="ue2e-tag">${esc(uiE2eCatName(item.category))}</span> · ${rateBadge}</div></th>${cells}</tr>`;
+    }).join('');
+
+    return `<div id="ui-e2e-matrix" class="card ue2e-matrix-card"><h3>场景 × 每日状态矩阵 <span class="sub">显示 ${n(filtered.length)} / ${n(allItems.length)} 场景 · 失败与阻塞置顶 · 单元格数字为 AI 分数（点击可直达报告）</span></h3>${toolbar}<div class="table-wrap ue2e-matrix-wrap"><table class="ue2e-matrix-table"><thead><tr><th class="ue2e-sc-col">场景 / 分类 / 窗口通过率</th>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }
+  function uiE2eDailyTable(dailyDesc, currentRun) {
+    return `<div class="card"><h3>每日运行概览 <span class="sub">Asia/Shanghai 自然日 · 同日多轮取最新有效运行</span></h3>${table('t-ue2e-daily', [
+      { key: 'day', label: '日期', render: (r) => `<span class="nowrap">${esc(r.day)}${String(r.runId) === String(currentRun?.runId) ? ` ${badge('当前', 'info')}` : ''}</span>` },
+      { key: 'dmVersion', label: '版本', sortable: false, render: (r) => dmVersionOf(r.createdAt) ? badge(dmVersionOf(r.createdAt), 'none') : '<span class="muted">—</span>' },
+      { key: 'branch', label: '分支 / 提交', render: (r) => `<span class="nowrap"><code>${esc(r.branch || '—')}</code>${r.headSha ? ` <span class="muted mono">${esc(r.headSha.slice(0, 7))}</span>` : ''}</span>` },
+      { key: 'runId', label: '运行', render: (r) => `${r.url ? link(r.url, `#${esc(r.runNumber || r.runId)}`) : `#${esc(r.runId)}`}${r.dayRuns > 1 ? ` <span class="muted">${r.dayRuns}轮</span>` : ''}` },
+      { key: 'passRate', label: '严格通过率', num: true, render: (r) => r.counts?.passRate == null ? '—' : `${ratioBar(r.counts.passRate, r.counts.passRate === 100 ? 'good' : r.counts.passRate >= 80 ? 'warn' : 'bad')}${pct(r.counts.passRate)}`, sort: (r) => r.counts?.passRate ?? -1 },
+      { key: 'counts', label: 'PASS / FAIL / BLK', num: true, sortable: false, render: (r) => `<span class="nowrap"><span class="good-text">${n(r.counts?.pass)}</span> / <span class="${r.counts?.fail ? 'bad-text' : 'muted'}">${n(r.counts?.fail)}</span> / <span class="${r.counts?.blocked ? 'warn-text' : 'muted'}">${n(r.counts?.blocked)}</span></span>` },
+      { key: 'cpRate', label: '检查点', num: true, render: (r) => r.checkpoints?.total ? `${pct(r.checkpoints.passRate)} <span class="muted">(${r.checkpoints.passed}/${r.checkpoints.total})</span>` : '—', sort: (r) => r.checkpoints?.passRate ?? -1 },
+      { key: 'aiScore', label: 'AI 均分', num: true, render: (r) => r.ai?.avgScore == null ? '—' : `<b>${r.ai.avgScore.toFixed(2)}</b>`, sort: (r) => r.ai?.avgScore ?? -1 },
+      { key: 'wallDurationS', label: '测试耗时', num: true, render: (r) => dur(r.wallDurationS), sort: (r) => r.wallDurationS ?? Infinity },
+      { key: 'startup', label: '预热耗时', num: true, render: (r) => r.startup?.elapsedS != null ? `${dur(r.startup.elapsedS)} <span class="muted">(${r.startup.ready}/${r.startup.total})</span>` : '—', sort: (r) => r.startup?.elapsedS ?? Infinity },
+    ], dailyDesc, { defaultSort: null })}</div>`;
+  }
+  function uiE2eInstancesDetails(currentRun) {
+    const entries = Object.entries(currentRun?.instances || {}).map(([id, st]) => ({ id, ...st }));
+    if (!entries.length) return '';
+    return `<details class="card ue2e-instances"><summary>集群执行节点负载分布 <span class="sub">${n(entries.length)} 个节点 · 动态调度（${esc(currentRun.scheduling || 'dynamic_suite')}）</span></summary>${table('t-ue2e-inst', [
+      { key: 'id', label: '节点', render: (x) => `<code>${esc(x.id)}</code>` },
+      { key: 'runs', label: '执行场景', num: true },
+      { key: 'pass', label: 'PASS', num: true, render: (x) => `<span class="good-text">${n(x.pass)}</span>` },
+      { key: 'fail', label: 'FAIL', num: true, render: (x) => x.fail ? `<span class="bad-text">${n(x.fail)}</span>` : '0' },
+      { key: 'blocked', label: 'BLOCKED', num: true },
+      { key: 'durationS', label: '累计执行时长', num: true, render: (x) => dur(x.durationS) },
+    ], entries, { defaultSort: null })}</details>`;
+  }
+  function uiE2eFullSection() {
+    const isDigitalMate = String(STATE.snap?.repo || '').toLowerCase() === 'openjiuwen-ai/digitalmate';
+    const doc = STATE.uiE2eFull;
+    if (!doc && !isDigitalMate) return '';
+    if (!doc || !Array.isArray(doc.runs) || !doc.runs.length) {
+      return `<div id="ui-e2e-full" data-ui-e2e-full class="ue2e-section">
+        ${sectionHead('UI E2E 全量每日质量看板（35 场景 · 端云实测）', '自动采集 ui-e2e-full-nightly.yml 每日执行结果、严格通过率与 AI 质量趋势')}
+        <div class="card ue2e-empty-card">
+          <h3>等待首次 UI E2E Full 数据同步</h3>
+          <p class="muted">看板已接入 <code>data/ui-e2e-full/history.json</code>，支持每日严格通过率趋势图、AI 四维评分曲线、新增退化识别、产品失败 / 环境阻塞分列和 35 场景每日矩阵。</p>
+          <div class="filters">
+            <a class="btn primary small" href="https://github.com/openJiuwen-ai/DigitalMate/actions/workflows/ui-e2e-full-nightly.yml" target="_blank" rel="noopener">查看 DigitalMate UI E2E Full 运行 ↗</a>
+            <a class="btn small" href="https://github.com/agent-CI-Infra/dashboard/actions/workflows/collect-digitalmate-ui-e2e.yml" target="_blank" rel="noopener">打开 Dashboard 采集任务 ↗</a>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    const view = STATE.uiE2eView;
+    const allRuns = doc.runs;
+    const branches = [...new Set(allRuns.map((r) => r.branch).filter(Boolean))];
+    if (view.branch && !branches.includes(view.branch)) view.branch = '';
+    const branchRuns = view.branch ? allRuns.filter((r) => r.branch === view.branch) : allRuns;
+    const fullDaily = uiE2eDailySeries(branchRuns);
+    const rangeN = Number(view.range) || 0;
+    const dailyDesc = rangeN > 0 ? fullDaily.desc.slice(0, rangeN) : fullDaily.desc;
+    const dailyAsc = dailyDesc.slice().reverse();
+
+    if (view.runId && !branchRuns.some((r) => String(r.runId) === String(view.runId))) view.runId = '';
+    const newest = branchRuns[0];
+    const currentRun = view.runId
+      ? branchRuns.find((r) => String(r.runId) === String(view.runId))
+      : (branchRuns.find(uiE2eIsDataRun) || newest);
+    const curDayIdx = dailyDesc.findIndex((r) => r.day === (currentRun?.day || scoreDay(currentRun?.createdAt)));
+    const prevRun = (curDayIdx >= 0 ? dailyDesc.slice(curDayIdx + 1) : dailyDesc).find(uiE2eIsDataRun) || null;
+    const diff = uiE2eAnalyzeDiff(currentRun, prevRun, dailyDesc);
+
+    const catMap = new Map();
+    for (const c of currentRun?.cases || []) {
+      const cat = c.category || 'other';
+      const b = catMap.get(cat) || { category: cat, total: 0, pass: 0, fail: 0, blocked: 0 };
+      b.total += 1;
+      if (c.outcome === 'pass') b.pass += 1;
+      else if (c.outcome === 'blocked') b.blocked += 1;
+      else b.fail += 1;
+      catMap.set(cat, b);
+    }
+    const catSummary = [...catMap.values()].sort((a, b) => (b.fail + b.blocked) - (a.fail + a.blocked) || a.category.localeCompare(b.category));
+
+    const c = currentRun?.counts || {};
+    const cp = currentRun?.checkpoints || {};
+    const ai = currentRun?.ai || {};
+    const pCounts = prevRun?.counts || {};
+    const pCp = prevRun?.checkpoints || {};
+    const pAi = prevRun?.ai || {};
+    const scSrc = currentRun?.scenarioSource;
+    const scSrcText = scSrc?.branch ? `${scSrc.branch}@${(scSrc.commit || '').slice(0, 7)} (${scSrc.path || 'tests/e2e/lab'})` : 'local';
+    const deployText = (currentRun?.deployBuilds || []).join(', ') || '—';
+
+    const statusHero = c.executed === 0
+      ? badge('未产出用例数据', 'bad')
+      : c.fail > 0
+        ? badge(`存在 ${c.fail} 个产品失败`, 'bad')
+        : c.blocked > 0
+          ? badge(`存在 ${c.blocked} 个环境阻塞`, 'warn')
+          : badge('全部严格通过', 'good');
+
+    const controls = `<div class="ue2e-controls">
+      <div class="ue2e-controls-left">
+        <div class="ue2e-meta-line">
+          ${statusHero}
+          ${dmVersionBadge(currentRun.createdAt)}
+          <span>分支 <code>${esc(currentRun.branch || '—')}</code></span>
+          <span>运行 ${currentRun.url ? link(currentRun.url, `#${esc(currentRun.runNumber || currentRun.runId)}`) : `#${esc(currentRun.runId)}`}</span>
+          <span>${esc(shortDateTime(currentRun.createdAt))}</span>
+          ${currentRun.controlPlaneUrl ? link(currentRun.controlPlaneUrl, 'Control Plane ↗') : ''}
+        </div>
+        <div class="ue2e-meta-sub muted">部署构建 <code>${esc(deployText)}</code> · 用例来源 <code>${esc(scSrcText)}</code>${currentRun.startup ? ` · 预热 ${currentRun.startup.ready}/${currentRun.startup.total} (${dur(currentRun.startup.elapsedS)}，不计入测试耗时)` : ''}</div>
+      </div>
+      <div class="ue2e-controls-right">
+        ${branches.length > 1 ? `<select data-ue2e-branch aria-label="筛选分支"><option value="">全部分支 (${branches.length})</option>${branches.map((b) => `<option value="${esc(b)}"${view.branch === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>` : ''}
+        <select data-ue2e-run aria-label="切换查看运行">
+          <option value="">最新有效运行</option>
+          ${branchRuns.slice(0, 30).map((r) => `<option value="${esc(r.runId)}"${String(view.runId) === String(r.runId) ? ' selected' : ''}>${esc(`${r.day || ''} · #${r.runNumber || r.runId} · ${r.counts?.passRate != null ? `${r.counts.passRate}% (${r.counts.pass}/${r.counts.executed})` : r.conclusion}`)}</option>`).join('')}
+        </select>
+        <div class="seg" role="group" aria-label="趋势时间范围">
+          ${[[7, '7天'], [14, '14天'], [30, '30天'], [0, '全部']].map(([val, lbl]) => `<button type="button" class="${Number(view.range) === val ? 'on' : ''}" data-ue2e-range="${val}">${lbl}</button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+    const kpiHtml = tiles([
+      {
+        label: '严格通过率',
+        tag: prevRun ? uiE2eDelta(c.passRate, pCounts.passRate, { suffix: '%', digits: 1 }) : '',
+        value: c.passRate == null ? '—' : pct(c.passRate),
+        sub: `PASS ${n(c.pass)} / ${n(c.executed)}${c.expected && c.expected !== c.executed ? `（计划 ${n(c.expected)}）` : ''}`,
+        tone: c.passRate === 100 && c.executed > 0 ? 'good' : (c.fail > 0 ? 'bad' : 'warn'),
+      },
+      {
+        label: '失败 / 阻塞',
+        tag: diff.regressed.length ? badge(`+${diff.regressed.length} 退化`, 'bad') : (diff.recovered.length ? badge(`${diff.recovered.length} 恢复`, 'good') : ''),
+        value: `<span class="${c.fail ? 'bad-text' : ''}">${n(c.fail)}</span><small> FAIL · </small><span class="${c.blocked ? 'warn-text' : ''}">${n(c.blocked)}</span><small> BLK</small>`,
+        sub: c.fail || c.blocked ? '产品缺陷与环境阻塞严格分离' : '当前无产品失败与环境阻塞',
+        tone: c.fail ? 'bad' : (c.blocked ? 'warn' : 'good'),
+      },
+      {
+        label: '检查点通过率',
+        tag: prevRun ? uiE2eDelta(cp.passRate, pCp.passRate, { suffix: '%', digits: 1 }) : '',
+        value: cp.passRate == null ? '—' : pct(cp.passRate),
+        sub: `${n(cp.passed)} / ${n(cp.total)}${(cp.scriptTotal || cp.agentTotal) ? ` · 脚本 ${cp.scriptPassed}/${cp.scriptTotal} · AI ${cp.agentPassed}/${cp.agentTotal}` : ''}`,
+        tone: cp.failed === 0 && cp.total > 0 ? 'good' : 'warn',
+      },
+      {
+        label: 'AI 综合均分',
+        tag: prevRun ? uiE2eDelta(ai.avgScore, pAi.avgScore, { digits: 2 }) : '',
+        value: ai.avgScore == null ? '—' : `${ai.avgScore.toFixed(2)}<small>/ 10</small>`,
+        sub: `已评分 ${n(ai.scoredCount)} 场景 · 异常轮次 ${n(ai.abnormalTurns ?? 0)}`,
+        tone: ai.avgScore != null ? (ai.avgScore >= 8 ? 'good' : ai.avgScore >= 6.5 ? 'warn' : 'bad') : '',
+      },
+      {
+        label: '测试耗时 / 响应',
+        value: dur(currentRun.wallDurationS),
+        sub: `${currentRun.latency?.e2eMedianMs != null ? `E2E 中位 ${msText(currentRun.latency.e2eMedianMs)}` : (currentRun.latency?.firstFeedbackMedianMs != null ? `首字中位 ${msText(currentRun.latency.firstFeedbackMedianMs)}` : '6 节点动态并发')}${currentRun.startup?.elapsedS != null ? ` · 预热 ${dur(currentRun.startup.elapsedS)}` : ''}`,
+      },
+    ]);
+
+    const newestBanner = !view.runId && newest && !uiE2eIsDataRun(newest)
+      ? `<div class="banner warn" style="margin-bottom:10px"><span class="icon">▲</span><div><div class="title">最新触发 ${conclusionBadge(newest.conclusion)} 未产生逐场景结果</div><div>${esc(newest.issues?.[0] || '下方默认展示最近一次有效运行，可通过右上角切换查看该次失败运行。')}</div></div></div>`
+      : '';
+
+    const chartsHtml = `<div class="grid ue2e-charts-grid">
+      ${card('每日 E2E 通过率与三态分布趋势', uiE2ePassTrendChart(dailyAsc), { sub: `近 ${n(dailyAsc.length)} 个执行日 · Asia/Shanghai · 柱体为 PASS/FAIL/BLOCKED` })}
+      ${card('关键质量分数趋势（AI 均分 & 检查点）', uiE2eScoreTrendChart(dailyAsc) + uiE2eDimensionsStrip(currentRun, prevRun), { sub: 'AI 均分（0–10）+ 检查点通过率 + AI 四维得分' })}
+    </div>`;
+
+    return `<div id="ui-e2e-full" data-ui-e2e-full class="ue2e-section">
+      ${sectionHead('UI E2E 全量每日质量看板（35 场景 · 端云实测）', `已采集 ${n(allRuns.length)} 次运行 · 覆盖 ${n(fullDaily.desc.length)} 个执行日 · 更新于 ${esc(shortDateTime(doc.updatedAt))}`)}
+      ${newestBanner}
+      <div class="card ue2e-hero-card">${controls}</div>
+      ${kpiHtml}
+      ${chartsHtml}
+      ${uiE2eIssuesPanel(currentRun, prevRun, diff, catSummary)}
+      ${uiE2eScenarioMatrix(doc.catalog, currentRun, dailyDesc, diff)}
+      ${uiE2eDailyTable(dailyDesc, currentRun)}
+      ${uiE2eInstancesDetails(currentRun)}
+    </div>`;
+  }
+  function rerenderUiE2eFull() {
+    const box = document.querySelector('[data-ui-e2e-full]');
+    if (!box) return;
+    const focus = document.activeElement;
+    const isSearch = focus?.matches?.('[data-ue2e-q]');
+    const pos = isSearch ? focus.selectionStart : null;
+    box.outerHTML = uiE2eFullSection();
+    if (isSearch) {
+      const again = document.querySelector('[data-ue2e-q]');
+      again?.focus({ preventScroll: true });
+      if (again && pos != null) try { again.setSelectionRange(pos, pos); } catch (e) { /* ignore */ }
+    }
+  }
+  // --- End UI E2E Full ---
+
   function renderTests(sec, line) {
     const d = sec?.data;
+    const isDigitalMate = String(STATE.snap?.repo || '').toLowerCase() === 'openjiuwen-ai/digitalmate';
     let html = sectionState(sec, 'E2E');
+    if (isDigitalMate) {
+      html += `<nav class="ue2e-jump-nav" aria-label="E2E 页面分区导航">
+        <button type="button" data-ue2e-jump="ui-e2e-full">UI E2E 趋势</button>
+        <button type="button" data-ue2e-jump="ui-e2e-issues">问题与回退</button>
+        <button type="button" data-ue2e-jump="ui-e2e-matrix">35 场景矩阵</button>
+        <button type="button" data-ue2e-jump="legacy-nightly-perf">用例性能 Profiling</button>
+        <button type="button" data-ue2e-jump="legacy-real-e2e">Real E2E 评分</button>
+        <button type="button" data-ue2e-jump="legacy-test-assets">测试资产分布</button>
+      </nav>`;
+    }
+    html += uiE2eFullSection();
     if (!d) return html;
     const tree = d.tree;
-    html += nightlyCollectionEntry();
-    html += performanceSection();
-    html += e2eRecordsSection();
-    html += realScoresSection(d.executed, d.score_history, d.score_runs, d.mock_real_e2e, d.local_artifact_preview, d.score_report);
+    html += `<div id="legacy-nightly-perf">${nightlyCollectionEntry()}${performanceSection()}</div>`;
+    if (STATE.e2e || !isDigitalMate) html += e2eRecordsSection();
+    html += `<div id="legacy-real-e2e">${realScoresSection(d.executed, d.score_history, d.score_runs, d.mock_real_e2e, d.local_artifact_preview, d.score_report)}</div>`;
     html += taggedSection(d.tagged, line);
 
     // Distribution ----------------------------------------------------------
+    let assetsHtml = '';
     if (tree) {
       const layerSegs = Object.entries(tree.by_layer).map(([k, v]) => ({ name: LAYER_NAME[k] || k, value: v, color: LAYER_COLOR[k] || 'var(--muted)' }));
       const pkgs = tree.by_package.slice(0, 20).map((p) => ({ label: p.package, value: p.files, segments: Object.entries(p.layers).map(([k, v]) => ({ name: LAYER_NAME[k] || k, value: v, color: LAYER_COLOR[k] })) }));
-      html += `<div class="grid wide" style="margin-top:12px">
+      assetsHtml += `<div class="grid wide" style="margin-top:12px">
         ${card('按层分布', stack(layerSegs) + legend(layerSegs) + `<div class="muted" style="margin-top:12px">按语言 / 文件类型分布（同一批 ${n(tree.total)} 个文件，包含所有测试层）</div><div style="margin-top:6px">${bars(Object.entries(tree.by_language).map(([k, v]) => ({ label: k, value: v })))}</div>`, { sub: `测试相关文件共 ${n(tree.total)} 个；上方按层统计` })}
         ${card('按包 / 目录分布', bars(pkgs) + legend(layerSegs.map((s) => ({ name: s.name, color: s.color }))), { sub: '每行数字是该包 / 目录中的测试相关文件数' })}
       </div>`;
     }
 
-    html += sectionHead('按包的测试结构', '源文件数不含测试与 .d.ts；CI 用例只显示可映射到包的报告数量；覆盖率见 Coverage 页');
-    html += `<div class="card">${table('t-inv', [
+    assetsHtml += sectionHead('按包的测试结构', '源文件数不含测试与 .d.ts；CI 用例只显示可映射到包的报告数量；覆盖率见 Coverage 页');
+    assetsHtml += `<div class="card">${table('t-inv', [
       { key: 'package', label: '包', render: (p) => `<code>${esc(p.package)}</code>` },
       { key: 'tested', label: '状态', render: (p) => (p.tested ? badge('有测试', 'good') : badge('无测试', 'bad')), sort: (p) => (p.tested ? 1 : 0) },
       { key: 'source_files', label: '源文件', num: true },
@@ -1769,7 +2420,13 @@
       { key: 'ci_cases', label: 'CI 用例', num: true, render: (p) => (p.ci_cases == null ? '<span class="muted">—</span>' : `${n(p.ci_cases)}${p.ci_failed ? ` <span class="bad">(${p.ci_failed} 失败)</span>` : ''}`) },
       { key: 'layers', label: '层', render: (p) => Object.entries(p.layers).map(([k, v]) => `${k} ${v}`).join(' · '), sortable: false },
     ], d.inventory, { defaultSort: { key: 'ratio', dir: 'asc' } })}</div>`;
-    if (Object.keys(d.test_scripts || {}).length) html += `<div class="card" style="margin-top:12px"><h3>根 package.json 测试脚本</h3>${kv(Object.entries(d.test_scripts).map(([k, v]) => [k, `<code>${esc(v)}</code>`]))}</div>`;
+    if (Object.keys(d.test_scripts || {}).length) assetsHtml += `<div class="card" style="margin-top:12px"><h3>根 package.json 测试脚本</h3>${kv(Object.entries(d.test_scripts).map(([k, v]) => [k, `<code>${esc(v)}</code>`]))}</div>`;
+
+    if (isDigitalMate) {
+      html += `<details id="legacy-test-assets" class="card ue2e-assets-details"><summary>测试资产与文件分布 <span class="sub">${tree ? `测试相关文件 ${n(tree.total)} 个 · ` : ''}${n((d.inventory || []).length)} 个包（点击展开）</span></summary>${assetsHtml}</details>`;
+    } else {
+      html += assetsHtml;
+    }
     return html;
   }
 
@@ -1926,7 +2583,7 @@
   }
 
   // ------------------------------------------------------------ shell
-  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261202.8#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
+  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261203.1#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
   const activeTab = () => {
     const requested = location.hash.slice(1);
     const known = [...document.querySelectorAll('#tabs [data-tab]')].some(tab => (!tab.hidden || (!STATE.snap && DIGITALMATE_TABS[requested])) && tab.dataset.tab === requested);
@@ -2102,6 +2759,8 @@
       STATE.performance = await fetchJson('./data/e2e-performance/history.json?m='+bucket).catch(() => null);
       // Optional ST history published by collect-digitalmate-st; absent on other boards.
       STATE.st = await fetchJson('./data/st.json?m='+bucket).catch(() => null);
+      // Optional 35-scenario UI E2E Full nightly history; absent on other boards.
+      STATE.uiE2eFull = await fetchJson('./data/ui-e2e-full/history.json?m='+bucket).catch(() => null);
       STATE.e2eErrors.clear();
     } catch (err) {
       STATE.clientError = err.name === 'AbortError'
@@ -2138,16 +2797,63 @@
   }
   // ------------------------------------------------------------ events
   $('#tab-tests').addEventListener('input', (ev) => {
+    const ueQ = ev.target.closest('[data-ue2e-q]');
+    if (ueQ) {
+      STATE.uiE2eView.q = ueQ.value;
+      rerenderUiE2eFull();
+      return;
+    }
     const el = ev.target.closest('[data-e2e-filter]');
     if (!el) return;
     STATE.e2eFilter[el.dataset.e2eFilter] = el.value;
     renderE2EHistory();
   });
   $('#tab-tests').addEventListener('change', (ev) => {
+    if (ev.target.matches('[data-ue2e-branch]')) {
+      STATE.uiE2eView.branch = ev.target.value;
+      STATE.uiE2eView.runId = '';
+      rerenderUiE2eFull();
+      return;
+    }
+    if (ev.target.matches('[data-ue2e-run]')) {
+      STATE.uiE2eView.runId = ev.target.value;
+      rerenderUiE2eFull();
+      return;
+    }
+    if (ev.target.matches('[data-ue2e-category]')) {
+      STATE.uiE2eView.category = ev.target.value;
+      rerenderUiE2eFull();
+      return;
+    }
     if (ev.target.id !== 'nightly-run-id') return;
     applyNightlyView(ev.target.value);
   });
   document.addEventListener('click', (ev) => {
+    const ueJump = ev.target.closest('[data-ue2e-jump]');
+    if (ueJump) {
+      document.getElementById(ueJump.dataset.ue2eJump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const ueRange = ev.target.closest('[data-ue2e-range]');
+    if (ueRange) {
+      STATE.uiE2eView.range = Number(ueRange.dataset.ue2eRange) || 0;
+      rerenderUiE2eFull();
+      return;
+    }
+    const ueFilter = ev.target.closest('[data-ue2e-filter]');
+    if (ueFilter) {
+      STATE.uiE2eView.filter = ueFilter.dataset.ue2eFilter || 'all';
+      rerenderUiE2eFull();
+      return;
+    }
+    const ueCatPick = ev.target.closest('[data-ue2e-cat-pick]');
+    if (ueCatPick) {
+      const next = ueCatPick.dataset.ue2eCatPick || '';
+      STATE.uiE2eView.category = STATE.uiE2eView.category === next ? '' : next;
+      rerenderUiE2eFull();
+      if (STATE.uiE2eView.category) document.getElementById('ui-e2e-matrix')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     const nightlyView = ev.target.closest('[data-nightly-view]');
     if (nightlyView) {
       const manualRunId = $('#nightly-run-id-manual')?.value.trim();
