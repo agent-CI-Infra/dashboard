@@ -104,6 +104,35 @@ test('missing failure telemetry stays unknown while explicit zero counts remain 
   assert.match(zero, /所选范围没有已记录的失败原因/);
 });
 
+test('analysis panels name the request-log days they hold and label an old sample as history', () => {
+  const days = [
+    { date: '2026-11-23', gateway_stream: { exception: 0, observed: 8 } },
+    { date: '2026-11-24', gateway_stream: { exception: 0, observed: 69 }, anomaly: { timeouts: { records: 0 } } },
+    { date: '2026-11-25' },
+  ];
+  const status = { latest: '2026-11-24', lagDays: 8, historical: true };
+  // The note text only: from its status marker to the end of the span.
+  const note = (html) => html.slice(html.indexOf('role="status"')).split('</span>')[0];
+  const failed = ctx.failures({ days }, status);
+  assert.ok(failed.indexOf('role="status"') < failed.indexOf('data-failure-metric="stream_exception"'));
+  assert.match(note(failed), /请求级日志样本 2026-11-23 至 2026-11-24 · 最新实际样本日 2026-11-24 · 距今天 8 天 · 以下为历史数据$/);
+  const slow = ctx.render({ days: [day('2026-11-23', 100, 20, 1000, 100), day('2026-11-24', 10, 1, 200, 200)] }, status);
+  const history = '请求级日志样本 2026-11-23 至 2026-11-24 · 最新实际样本日 2026-11-24 · 距今天 8 天 · 以下为历史数据';
+  assert.ok(slow.indexOf('所选范围 2 天') < slow.indexOf(history));
+  // A range without samples still points at the document's last sample day.
+  assert.match(note(ctx.failures({ days: [{ date: '2026-11-30' }] }, status)),
+    /所选范围没有请求级日志样本 · 最新实际样本日 2026-11-24 · 距今天 8 天 · 以下为历史数据$/);
+  // A sample that is at most one day old is current, not history.
+  const fresh = note(ctx.failures({ days }, { latest: '2026-11-24', lagDays: 1, historical: false }));
+  assert.match(fresh, /请求级日志样本 2026-11-23 至 2026-11-24 · 最新实际样本日 2026-11-24$/);
+  // Without a document status only the days actually held are named, and a day
+  // without any request-level sample is not presented as one.
+  const held = note(ctx.failures({ days }));
+  assert.match(held, /请求级日志样本 2026-11-23 至 2026-11-24$/);
+  assert.doesNotMatch(held, /最新实际样本日|历史数据|2026-11-25/);
+  assert.doesNotMatch(ctx.failures({ days: [{ date: '2026-11-25' }] }), /请求样本/);
+});
+
 test('18 and 30 day charts retain values and change annotations', () => {
   for (const count of [18, 30]) {
     const days = Array.from({ length: count }, (_, index) => ({ date: `2026-11-${String(index + 1).padStart(2, '0')}`, gateway: { n: 1, mean: 100 + index } }));

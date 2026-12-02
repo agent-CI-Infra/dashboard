@@ -836,6 +836,14 @@ def with_workspace_traces(previous, traces):
         traces['retained_native_trace_count'] = retained
     result = dict(previous)
     existing = {day['date']: dict(day) for day in previous.get('days', []) if isinstance(day, dict) and day.get('date')}
+    for day in existing.values():
+        # The workspace-log reader never classified failure reasons. Until it stopped
+        # emitting the field it wrote an empty placeholder, which the board would
+        # read as "no failure reason was recorded"; drop it from retained days.
+        anomaly = day.get('anomaly')
+        if (isinstance(anomaly, dict) and anomaly.get('source') == 'workspace_request_logs'
+                and anomaly.get('error_categories') == {}):
+            day['anomaly'] = {key: value for key, value in anomaly.items() if key != 'error_categories'}
     for day in traces.get('request_daily_metrics', []):
         if not isinstance(day, dict) or not isinstance(day.get('date'), str) or not isinstance(day.get('n'), int):
             raise ValueError('invalid request daily metrics')

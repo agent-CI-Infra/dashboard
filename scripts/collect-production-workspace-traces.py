@@ -685,12 +685,15 @@ def request_anomalies(grouped, telemetry, observed_at, incomplete=False, today=N
                     'source': 'workspace_error_logs',
                     'requests': sorted(usage.get('timeout_rows', []), key=lambda row: row.get('gateway', -1), reverse=True)[:50] if recent else []}
         available = 'baseline_p95' in metrics['gateway']
+        # This reader recognises explicit timeout events only; it never classifies
+        # other failure reasons, so it publishes no error_categories at all. An
+        # empty mapping would read on the board as "no failure reason was recorded".
         record = {'available': available, 'source': 'workspace_request_logs', 'observed_at': observed_at,
                   'partial': incomplete or day == today.isoformat(),
                   'baseline': {'from': refs[0] if refs else None, 'to': refs[-1] if refs else None,
                                'days': len(refs), 'min_samples': 20, 'scope': 'readable_logs',
                                'partial': incomplete},
-                  'metrics': metrics, 'latency': latency, 'timeouts': timeouts, 'error_categories': {}}
+                  'metrics': metrics, 'latency': latency, 'timeouts': timeouts}
         if available:
             threshold = metrics['gateway']['baseline_p95']
             normal = [row for row in current if row['gateway'] <= threshold]
