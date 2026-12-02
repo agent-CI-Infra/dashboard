@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location('test7_collector', Path(__file__).with_name('collect-test7-metrics.py'))
 collector = importlib.util.module_from_spec(spec)
@@ -42,6 +43,30 @@ class API:
 
 
 class Test7Metrics(unittest.TestCase):
+    def test_calls_during_download_are_valid_but_future_calls_remain_rejected(self):
+        from test_production_rpc_failures import record
+        real_datetime = dt.datetime
+        class SnapshotClock(real_datetime):
+            readings = iter([NOW, NOW + dt.timedelta(seconds=10)])
+
+            @classmethod
+            def now(cls, tz=None):
+                return next(cls.readings)
+
+        api = API()
+        api.files = {'rpc-results-2026-12-02.jsonl': '\n'.join(map(json.dumps, [
+            record(t=NOW.timestamp() + 5),
+            record(observation_id='c' * 32, t=NOW.timestamp() + 20),
+        ])).encode()}
+        with mock.patch.object(collector.dt, 'datetime', SnapshotClock):
+            result = collector.collect(api)
+        rpc = result['rpc_daily']
+        self.assertEqual(rpc['days'][0]['failed'], 1)
+        self.assertEqual(rpc['coverage']['invalid_records'], 1)
+        self.assertEqual(rpc['observed_at'], (NOW + dt.timedelta(seconds=10)).isoformat())
+        self.assertEqual(result['generated_at'], NOW.isoformat())
+        self.assertEqual(collector.collect(api, now=NOW)['rpc_daily']['days'], [])
+
     def test_corrupt_rpc_file_preserves_rpc_snapshot_without_blocking_other_streams(self):
         from test_production_rpc_failures import record
         api = API(); api.files['rpc-results-2026-12-02.jsonl'] = json.dumps(record()).encode()
