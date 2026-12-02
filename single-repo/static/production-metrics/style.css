@@ -1837,7 +1837,7 @@ h1 {
 .model-chip {
   appearance: none;
   padding: 4px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -1992,7 +1992,7 @@ h1 {
 .lookup-form input {
   flex: 1 1 280px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
@@ -2029,7 +2029,7 @@ h1 {
   width: 100%;
   margin-top: 8px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
@@ -2791,3 +2791,17 @@ h1 {
 .daily-brief h3 { margin: 0 0 14px; font-size: 23px; }
 .daily-brief p { margin: 10px 0; font-size: 18px; line-height: 1.65; color: #243d54; }
 .daily-brief .daily-date { font-size: 15px; color: #61758a; font-weight: normal; }
+
+/* Test-7 observed request cohorts and actual build labels. */
+.chart-version-tools, .test7-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 16px 0; font-size: 16px; }
+.chart-version-tools label, .test7-filters label { display: flex; align-items: center; gap: 8px; }
+.chart-version-tools select, .test7-filters select, .test7-filters input, .test7-filters button { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; max-width: 100%; }
+.chart-version-tools > span { overflow-wrap: anywhere; color: var(--muted); }
+.test7-detail { margin-top: 20px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
+.test7-detail h4 { font-size: 20px; margin: 0 0 12px; }
+.test7-phases { display: grid; gap: 10px; margin-top: 20px; }
+.test7-phase { display: grid; grid-template-columns: minmax(140px, 240px) minmax(100px, 1fr) 90px; gap: 12px; align-items: center; font-size: 16px; }
+.test7-phase > span:first-child { overflow-wrap: anywhere; }
+.test7-phase-track { position: relative; height: 16px; border-radius: 5px; background: #e6edf5; }
+.test7-phase-track i { position: absolute; height: 100%; min-width: 2px; border-radius: 5px; background: #347bd8; }
+@media (max-width: 640px) { .test7-phase { grid-template-columns: minmax(100px, 1fr) minmax(80px, 1fr) 65px; font-size: 14px; gap: 8px; } .test7-filters label { flex-wrap: wrap; max-width: 100%; } }

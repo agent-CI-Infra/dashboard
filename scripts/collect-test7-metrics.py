@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read test-7's independent telemetry streams; publish only aggregate timings.
+"""Read test-7 telemetry; publish aggregates and content-free request timelines.
 
 Workspace contents and SQLite images exist only in a temporary directory. The
 console's read-only file API is used; no runtime is woken and no command runs in it.
@@ -13,12 +13,16 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 
 from production_hive_metrics import collect_hive_daily
 from production_reply_ttft import collect_reply_ttft_daily
 from production_rpc_failures import collect_rpc_daily, aggregate_legacy
+from test7_request_analysis import collect_request_analysis
+from test7_console_observations import copy_cache_logs, collect_native_workspace, native_reader
+from production_prefix_cache import collect_prefix_cache, retain_prefix_cache
 
 HERE = Path(__file__).resolve().parent
 BASE = 'https://onlineswarm.openjiuwen.com:31480'
@@ -143,8 +147,9 @@ def collect(api, *, now=None):
     spec.loader.exec_module(network)
     pooled, errors = {}, {'workspace': 0, 'database': 0, 'telemetry': 0}
     origins = {'hk_protocol_probe': {}, 'other_clients': {}}
-    streams = {'database': 0, 'reply': 0, 'network': 0, 'rpc': 0, 'legacy': 0}
+    streams = {'database': 0, 'reply': 0, 'network': 0, 'rpc': 0, 'legacy': 0, 'requests': 0, 'prefix_cache': 0}
     legacy_days, legacy_errors = {}, 0
+    cache_failures, native_jobs = {'bees': 0, 'beebou': 0}, []
     with tempfile.TemporaryDirectory(prefix='test7-metrics-') as temporary:
         root, names = Path(temporary), []
         for row in rows:
@@ -157,6 +162,9 @@ def collect(api, *, now=None):
             except Exception:
                 errors['workspace'] += 1
                 continue
+            native_jobs.append((name, query))
+            for source, count in copy_cache_logs(api, query, root / name).items():
+                cache_failures[source] += count
             try:
                 copy_database(api, query, root / name / 'digitalmate')
                 streams['database'] += 1
@@ -243,6 +251,14 @@ def collect(api, *, now=None):
             except Exception:
                 errors['telemetry'] += 1
         path_for = lambda name, relative: root / name / relative
+        native = {'databases': 0, 'read': 0, 'errors': 0, 'omitted_databases': 0, 'rows': []}
+        reader = native_reader()
+        budget = {'databases': 0, 'bytes': 256*1024*1024, 'deadline': time.monotonic()+600}
+        for name, query in native_jobs:
+            snapshot = collect_native_workspace(api, query, name, root/name,
+                now=now if fixed_now else None, reader=reader, budget=budget)
+            native['rows'].extend(snapshot.pop('rows'))
+            for key, count in snapshot.items():native[key] += count
         @contextlib.contextmanager
         def snapshot(db):
             if not db.is_file():
@@ -254,6 +270,20 @@ def collect(api, *, now=None):
         # Validate against the captured snapshot time, preserving explicit as-of runs.
         rpc_now = now if fixed_now else dt.datetime.now(dt.timezone.utc)
         rpc = collect_rpc_daily(names, path_for, now=rpc_now)
+        requests = collect_request_analysis(names, path_for, now=rpc_now)
+        native_rows = native.pop('rows')
+        requests['rows'] = sorted(requests['rows'] + native_rows, key=lambda row: (row['start_time'], row['id']), reverse=True)
+        requests['omitted_records'] += max(0, len(requests['rows']) - requests['row_limit'])
+        requests['rows'] = requests['rows'][:requests['row_limit']]
+        requests['native_coverage'] = native
+        streams['requests'] = requests['coverage']['read'] or int(native['read'] > 0)
+        cache = collect_prefix_cache(names, path_for, now=rpc_now)
+        for source, count in cache_failures.items():cache['coverage'][source]['incomplete'] += count + errors['workspace']
+        for day in cache['days']:
+            day['incomplete_sources'] = sorted(source for source, counts in cache['coverage'].items() if counts['incomplete'])
+        cache['source'] = 'test7_console_read_only'
+        streams['prefix_cache'] = sum(x['read'] for x in cache['coverage'].values())
+        cache = retain_prefix_cache(None, cache)
         streams['rpc'] = rpc['coverage']['read']
         streams['database'] = hive['coverage']['read']
     hive['consistency'] = 'console_metadata_observed_stable'
@@ -267,6 +297,7 @@ def collect(api, *, now=None):
     for day in days:
         day['source'] = 'test7_workspace_telemetry'
     rpc['coverage']['transport_incomplete'] = errors['workspace'] + errors['telemetry']
+    requests['coverage']['transport_incomplete'] = errors['workspace'] + errors['telemetry']
     for day in rpc['days']:
         day['partial'] |= bool(rpc['coverage']['transport_incomplete'])
     legacy = {'schema': 'digitalmate/legacy-failures-daily@1', 'source': 'workspace_process_logs',
@@ -274,7 +305,7 @@ def collect(api, *, now=None):
               'days': [dict(value, partial=True) for _, value in sorted(legacy_days.items())]}
     return {'schema': 'digitalmate/env-request-latency-daily@1', 'env': ENVIRONMENT,
             'generated_at': stamp, 'days': days, 'hive_daily': hive, 'reply_ttft_daily': replies,
-            'rpc_daily': rpc, 'legacy_failure_daily': legacy,
+            'rpc_daily': rpc, 'legacy_failure_daily': legacy, 'request_analysis': requests, 'prefix_cache': cache,
             'collection_source': 'test7_console_read_only', 'coverage': {'expected': len(rows), **errors},
             'network_sample_sources': origins,
             'readable_streams': streams,
@@ -288,13 +319,16 @@ def retain_unreadable_streams(result, previous):
     if previous.get('env') != ENVIRONMENT or previous.get('schema') != result['schema']:
         return result
     fields = {'database': ['hive_daily'], 'reply': ['reply_ttft_daily'],
-              'network': ['days', 'network_sample_sources'], 'rpc': ['rpc_daily'], 'legacy': ['legacy_failure_daily']}
+              'network': ['days', 'network_sample_sources'], 'rpc': ['rpc_daily'], 'legacy': ['legacy_failure_daily'],
+              'requests': ['request_analysis'], 'prefix_cache': ['prefix_cache']}
     for stream, keys in fields.items():
         if result['readable_streams'][stream] == 0:
             for key in keys:
                 if key in previous:
                     result[key] = previous[key]
             result['retained_streams'].append(stream)
+    if result['readable_streams'].get('prefix_cache'):
+        result['prefix_cache'] = retain_prefix_cache(previous.get('prefix_cache'), result['prefix_cache'])
     return result
 
 

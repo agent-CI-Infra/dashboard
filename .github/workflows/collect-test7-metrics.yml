@@ -36,7 +36,7 @@ jobs:
             printf '{}\n' > "$RUNNER_TEMP/test7-previous.json"
           fi
           python3 -B scripts/collect-test7-metrics.py "$RUNNER_TEMP/test7-request-latency-daily.json" "$RUNNER_TEMP/test7-previous.json"
-      - name: Publish aggregate only
+      - name: Publish aggregates and sanitized observations
         if: ${{ !inputs.validate_only }}
         id: update
         run: |
@@ -51,7 +51,7 @@ jobs:
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore(digitalmate): refresh test-7 aggregate metrics'
+          git commit -m 'chore(digitalmate): refresh test-7 metrics and observations'
           for attempt in 1 2 3; do
             git pull --rebase origin digitalmate
             if git push origin HEAD:digitalmate; then
