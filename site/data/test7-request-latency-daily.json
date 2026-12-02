@@ -1,14 +1,14 @@
 {
  "schema": "digitalmate/env-request-latency-daily@1",
  "env": "adx-jiuwen-test-7",
- "generated_at": "2026-12-02T13:16:20.381589+00:00",
+ "generated_at": "2026-12-02T13:25:09.949421+00:00",
  "days": [
   {
    "date": "2026-12-02",
    "n": 0,
    "partial": true,
-   "observed_at": "2026-12-02T13:16:20.381589+00:00",
-   "telemetry_observed_at": "2026-12-02T13:16:20.381589+00:00",
+   "observed_at": "2026-12-02T13:25:09.949421+00:00",
+   "telemetry_observed_at": "2026-12-02T13:25:09.949421+00:00",
    "telemetry_partial": true,
    "source": "test7_workspace_telemetry",
    "uplink_send": {
@@ -417,7 +417,7 @@
    },
    "request_latency_distributions": {
     "schema": "digitalmate/request-latency-distributions@1",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": true,
     "all": {
      "n": 0
@@ -452,7 +452,7 @@
  ],
  "hive_daily": {
   "schema": "digitalmate/hive-daily@1",
-  "observed_at": "2026-12-02T13:16:20.381589+00:00",
+  "observed_at": "2026-12-02T13:25:09.949421+00:00",
   "start": "2026-11-03",
   "today": "2026-12-02",
   "consistency": "console_metadata_observed_stable",
@@ -466,7 +466,7 @@
   "days": [
    {
     "date": "2026-11-26",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": false,
     "retained": false,
     "active_workspaces": 1,
@@ -691,7 +691,7 @@
    },
    {
     "date": "2026-11-27",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": false,
     "retained": false,
     "active_workspaces": 2,
@@ -980,7 +980,7 @@
    },
    {
     "date": "2026-11-28",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": false,
     "retained": false,
     "active_workspaces": 2,
@@ -1149,7 +1149,7 @@
    },
    {
     "date": "2026-11-29",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": false,
     "retained": false,
     "active_workspaces": 1,
@@ -1222,7 +1222,7 @@
    },
    {
     "date": "2026-11-30",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": false,
     "retained": false,
     "active_workspaces": 1,
@@ -1328,7 +1328,7 @@
    },
    {
     "date": "2026-12-01",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": false,
     "retained": false,
     "active_workspaces": 2,
@@ -1480,7 +1480,7 @@
    },
    {
     "date": "2026-12-02",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 3,
@@ -1676,7 +1676,7 @@
  "reply_ttft_daily": {
   "schema": "digitalmate/reply-ttft-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-02T13:16:20.381589+00:00",
+  "observed_at": "2026-12-02T13:25:09.949421+00:00",
   "source": "test7_workspace_reply_ttft",
   "sample_units": {
    "quick_reply": "user_input",
@@ -1700,7 +1700,7 @@
   "days": [
    {
     "date": "2026-11-26",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": true,
     "active_workspaces": 1,
     "metrics": {
@@ -1955,7 +1955,7 @@
    },
    {
     "date": "2026-12-02",
-    "observed_at": "2026-12-02T13:16:20.381589+00:00",
+    "observed_at": "2026-12-02T13:25:09.949421+00:00",
     "partial": true,
     "active_workspaces": 2,
     "metrics": {
@@ -2314,24 +2314,24 @@
  "rpc_daily": {
   "schema": "digitalmate/rpc-results-daily@1",
   "source": "bridge_dispatch_results",
-  "observed_at": "2026-12-02T13:16:20.381589+00:00",
+  "observed_at": "2026-12-02T13:26:02.286813+00:00",
   "coverage": {
    "expected": 5,
    "read": 1,
-   "invalid_records": 5,
+   "invalid_records": 0,
    "read_errors": 0,
    "transport_incomplete": 2
   },
   "days": [
    {
     "date": "2026-12-02",
-    "succeeded": 180,
+    "succeeded": 287,
     "failed": 1,
     "cancelled": 0,
     "reasons": {
      "not_found": 1
     },
-    "latest_event_at": "2026-12-02T13:16:19.820331+00:00",
+    "latest_event_at": "2026-12-02T13:19:07.542205+00:00",
     "partial": true
    }
   ]
@@ -2339,7 +2339,7 @@
  "legacy_failure_daily": {
   "schema": "digitalmate/legacy-failures-daily@1",
   "source": "workspace_process_logs",
-  "observed_at": "2026-12-02T13:16:20.381589+00:00",
+  "observed_at": "2026-12-02T13:25:09.949421+00:00",
   "coverage": {
    "expected": 5,
    "read": 1,
