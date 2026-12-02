@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 const src=readFileSync(new URL('../single-repo/static/production-metrics/app.js',import.meta.url),'utf8');
 const part=(start,end)=>src.slice(src.indexOf(start),src.indexOf(end,src.indexOf(start)));
-const c=vm.createContext({});
+const c=vm.createContext({cloudEnvironment:()=> 'adx-jiuwen',location:{search:''}});
 vm.runInContext(`const state={traceFilter:'all'}; const esc=(v)=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'); const fmtDuration=(v)=>v+'ms'; const fmtDateTime=String;`+part('function slowTraceCandidates(doc)', 'function renderRequestTraces(doc)')+';globalThis.rows=traceRows;globalThis.html=traceHtml;globalThis.available=availableTraceCandidates;globalThis.state=state;',c);
 const incident={scope:'local',gateway:1000,user_event_ms:20,final_ms:990,tools:[{index:1,name:'bash',start_ms:100,duration_ms:500,success:false,summary:'超时',result_chars:10}],models:[{index:1,time_ms:99,input_tokens:30,cache_read_tokens:20,cache_miss_tokens:10}]};
 test('native spans render actual model and nested phase intervals on their own root clock',()=>{
@@ -74,7 +74,7 @@ test('cloud candidates take priority and do not include model calls',()=>{
 });
 
 test('published production trace collection is rendered as cloud requests',()=>{
- const ctx=vm.createContext({});
+ const ctx=vm.createContext({cloudEnvironment:()=> 'adx-jiuwen',location:{search:''}});
  const a=src.indexOf('function slowTraceCandidates(doc)'), b=src.indexOf("$('request-traces').addEventListener('change'",a);
  const setup=`const state={rangeDays:1}; const nodes={'trace-picker':{},'trace-result':{}}; const $=(id)=>nodes[id]; const todayShanghai=()=> '2026-11-10'; const historyCompleteThrough=()=> '2026-11-09'; const cloudTraceScopedDays=(rows)=>rows.filter(r=>r.date==='2026-11-10'); const cloudTraceRangeLabel=()=> '2026-11-10'; const fmtCount=String; const fmtDateTime=String; const fmtDuration=(n)=>n+'ms'; const esc=String;`;
  vm.runInContext(setup+src.slice(a,b)+';globalThis.render=renderRequestTraces;globalThis.nodes=nodes;',ctx);
