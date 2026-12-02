@@ -304,6 +304,30 @@
     return null
   }
 
+  // A release run may carry a three-line report: this run's numbers, the task-level move
+  // against the previous run, and whether that move is inside the pass@3 spread. Runs
+  // without a report (older entries, smoke runs, other boards) keep the block hidden.
+  function renderReport(run) {
+    const el = $('#gaia-report')
+    if (!el) return
+    const report = run && run.report
+    const lines = Array.isArray(report) ? report : (report && Array.isArray(report.lines) ? report.lines : [])
+    if (!lines.length) {
+      el.hidden = true
+      el.innerHTML = ''
+      el.removeAttribute('data-tone')
+      return
+    }
+    el.innerHTML = lines.map((line, i) => {
+      const text = typeof line === 'string' ? line : (line && line.text) || ''
+      return `<div class="gaia-report-line"><span class="gaia-report-n">${i + 1}</span><span>${esc(text)}</span></div>`
+    }).join('')
+    const tone = (report && report.tone) || ''
+    if (tone) el.dataset.tone = tone
+    else el.removeAttribute('data-tone')
+    el.hidden = false
+  }
+
   async function initGaia() {
     const pick = await loadGaiaRuns()
     if (!pick) {
@@ -326,6 +350,7 @@
         renderGaia(await res.json())
         const meta = $('#gaia-meta')
         if (meta) meta.textContent = [run.window, run.note].filter(Boolean).join(' · ')
+        renderReport(run)
         if (detail) detail.href = '../data/bench/gaia-165/index.html#run-' + encodeURIComponent(run.id)
         // A run may publish a public evidence bundle (GitHub release asset); link it when present.
         const dl = $('#gaia-download')

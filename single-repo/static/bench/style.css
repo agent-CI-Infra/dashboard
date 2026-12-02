@@ -70,6 +70,24 @@ dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 .status.blocked { color: var(--blocked); background: var(--blocked-bg); }
 .status.unknown { color: var(--muted); background: var(--unknown-bg); }
 
+/* Three-line run report (release nightly): metrics, move vs previous run, noise verdict. */
+.gaia-report {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  padding: 8px 12px;
+  margin: 4px 0 14px;
+  font-size: 12.8px;
+  line-height: 1.65;
+}
+.gaia-report[data-tone='ok'] { border-left-color: var(--pass); }
+.gaia-report[data-tone='warn'] { border-left-color: var(--flaky); }
+.gaia-report[data-tone='bad'] { border-left-color: var(--fail); }
+.gaia-report-line { display: flex; gap: 8px; padding: 1px 0; }
+.gaia-report-n { flex: none; width: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gaia-report-line > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
 .block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .block-head h2 { margin: 0; }
 .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
