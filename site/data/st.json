@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-01T23:04:51.837Z",
+  "updatedAt": "2026-12-02T04:27:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 46807658689,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46807658689",
+      "createdAt": "2026-12-02T04:08:13Z",
+      "headSha": "7fe17e8ffb29",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Image build failed: BuildKit builder pod stopped running (phase Unknown) before build exited; image not produced.",
+          "ST/component/E2E/live-wire all skipped by image needs; 0 cases executed; no test verdict."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 46709858972,
       "attempt": 1,
