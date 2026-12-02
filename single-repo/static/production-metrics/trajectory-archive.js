@@ -89,6 +89,7 @@ export function spanBar(span, total) {
 }
 
 export async function startArchive() {
+  if (new URLSearchParams(location.search).get('env') === 'test7') return;
   const host = document.getElementById('trajectory-archive');
   if (!host) return;
   const base = new URL('../data/trajectory-archive/', location.href);
