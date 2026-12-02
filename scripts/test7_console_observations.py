@@ -122,6 +122,9 @@ def collect_native_workspace(api, query, workspace, folder, *, now, reader, budg
             for span in data['rows']:grouped[span['trace_key']].append(span)
         except Exception:
             result['errors'] += 1
+    # A live read may contain spans that ended while the copies were downloading.
+    # Explicit as-of callers retain their fixed boundary.
+    now = now if now is not None else dt.datetime.now(dt.timezone.utc)
     low = now - dt.timedelta(days=30)
     for key, spans in grouped.items():
         roots = [r for r in spans if not r['parent_span_id']]

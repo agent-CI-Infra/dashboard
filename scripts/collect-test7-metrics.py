@@ -256,7 +256,7 @@ def collect(api, *, now=None):
         budget = {'databases': 0, 'bytes': 256*1024*1024, 'deadline': time.monotonic()+600}
         for name, query in native_jobs:
             snapshot = collect_native_workspace(api, query, name, root/name,
-                now=now if fixed_now else dt.datetime.now(dt.timezone.utc), reader=reader, budget=budget)
+                now=now if fixed_now else None, reader=reader, budget=budget)
             native['rows'].extend(snapshot.pop('rows'))
             for key, count in snapshot.items():native[key] += count
         @contextlib.contextmanager
@@ -279,6 +279,8 @@ def collect(api, *, now=None):
         streams['requests'] = requests['coverage']['read'] or int(native['read'] > 0)
         cache = collect_prefix_cache(names, path_for, now=rpc_now)
         for source, count in cache_failures.items():cache['coverage'][source]['incomplete'] += count + errors['workspace']
+        for day in cache['days']:
+            day['incomplete_sources'] = sorted(source for source, counts in cache['coverage'].items() if counts['incomplete'])
         cache['source'] = 'test7_console_read_only'
         streams['prefix_cache'] = sum(x['read'] for x in cache['coverage'].values())
         cache = retain_prefix_cache(None, cache)

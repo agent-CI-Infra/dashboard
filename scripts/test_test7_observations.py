@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 import time
 import unittest
+from unittest import mock
 import zlib
 
 from production_prefix_cache import collect_prefix_cache
@@ -96,7 +97,7 @@ class Observations(unittest.TestCase):
         self.assertEqual(result['coverage']['bees']['with_calls'],0)
         self.assertNotIn('PRIVATE',json.dumps(result))
 
-    def native_api(self, *, running=False, orphan=False):
+    def native_api(self, *, running=False, orphan=False, start=START):
         filename='a'*64+'.sqlite3'
         db=self.root/'fixture.sqlite3'
         with sqlite3.connect(db) as con:
@@ -107,7 +108,7 @@ class Observations(unittest.TestCase):
             for i in range(2):
                 con.execute('INSERT INTO trajectory_current_records VALUES(?,?,?,?,?,?,?,?,?)',
                     ('c'*32,f'{i+1:016x}',None if i==0 else ('f'*16 if orphan else f'{1:016x}'),
-                     'digitalmate-PRIVATE','running' if running and i else 'final',int((START+i)*1e9),int((START+5)*1e9),0,raw))
+                     'digitalmate-PRIVATE','running' if running and i else 'final',int((start+i)*1e9),int((start+5)*1e9),0,raw))
         con.close()
         body=db.read_bytes()
         class API:
@@ -143,6 +144,26 @@ class Observations(unittest.TestCase):
     def test_native_orphan_tree_has_no_completed_latency(self):
         api,_=self.native_api(orphan=True)
         self.assertIsNone(self.native(api)['rows'][0]['latency_ms'])
+
+    def test_native_live_cutoff_is_after_copy_but_explicit_asof_stays_fixed(self):
+        api,_=self.native_api(start=NOW.timestamp()-1)
+        original=dt.datetime
+        class Clock(original):
+            @classmethod
+            def now(cls,tz=None):return NOW+dt.timedelta(seconds=10)
+        with mock.patch('test7_console_observations.dt.datetime',Clock):
+            result=collect_native_workspace(api,{},'w',self.root/'live',now=None,reader=native_reader(),
+                budget={'databases':0,'bytes':1000000,'deadline':time.monotonic()+30})
+        self.assertEqual(result['rows'][0]['latency_ms'],5000)
+        self.assertEqual(result['rows'][0]['status'],'observed')
+        self.assertIsNone(self.native(api)['rows'][0]['latency_ms'])
+        class EarlierClock(original):
+            @classmethod
+            def now(cls,tz=None):return NOW+dt.timedelta(seconds=2)
+        with mock.patch('test7_console_observations.dt.datetime',EarlierClock):
+            future=collect_native_workspace(api,{},'w',self.root/'future',now=None,reader=native_reader(),
+                budget={'databases':0,'bytes':1000000,'deadline':time.monotonic()+30})
+        self.assertIsNone(future['rows'][0]['latency_ms'])
 
     def test_native_changed_copy_and_budget_are_explicit(self):
         api,filename=self.native_api()

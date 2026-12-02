@@ -43,6 +43,33 @@ class API:
 
 
 class Test7Metrics(unittest.TestCase):
+    def test_cache_transport_failure_marks_daily_baselines_incomplete(self):
+        class PartialCache(API):
+            def __init__(self):
+                super().__init__()
+                rows = []
+                for day in range(4):
+                    for call in range(22):
+                        rows.append({'schema':'digitalmate/beebou-prefix-cache@1',
+                            'at_ms':int((NOW-dt.timedelta(days=day,seconds=60-call)).timestamp()*1000),
+                            'call_id':f'{day*100+call:032x}', 'session_key':'PRIVATE',
+                            'model':'test/model', 'input_tokens':2048, 'cache_read_tokens':1024})
+                self.files['beebou-prefix-cache.jsonl'] = ('\n'.join(map(json.dumps,rows))+'\n').encode()
+                self.files['beebou-prefix-cache.jsonl.1'] = b'{}\n'
+
+            def download(self, query, path, limit):
+                if path == 'beebou-prefix-cache.jsonl.1':raise OSError('rotation unreadable')
+                return super().download(query,path,limit)
+        result=collector.collect(PartialCache(),now=NOW)
+        cache=result['prefix_cache']
+        self.assertEqual(cache['coverage']['beebou']['incomplete'],1)
+        self.assertEqual(len(cache['days']),4)
+        for day in cache['days']:
+            self.assertIn('beebou',day['incomplete_sources'])
+            self.assertEqual(day['watch']['beebou']['status'],'incomplete')
+            self.assertEqual(day['watch']['beebou']['baseline_days'],0)
+        self.assertNotIn('PRIVATE',json.dumps(result))
+
     def test_calls_during_download_are_valid_but_future_calls_remain_rejected(self):
         from test_production_rpc_failures import record
         real_datetime = dt.datetime
