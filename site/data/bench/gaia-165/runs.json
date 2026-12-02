@@ -1,30 +1,6 @@
 {
  "runs": [
   {
-   "id": "dm-main-20261203",
-   "label": "2026-12-03 · main (v3.1) + nullius adapter（自动夜间）",
-   "file": "dm-main-20261203.json",
-   "window": "2026-12-03 01:37 → 2026-12-03 05:24 (Asia/Shanghai)",
-   "note": "自动夜间 · 4 并发 · 单题 1800s · deepseek-flash · 页面读取经运营方代理（PAGE_READ_PROXY=1）· Keenable=关",
-   "raw": "12/165",
-   "rate": 0.073,
-   "product": 0.08,
-   "byType": {
-    "工具/检索": 0.043,
-    "纯推理": 0.6
-   },
-   "date": "2026-12-03",
-   "commit": "dbd1db4cc859",
-   "evidence": {
-    "format": "zip",
-    "bundle_url": "https://github.com/agent-CI-Infra/dashboard/releases/download/bench-evidence-20261203-0132/bench-evidence-20261203-0132.zip",
-    "bundle_bytes": 8430745,
-    "bundle_sha256": "757c02ed7c6c135f18e1c898c51aa3277ce0dd297aa40ea9273df6351b0b71c4",
-    "archive_run_id": "20261202T173258Z-75e509ef-6c1f-455a-970f-2ee3d6780cb7",
-    "contents": "完整证据包：summary、logs、逐题 reports、repro，含 repro/inputs.tar.gz（任务附件与 Bee 轨迹）"
-   }
-  },
-  {
    "id": "dm-release-20261202-1814",
    "label": "2026-12-02 18:14 · release_v0.1.13 + nullius patch @ 41ae1ff8",
    "file": "dm-release-20261202-1814.json",
