@@ -244,6 +244,8 @@ def collect(api, *, now=None):
             day['partial'] = True
     days = [network.request_daily_metrics([], day, stamp, any(errors.values()), values)
             for day, values in sorted(pooled.items())]
+    for day in days:
+        day['source'] = 'test7_workspace_telemetry'
     return {'schema': 'digitalmate/env-request-latency-daily@1', 'env': ENVIRONMENT,
             'generated_at': stamp, 'days': days, 'hive_daily': hive, 'reply_ttft_daily': replies,
             'collection_source': 'test7_console_read_only', 'coverage': {'expected': len(rows), **errors},

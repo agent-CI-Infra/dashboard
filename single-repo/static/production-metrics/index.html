@@ -68,7 +68,7 @@
               </select>
             </label>
             <p id="cloud-environment-source" class="section-note" role="status"></p>
-            <p class="section-note">曲线保持连续，底色按 Release 发布时间分段；同日多次发布按北京时间标记，日聚合不代表请求实际部署版本。</p>
+            <p id="production-release-note" class="section-note">曲线保持连续，底色按 Release 发布时间分段；同日多次发布按北京时间标记，日聚合不代表请求实际部署版本。</p>
             <dl class="env-metric-guide" aria-label="指标口径">
               <div><dt>端云时延</dt><dd>端侧发出至 Mobile GateWay 收到（上行）及首字/结束帧回传至端侧（下行，NTP 校时误差 ≤ 50 ms）</dd></div>
               <div><dt>BeeBou 快回复 / 普通回复</dt><dd>消息进入 HiveTurnStartup 至快回发送回调返回（<code>quick_reply</code>）或普通回复准备好返回（<code>normal_response</code>）</dd></div>

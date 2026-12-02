@@ -5327,6 +5327,7 @@ setAnalysisView(state.analysisView);
 const environmentPicker = $('cloud-environment');
 if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
   $('version-analysis').hidden = true;
+  $('production-release-note').hidden = true;
 }
 if (environmentPicker) {
   environmentPicker.value = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? 'test7' : 'production';
