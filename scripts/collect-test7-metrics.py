@@ -132,6 +132,7 @@ def copy_database(api, query, folder):
 
 
 def collect(api, *, now=None):
+    fixed_now = now is not None
     now = now or dt.datetime.now(dt.timezone.utc)
     stamp = now.isoformat()
     rows = api.bindings()
@@ -249,7 +250,10 @@ def collect(api, *, now=None):
             yield db
         hive = collect_hive_daily(names, path_for, snapshot, now=now)
         replies = collect_reply_ttft_daily(names, path_for, now=now)
-        rpc = collect_rpc_daily(names, path_for, now=now)
+        # Files can include calls completed while the downloads were running.
+        # Validate against the captured snapshot time, preserving explicit as-of runs.
+        rpc_now = now if fixed_now else dt.datetime.now(dt.timezone.utc)
+        rpc = collect_rpc_daily(names, path_for, now=rpc_now)
         streams['rpc'] = rpc['coverage']['read']
         streams['database'] = hive['coverage']['read']
     hive['consistency'] = 'console_metadata_observed_stable'
