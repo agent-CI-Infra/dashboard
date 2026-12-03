@@ -13,10 +13,16 @@ vm.runInContext(extract('function cloudEnvironment(', 'function esc(')
   + ';globalThis.helpers={cloudEnvironment,cloudDailyFiles,newestEnvDaily,newestHiveDaily};', context);
 const h = context.helpers;
 
-test('test-7 has an allowlisted file and cannot fall back to production', () => {
+test('test-7 is the default and only explicit production selects the production data files', () => {
+  assert.equal(h.cloudEnvironment(), 'adx-jiuwen-test-7');
+  assert.equal(h.cloudEnvironment(''), 'adx-jiuwen-test-7');
+  assert.equal(h.cloudEnvironment('?env='), 'adx-jiuwen-test-7');
   assert.equal(h.cloudEnvironment('?env=test7'), 'adx-jiuwen-test-7');
-  assert.equal(h.cloudEnvironment('?env=../../private'), 'adx-jiuwen');
+  assert.equal(h.cloudEnvironment('?env=../../private'), 'adx-jiuwen-test-7');
+  assert.equal(h.cloudEnvironment('?env=production'), 'adx-jiuwen');
   assert.deepEqual(Array.from(h.cloudDailyFiles('adx-jiuwen-test-7')), ['test7-request-latency-daily.json']);
+  assert.deepEqual(Array.from(h.cloudDailyFiles(h.cloudEnvironment('?env=production'))),
+    ['production-request-latency-daily.json', 'env-request-latency-daily.json']);
   const production = { schema: 'digitalmate/env-request-latency-daily@1', env: 'adx-jiuwen', generated_at: '2026-12-03T00:00:00Z' };
   assert.equal(h.newestEnvDaily([production], 'adx-jiuwen-test-7'), null);
   const test7 = { ...production, env: 'adx-jiuwen-test-7', generated_at: '2026-12-02T00:00:00Z' };
@@ -25,7 +31,22 @@ test('test-7 has an allowlisted file and cannot fall back to production', () => 
   assert.equal(h.newestHiveDaily([{ ...production, hive_daily: { schema: 'digitalmate/hive-daily@1', days: [], observed_at: production.generated_at } }], undefined, 'adx-jiuwen-test-7'), undefined);
 });
 
-test('test-7 renders and refreshes all seven metrics when production history is unavailable', async () => {
+test('default and invalid environment parameters leave the production archive untouched', async () => {
+  const archive = readFileSync(new URL('../single-repo/static/production-metrics/trajectory-archive.js', import.meta.url), 'utf8');
+  for (const search of ['', '?env=', '?env=test7', '?env=../../private']) {
+    const host = { innerHTML: 'test-7 analysis' };
+    let reads = 0;
+    const scope = vm.createContext({ URL, URLSearchParams, location: { search },
+      document: { getElementById: () => host }, fetch: () => { reads++; } });
+    vm.runInContext(archive.slice(0, archive.indexOf("if (typeof document !== 'undefined')"))
+      .replace(/^export /gm, ''), scope);
+    await vm.runInContext('startArchive()', scope);
+    assert.equal(reads, 0, search);
+    assert.equal(host.innerHTML, 'test-7 analysis', search);
+  }
+});
+
+test('default test-7 works without production history and can switch explicitly to production and back', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -55,6 +76,8 @@ test('test-7 renders and refreshes all seven metrics when production history is 
           phases:[{name:'模型调用',start_ms:0,duration_ms:1000}]}))} };
     const site = new URL('../single-repo/static/production-metrics/', import.meta.url);
     let reads = 0;
+    let productionReady = false;
+    let test7Available = true;
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       requested.push(url.pathname);
@@ -62,7 +85,13 @@ test('test-7 renders and refreshes all seven metrics when production history is 
       if (url.pathname.startsWith('/data/')) {
         if (url.pathname.endsWith('/test7-request-latency-daily.json')) {
           reads++;
-          return route.fulfill({ json: daily });
+          return test7Available ? route.fulfill({ json: daily }) : route.fulfill({ status: 404 });
+        }
+        if (productionReady && url.pathname.endsWith('/production-model-history.json')) {
+          return route.fulfill({ json: { metrics_version: 7, cases: {}, complete_through: '2026-12-01' } });
+        }
+        if (productionReady && /\/(production|env)-request-latency-daily\.json$/.test(url.pathname)) {
+          return route.fulfill({ json: { ...daily, env: 'adx-jiuwen' } });
         }
         return route.fulfill({ status: 404 });
       }
@@ -70,8 +99,9 @@ test('test-7 renders and refreshes all seven metrics when production history is 
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.2#models');
     await page.locator('#env-latency .timeline-stage').first().waitFor();
+    assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
     assert.doesNotMatch(text, /等待|— \/ —/);
     for (const tag of ['N1', 'N2', 'N3', 'M1', 'B1', 'M3', 'M4']) assert(text.includes(tag), tag);
@@ -115,7 +145,7 @@ test('test-7 renders and refreshes all seven metrics when production history is 
       assert.match(hover, /1\.0s.*P50/s);
       assert.match(hover, /4\.0s.*P95/s);
     }
-    assert.equal(await page.locator('#cloud-daily-brief p').count(), 3);
+    assert.equal(await page.locator('#cloud-daily-brief .daily-trend-summary p').count(), 3);
     assert.match(await page.locator('#cloud-daily-brief').innerText(), /test-7.*当日截至采集时/s);
     assert.match(await cards.nth(0).innerText(), /M1 快回/);
     assert.doesNotMatch(await cards.nth(0).innerText(), /B1 调度/);
@@ -129,6 +159,30 @@ test('test-7 renders and refreshes all seven metrics when production history is 
     await page.evaluate(() => refreshProductionSnapshots());
     assert.equal(reads, 2, 'refresh remains independent of the failing production history');
     assert(!requested.some(path => path.startsWith('/data/') && /trajectory-archive|request-trace-local|request-cloud-traces-local|production-request-latency|env-request-latency/.test(path)));
+    productionReady = true;
+    await page.locator('#cloud-environment').selectOption('production');
+    await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('现网'));
+    const productionUrl = new URL(page.url());
+    assert.equal(productionUrl.searchParams.get('env'), 'production');
+    assert.equal(productionUrl.searchParams.get('v'), '20261203.2');
+    assert.equal(productionUrl.hash, '#models');
+    assert.equal(await page.locator('#cloud-environment').inputValue(), 'production');
+    assert.match(await page.locator('#cloud-daily-brief').innerText(), /现网/);
+    assert(requested.some(path => path.endsWith('/production-request-latency-daily.json')));
+    const productionReads = requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length;
+    await page.locator('#cloud-environment').selectOption('test7');
+    await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('test-7'));
+    assert.equal(new URL(page.url()).searchParams.get('env'), 'test7');
+    assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
+    assert.equal(reads, 3);
+    assert.equal(requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length, productionReads);
+    test7Available = false;
+    await page.reload();
+    await page.locator('#cloud-daily-brief .daily-today-table').waitFor();
+    const missingDaily = await page.locator('#cloud-daily-brief').innerText();
+    assert.match(missingDaily, /test-7.*2026-12-02/s);
+    assert.match(missingDaily, /暂无数据/);
+    assert.equal(requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length, productionReads);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

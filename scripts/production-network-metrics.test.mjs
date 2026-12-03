@@ -232,7 +232,7 @@ test('production metrics and version analysis preserve ranges, trace links, disc
       if (hostname !== '127.0.0.1') return route.abort();
       if (pathname === '/shell.html') return route.fulfill({ contentType: 'text/html', body: `<!doctype html>
         <style>body { margin: 0; } iframe { display: block; width: 100%; border: 0; }</style>
-        <iframe src="/production-metrics/#models" style="height: 1800px"></iframe>
+        <iframe src="/production-metrics/?env=production#models" style="height: 1800px"></iframe>
         <script>addEventListener('message', (event) => {
           const frame = document.querySelector('iframe');
           if (event.source === frame.contentWindow && event.data?.type === 'production-metrics-height')
@@ -246,7 +246,7 @@ test('production metrics and version analysis preserve ranges, trace links, disc
       if (!/^(index\.html|[a-z.-]+\.(css|js))$/.test(asset)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(asset, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?env=production#models');
     await page.locator('#env-latency .release-chip').getByText('v0.2.1', { exact: true }).first().waitFor();
     const models = page.locator('#model-section');
     assert.equal(await models.evaluate((node) => node.open), false);

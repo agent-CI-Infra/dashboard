@@ -64,7 +64,7 @@ test('production page shows the SFS cache sample even when it chooses a differen
       return route.fulfill({ path: fileURLToPath(new URL(asset, site)) });
     });
 
-    const url = 'http://127.0.0.1:16830/production-metrics/#models?range=1';
+    const url = 'http://127.0.0.1:16830/production-metrics/?env=production#models?range=1';
     await page.goto(url);
     const cache = page.locator('section.env-anomaly').filter({ has: page.getByRole('heading', { name: '模型前缀缓存命中率' }) });
     await cache.getByText('近零命中突增').waitFor();
@@ -92,7 +92,7 @@ test('production page shows the SFS cache sample even when it chooses a differen
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await cache.locator('.prefix-cache-source').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().y));
     assert.ok(mobile[1] > mobile[0]);
-    await page.goto('http://127.0.0.1:16830/production-metrics/?history#models');
+    await page.goto('http://127.0.0.1:16830/production-metrics/?history&env=production#models');
     await cache.locator('.prefix-cache-source').first().waitFor();
     assert.doesNotMatch(await cache.innerText(), /WorkSwarm|legacy\/model|2026-11-15|undefined/);
     assert.deepEqual(errors, []);
@@ -159,7 +159,7 @@ test('production page shows the SFS cache sample even when it chooses a differen
         if (!/^(index\.html|[a-z.-]+\.(css|js))$/.test(asset)) return route.fulfill({ status: 404 });
         return route.fulfill({ path: fileURLToPath(new URL(asset, site)) });
       });
-      await page.goto('http://127.0.0.1:16830/production-metrics/#models?range=1');
+      await page.goto('http://127.0.0.1:16830/production-metrics/?env=production#models?range=1');
       const overview = page.locator('.timeline-overview');
       await overview.getByText(/8\.00 \/ 8\.00 \/ 8\.00/).waitFor();
       const drilldown = page.locator('.metric-drilldown');

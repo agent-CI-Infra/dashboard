@@ -57,7 +57,7 @@ test('range replay before fetch, pagination, refresh and pending details stay in
   const first = new Promise(resolve=>{resolveIndex=resolve;});
   const detail = new Promise(resolve=>{resolveDetail=resolve;});
   let firstFetch=true;
-  const overrides = {document:events, location:{href:'https://example.test/production-metrics/index.html'},
+  const overrides = {document:events, location:{href:'https://example.test/production-metrics/index.html?env=production', search:'?env=production'},
     setInterval(callback){refresh=callback;return 1;},
     fetch:async url => ({ok:true, json:()=>url.pathname.endsWith('/index.json') ? (firstFetch ? (firstFetch=false,first) : doc) : detail}),
   };
