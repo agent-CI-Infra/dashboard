@@ -746,6 +746,7 @@ const ENV_TPOT_SERIES = [
 // each metric so request counts and model-call counts never get mixed up.
 function envTrendChart(doc, opts) {
   let rows = Array.isArray(doc?.days) ? doc.days.filter(row => row && row.date) : [];
+  const percentileColor = field => `var(--percentile-${field})`;
   const versionName = version => globalThis.DigitalMateBuildVersions?.label(version)
     || (version === 'unknown' ? '版本未关联' : version);
   const versionDetail = version => globalThis.DigitalMateBuildVersions?.detail(version) || `构建标识：${version}`;
@@ -796,6 +797,13 @@ function envTrendChart(doc, opts) {
     counts: rows.map(row => sampleFor(row, item.group)?.n),
     values: envLatencyDailySeries(rows, item.group, item.field),
   }));
+  if (opts.colorByPercentile) {
+    for (const item of series) {
+      // Unassigned builds carry no version color. Their markers follow the
+      // measured percentile; known builds retain stable marker colors.
+      if (item.version === 'unknown') item.color = percentileColor(item.field);
+    }
+  }
   const usable = series.flatMap(item => item.values).filter(value => value !== null);
   if (!usable.length) return '';
 
@@ -882,10 +890,11 @@ function envTrendChart(doc, opts) {
   const legend = opts.series.map(item => {
     const layers = series.filter(layer => splitBuilds ? layer.metricKey === item.key : layer.key === item.key);
     const missing = layers.every(layer => layer.values.every(value => value === null));
-    return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${splitBuilds ? ' style="border-top-color:var(--muted)"' : opts.versionKey ? ' style="border-top-color:var(--unknown)"' : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
+    const color = opts.colorByPercentile ? percentileColor(item.field) : splitBuilds ? 'var(--muted)' : opts.versionKey ? 'var(--unknown)' : '';
+    return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${color ? ` style="border-top-color:${color}"` : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
   }).join('');
   const head = `<div class="trend-head"><h3>${opts.title}</h3><div class="trend-legend">${legend}</div></div>`;
-  const versionChips = splitBuilds ? `<div class="build-version-legend" role="list" aria-label="软件版本">${activeVersions.map(version => `<span class="build-version-chip" role="listitem" data-build-version="${esc(version)}" style="--build-color:${buildColor(version)}" title="${esc(versionDetail(version))}">${esc(versionName(version))}</span>`).join('')}</div>` : '';
+  const versionChips = splitBuilds ? `<div class="build-version-legend" role="list" aria-label="软件版本${opts.colorByPercentile ? '（点色）' : ''}">${activeVersions.map(version => `<span class="build-version-chip" role="listitem" data-build-version="${esc(version)}" style="--build-color:${opts.colorByPercentile && version === 'unknown' ? 'transparent' : buildColor(version)}" title="${esc(versionDetail(version))}">${esc(versionName(version))}${opts.colorByPercentile && version === 'unknown' ? '（点色随线色）' : ''}</span>`).join('')}</div>` : '';
   const versionTools = hasKnownVersions ? `<div class="chart-version-tools">${opts.versionKey && versions.length > 1 ? `<label>软件版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}" title="${esc(versionDetail(v))}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '缺少版本的样本' : versionName(v))}</option>`).join('')}</select></label>` : ''}<span>同日各版本独立统计；总体数据见日报与指标卡片。</span></div>` : '';
   const zoom = opts.zoom ? ` data-cloud-zoom data-cloud-dates="${esc(JSON.stringify(rows.map(row => row.date)))}" data-plot-left="${pad.left}" data-plot-right="${width - pad.right}"` : '';
   const svg = `<svg class="trend-chart"${zoom}${opts.versionKey ? ' data-sample-builds="true"' : ''} data-axis-max="${max}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
@@ -894,7 +903,8 @@ function envTrendChart(doc, opts) {
     <line class="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + innerHeight}" hidden />
     ${opts.zoom ? `<rect class="zoom-selection" y="${pad.top}" height="${innerHeight}" hidden />` : ''}${zones}
   </svg>`;
-  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionChips}${versionTools}${svg}<p class="chart-note">${opts.note} 各构建使用各自上报的分位值和样本量；灰色表示版本未关联。</p></div>`;
+  const colorNote = opts.colorByPercentile ? '线色表示分位数，点色标记已关联构建；未关联版本的点沿用线色。' : '灰色表示版本未关联。';
+  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionChips}${versionTools}${svg}<p class="chart-note">${opts.note} 各构建使用各自上报的分位值和样本量；${colorNote}</p></div>`;
 }
 
 function envLatencyTrend(doc) {
@@ -1459,7 +1469,7 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
       const note = `独立线性纵轴，从 0 起。${fields.length > 1 ? 'P95 为实线圆点，P99 为虚线菱形。' : ''}${missing.length ? `${missing.map(field => field.toUpperCase()).join(' / ')} 尚未上报；` : ''}空缺不补零；少于 10 个样本标记为小样本。`;
       const card = envTrendChart({ days: chartRows }, {
         title, ariaLabel: `${title}，独立线性纵轴`, versionKey, zoom: true, compact: true,
-        labelTopPadding: 36, percentileLabels: fields.length > 1,
+        labelTopPadding: 36, percentileLabels: fields.length > 1, colorByPercentile: true,
         series: fields.map(field => ({ key: `dp_${versionKey}_${field}`, label: field.toUpperCase(), group: 'timing', field,
           style: `${style} distribution-${field}`, marker: field === 'p99' ? 'diamond' : 'circle', labelOffset: field === 'p99' ? -18 : 0 })),
         formatAxis: network ? value => `${Number(value.toFixed(1))}` : fmtAxisSeconds,
@@ -1490,7 +1500,7 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     <div class="lifecycle-charts-head"><h3>全链路核心趋势</h3><span class="muted">按日聚合 · 悬浮查看样本 n · 横向拖动缩放</span></div>
     <div class="cloud-trend-toolbar"><p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>
       <details class="cloud-trend-filters"${state.cloudTrendFiltersOpen ? ' open' : ''}><summary>筛选</summary>${controls}</details></div>
-    <p class="cloud-version-key">颜色对应实际构建版本；同日各版本分别绘点并独立统计，灰色表示版本未关联。</p>${groups}</section>`;
+    <p class="cloud-version-key">线色区分 P50 / P95 / P99，点色标记已关联构建；同日各版本分别绘点并独立统计。</p>${groups}</section>`;
 }
 
 function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
