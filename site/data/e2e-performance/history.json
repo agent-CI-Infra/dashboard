@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-02T19:06:00Z",
+  "updated_at": "2026-12-03T17:27:00Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-47145518880-1",
+      "branch": "release_v0.1.13",
+      "createdAt": "2026-12-03T16:01:03Z",
+      "status": "blocked",
+      "reason": "E2E device not visible: hdc list targets [Empty]; 0 cases executed; ST 9/13, structured_choice recovered."
+    },
     {
       "run_id": "nightly-46935322917-1",
       "branch": "main",
