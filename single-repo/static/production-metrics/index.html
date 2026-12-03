@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
-    <link rel="stylesheet" href="style.css?v=20261203.3" />
+    <link rel="stylesheet" href="style.css?v=20261203.10" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -64,18 +64,18 @@
             <label>端到端指标环境
               <select id="cloud-environment" aria-label="端到端指标环境">
                 <option value="test7" selected>test-7 测试环境</option>
-                <option value="production">现网 adx-jiuwen</option>
+                <option value="production">现网</option>
               </select>
             </label>
             <p id="cloud-environment-source" class="section-note" role="status"></p>
             <section id="cloud-daily-brief" class="daily-brief" aria-label="Daily 日报" aria-live="polite"></section>
-            <p id="production-release-note" class="section-note">曲线保持连续，底色按 Release 发布时间分段；同日多次发布按北京时间标记，日聚合不代表请求实际部署版本。</p>
+            <p id="production-release-note" class="section-note">按实际构建版本分色，同一天可对比不同构建的相同指标；灰色表示版本未关联。</p>
             <dl class="env-metric-guide" aria-label="指标口径">
               <div><dt>端云时延</dt><dd>端侧发出至 Mobile GateWay 收到（上行）及首字/结束帧回传至端侧（下行，NTP 校时误差 ≤ 50 ms）</dd></div>
               <div><dt>BeeBou 快回复 / 普通回复</dt><dd>消息进入 HiveTurnStartup 至快回发送回调返回（<code>quick_reply</code>）或普通回复准备好返回（<code>normal_response</code>）</dd></div>
               <div><dt>Bee 首字 / 最终答复</dt><dd>原始用户输入进入 HiveTurnStartup 至 Bee 首条流式增量（<code>normal_reply_bee</code>）或最终提交答复出云（<code>final_reply</code>）</dd></div>
             </dl>
-            <p class="section-note">只展示已有样本。旧流式请求耗时、首吐字与 ReAct 保留在历史指标中；工具、网络与模型用量分别统计，详细口径见各图表说明。</p>
+            <p class="section-note">核心指标固定展示；缺样本时显示原因与最近有效上报。日报摘取相同指标的昨日数据，P50 与尾延迟分图。</p>
           </div>
         </header>
 
@@ -92,7 +92,7 @@
             <button id="analysis-tab-slow" class="analysis-tab" type="button" role="tab" aria-selected="false" aria-controls="analysis-slow" data-analysis-view="slow" tabindex="-1">慢请求分析</button>
             <button id="analysis-tab-all" class="analysis-tab" type="button" role="tab" aria-selected="false" aria-controls="analysis-all" data-analysis-view="all" tabindex="-1">全量分析</button>
           </div>
-          <p id="analysis-environment-note" class="section-note">当前分析环境：现网 adx-jiuwen。</p>
+          <p id="analysis-environment-note" class="section-note">当前分析环境：现网。</p>
           <section id="analysis-failed" class="analysis-panel" role="tabpanel" aria-labelledby="analysis-tab-failed">
             <div id="analysis-failed-latency"></div>
             <div id="analysis-failures" aria-live="polite"><p class="empty">加载中…</p></div>
@@ -120,7 +120,7 @@
               </form>
               <details class="lookup-key">
                 <summary>网关访问凭据（仅当前页面有效）</summary>
-                <input id="lookup-key" type="password" placeholder="sk-…（prod / adx-jiuwen admin key）" autocomplete="off" spellcheck="false">
+                <input id="lookup-key" type="password" placeholder="sk-…（现网 admin key）" autocomplete="off" spellcheck="false">
                 <p class="chart-note">凭据仅保留在当前页面内，直查时发送至网关；不填时仅搜索已加载的本地快照。结果只展示性能指标，不展示消息内容。</p>
               </details>
               <div id="lookup-result" aria-live="polite"></div>
@@ -170,6 +170,7 @@
               </details>
             </section>
 
+            <p id="model-freshness" class="section-note" role="status" hidden></p>
             <section id="model-summary" class="summary model-summary" aria-label="模型指标汇总">
               <p class="empty">加载中…</p>
             </section>
@@ -226,10 +227,11 @@
 
     <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
-    <script src="release-timeline.js?v=20261203.3" defer></script>
-    <script src="test7-analysis.js?v=20261203.3" defer></script>
-    <script src="app.js?v=20261203.3" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261203.3"></script>
+    <script src="release-timeline.js?v=20261203.10" defer></script>
+    <script src="build-versions.js?v=20261203.10" defer></script>
+    <script src="test7-analysis.js?v=20261203.10" defer></script>
+    <script src="app.js?v=20261203.10" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261203.10"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>

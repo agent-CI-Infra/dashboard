@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 import { chromium } from 'playwright';
@@ -50,7 +51,7 @@ test('default test-7 works without production history and can switch explicitly 
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.clock.setFixedTime(new Date('2026-12-02T10:00:00Z'));
+    await page.clock.setFixedTime(new Date('2026-12-03T01:00:00Z'));
     const errors = [], requested = [];
     page.on('pageerror', error => errors.push(error.message));
     const metric = { n: 1, sum: 20, mean: 20, p50: 20, p95: 20, histogram: [[151, 1]] };
@@ -62,7 +63,7 @@ test('default test-7 works without production history and can switch explicitly 
         days: [{ date: '2026-12-02', metrics: { bee_queue_wait: cloud } }] },
       reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', observed_at: '2026-12-02T10:00:00Z', coverage: {},
         days: [{ date: '2026-12-02', metrics: { quick_reply: cloud, normal_reply_bee: cloud, final_reply: cloud },
-          metrics_by_version: { buildA: { quick_reply: { ...cloud, n: 5, mean_ms: 1200 } },
+          metrics_by_version: { buildA: { quick_reply: { ...cloud, n: 5, mean_ms: 1200, p50_ms: 1200 } },
             buildB: { quick_reply: { ...cloud, n: 5, mean_ms: 2800 } } } }] },
       prefix_cache: { schema: 'digitalmate/prefix-cache-daily@1', source: 'test7_console_read_only',
         observed_at: '2026-12-02T10:00:00Z', workspaces: 5, coverage: {beebou:{read:1,with_calls:1},bees:{read:0,with_calls:0}},
@@ -99,7 +100,7 @@ test('default test-7 works without production history and can switch explicitly 
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.2#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.10#models');
     await page.locator('#env-latency .timeline-stage').first().waitFor();
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
@@ -127,7 +128,7 @@ test('default test-7 works without production history and can switch explicitly 
     assert.equal(await page.locator('#request-lookup').isVisible(), false);
     assert.match(await page.locator('#cloud-environment-source').innerText(), /香港协议探针/);
     const cards = page.locator('.lifecycle-charts .trend-card');
-    assert.equal(await cards.count(), 5);
+    assert.equal(await cards.count(), 14);
     const boxes = await cards.evaluateAll(nodes => nodes.map(node => {
       const box = node.getBoundingClientRect();
       return { x: box.x, y: box.y, width: box.width, bottom: box.bottom };
@@ -137,25 +138,46 @@ test('default test-7 works without production history and can switch explicitly 
       assert.equal(boxes[i].width, boxes[0].width);
       assert(boxes[i].y >= boxes[i - 1].bottom, 'each chart has its own row');
     }
-    for (let i = 0; i < 4; i++) {
-      assert.equal(await cards.nth(i).locator('.legend-toggle').count(), 3);
-      assert.match(await cards.nth(i).innerText(), /均值.*P50.*P95/s);
+    for (const i of [0, 2, 4, 6]) {
+      assert.equal(await cards.nth(i).locator('.legend-toggle').count(), 1);
       const hover = await cards.nth(i).locator('.hover-zone').first().getAttribute('data-tip');
-      assert.match(hover, /2\.0s.*均值/s);
-      assert.match(hover, /1\.0s.*P50/s);
-      assert.match(hover, /4\.0s.*P95/s);
+      assert.match(hover, i === 0 ? /buildB · P50：1\.0s（n=5/ : /1\.0s.*P50/s);
+      assert.doesNotMatch(hover, /4\.0s.*P95/s);
+      const tail = await cards.nth(i + 1).locator('.hover-zone').first().getAttribute('data-tip');
+      assert.match(tail, i === 0 ? /P95：4\.0s（n=5/ : /4\.0s.*P95/s);
+      assert.match(tail, /P99：分位数未上报/);
     }
-    assert.equal(await page.locator('#cloud-daily-brief .daily-trend-summary p').count(), 3);
-    assert.match(await page.locator('#cloud-daily-brief').innerText(), /test-7.*当日截至采集时/s);
+    assert.equal(await page.locator('#cloud-daily-brief .daily-trend-summary p').count(), 2);
+    assert.match(await page.locator('#cloud-daily-brief').innerText(), /test-7.*2026-12-02.*昨日/s);
     assert.match(await cards.nth(0).innerText(), /M1 快回/);
     assert.doesNotMatch(await cards.nth(0).innerText(), /B1 调度/);
-    assert.match(await cards.nth(1).innerText(), /B1 调度/);
+    assert.match(await cards.nth(2).innerText(), /B1 调度/);
     assert(await cards.first().locator('.legend-toggle').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 16);
     assert(await cards.first().locator('.axis-text').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 14);
-    assert.match(await cards.first().innerText(), /buildA.*buildB.*2 个版本混合/s);
+    assert.match(await cards.first().innerText(), /buildA.*buildB/s);
+    assert.equal(await cards.first().locator('.chart-build-label').count(), 0);
+    assert.equal(await cards.nth(2).locator('.chart-version-tools').count(), 0);
+    assert.match(await page.locator('[data-cloud-metric="bee_queue_wait"] .chart-version-note').innerText(), /尚未关联构建版本/);
+    const points = (card, percentile = 'p50') => card.locator(`.version-series[data-percentile="${percentile}"]`).evaluateAll(nodes => nodes.map(node => {
+      const dot = node.querySelector('.trend-dot');
+      return { version: node.dataset.buildVersion, color: node.style.getPropertyValue('--build-color'),
+        n: Number(dot?.dataset.sampleN), value: Number(dot?.dataset.value) };
+    }));
+    const colors = await points(cards.first());
+    assert.equal(colors.length, 2);
+    assert.notEqual(colors[0].color, colors[1].color);
+    assert.deepEqual(colors.map(row => [row.version, row.n, row.value]), [['buildA', 5, 1200], ['buildB', 5, 1000]]);
+    await cards.first().locator('[data-env-layer]').click();
+    assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 2, 'metric toggles cover both build series');
+    await cards.first().locator('[data-env-layer]').click();
+    assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 0);
+    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({version,color}) => ({version,color})),
+      colors.map(({version,color}) => ({version,color})), 'P50 and tail charts share build colors');
+    assert((await points(cards.nth(2))).every(row => row.version === 'unknown' && row.color === 'var(--unknown)'));
     await cards.first().getByRole('combobox').selectOption('buildA');
-    assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA.*n=5.*1\.2s/s);
+    assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA · P50：1\.2s（n=5/s);
     assert.doesNotMatch(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildB/);
+    assert.deepEqual(await points(cards.first()), [colors.find(row => row.version === 'buildA')]);
     await page.evaluate(() => refreshProductionSnapshots());
     assert.equal(reads, 2, 'refresh remains independent of the failing production history');
     assert(!requested.some(path => path.startsWith('/data/') && /trajectory-archive|request-trace-local|request-cloud-traces-local|production-request-latency|env-request-latency/.test(path)));
@@ -164,9 +186,10 @@ test('default test-7 works without production history and can switch explicitly 
     await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('现网'));
     const productionUrl = new URL(page.url());
     assert.equal(productionUrl.searchParams.get('env'), 'production');
-    assert.equal(productionUrl.searchParams.get('v'), '20261203.2');
+    assert.equal(productionUrl.searchParams.get('v'), '20261203.10');
     assert.equal(productionUrl.hash, '#models');
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'production');
+    assert.equal(await page.locator('#cloud-environment option[value="production"]').textContent(), '现网');
     assert.match(await page.locator('#cloud-daily-brief').innerText(), /现网/);
     assert(requested.some(path => path.endsWith('/production-request-latency-daily.json')));
     const productionReads = requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length;
@@ -178,11 +201,150 @@ test('default test-7 works without production history and can switch explicitly 
     assert.equal(requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length, productionReads);
     test7Available = false;
     await page.reload();
-    await page.locator('#cloud-daily-brief .daily-today-table').waitFor();
+    await page.locator('#cloud-daily-brief .daily-yesterday').waitFor();
     const missingDaily = await page.locator('#cloud-daily-brief').innerText();
     assert.match(missingDaily, /test-7.*2026-12-02/s);
-    assert.match(missingDaily, /暂无数据/);
+    assert.match(missingDaily, /昨日核心指标暂无已采集数据/);
     assert.equal(requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length, productionReads);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('yesterday report, real percentile filters, hover counts and drag zoom work together', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await page.clock.setFixedTime(new Date('2026-12-03T01:00:00Z'));
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const timing = (n, p50) => ({ n, mean_ms: 2000, p50_ms: p50, p95_ms: 60000, p99_ms: 90000 });
+    const daily = {
+      schema: 'digitalmate/env-request-latency-daily@1', env: 'adx-jiuwen-test-7',
+      generated_at: '2026-12-03T01:00:00Z', days: [],
+      reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1',
+        observed_at: '2026-12-03T00:00:00Z', coverage: { read: 1, expected: 2 }, days: [
+          { date: '2026-11-30', metrics: { quick_reply: timing(14, 800) } },
+          { date: '2026-12-02', metrics: { quick_reply: timing(1, 900), final_reply: timing(14, 19000) } },
+          { date: '2026-12-03', partial: true, metrics: { quick_reply: timing(99, 12345) } },
+        ] },
+      cloud_reply_daily: { schema: 'digitalmate/cloud-reply-daily@1', observed_at: '2026-12-01T10:00:00Z',
+        days: [{ date: '2026-12-01', observed_at: '2026-12-01T10:00:00Z', normal_response: timing(10, 3000) }] },
+    };
+    let reads = 0;
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== '127.0.0.1') return route.abort();
+      if (url.pathname.startsWith('/data/')) {
+        if (url.pathname.endsWith('/test7-request-latency-daily.json')) {
+          reads++;
+          return route.fulfill({ json: daily });
+        }
+        if (url.pathname.endsWith('/production-model-history.json')) return route.fulfill({ json: {
+          metrics_version: 7, cases: {}, complete_through: '2026-12-02',
+        } });
+        return route.fulfill({ status: 404 });
+      }
+      const asset = url.pathname.split('/').at(-1) || 'index.html';
+      if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(asset)) return route.fulfill({ status: 404 });
+      return route.fulfill({ path: fileURLToPath(new URL(`../single-repo/static/production-metrics/${asset}`, import.meta.url)) });
+    });
+    await page.goto('http://127.0.0.1:16831/production-metrics/#models');
+    const brief = page.locator('#cloud-daily-brief');
+    await brief.locator('.daily-compact-table').waitFor();
+    assert.match(await brief.innerText(), /2026-12-02 · 昨日/);
+    assert.equal(await brief.locator('[data-daily-metric]').count(), 2);
+    assert.match(await brief.locator('[data-daily-metric="quick_reply"]').innerText(), /900 ms.*1.*小样本/s);
+    assert.equal(await brief.locator('[data-daily-metric="normal_response"]').count(), 0);
+    assert.doesNotMatch(await brief.innerText(), /普通回复准备|RPC|Hive/);
+    const dailyKeys = await brief.locator('[data-daily-metric]').evaluateAll(nodes => nodes.map(node => node.dataset.dailyMetric));
+    const chartKeys = await page.locator('[data-cloud-metric]').evaluateAll(nodes => nodes.map(node => node.dataset.cloudMetric));
+    assert(dailyKeys.every(key => chartKeys.includes(key)));
+    assert.doesNotMatch(await brief.innerText(), /12\.35|12345|60\.00 s|90\.00 s/);
+    assert.equal(await brief.locator('.daily-details').getAttribute('open'), null);
+    assert.equal(await brief.locator('.daily-trend-summary').getAttribute('open'), null);
+    assert.equal(await page.locator('[data-cloud-metric]').count(), 7);
+    const quick = page.locator('[data-cloud-metric="quick_reply"]');
+    const axes = await quick.locator('svg').evaluateAll(nodes => nodes.map(node => Number(node.dataset.axisMax)));
+    // The chart intentionally includes today's 12.345s sample; even that cannot share the tail axis.
+    assert(axes[0] < 20000);
+    assert(axes[1] >= 90000);
+    await quick.locator('.hover-zone[data-date="2026-12-02"]').first().hover();
+    assert.match(await page.locator('#chart-tooltip').innerText(), /n=1.*小样本/s);
+    assert.match(await page.locator('#chart-tooltip').innerText(), /P50/);
+
+    if (process.env.DASHBOARD_VISUAL_DIR) {
+      mkdirSync(process.env.DASHBOARD_VISUAL_DIR, { recursive: true });
+      await brief.evaluate(node => { node.dataset.previewKind = '测试样本，仅用于验证布局'; node.insertAdjacentHTML('afterbegin', '<p class="fixture-label">测试样本，仅用于验证布局</p>'); });
+      await brief.screenshot({ path: path.join(process.env.DASHBOARD_VISUAL_DIR, 'test-fixture-daily-desktop.png') });
+    }
+    const previousReads = reads;
+    const filters = page.locator('.cloud-trend-filters');
+    assert.equal(await filters.getAttribute('open'), null, 'advanced controls stay folded by default');
+    assert.equal(await page.getByLabel('趋势指标', { exact: true }).isVisible(), false);
+    await filters.locator('summary').click();
+    await page.getByLabel('趋势指标', { exact: true }).selectOption('quick_reply');
+    await page.waitForFunction(() => document.querySelectorAll('[data-cloud-metric]').length === 1);
+    assert.equal(await page.getByLabel('趋势指标', { exact: true }).isVisible(), true, 'filter panel remains open after rerender');
+    assert(reads > previousReads, 'metric changes fetch a fresh environment snapshot');
+    await page.getByLabel('趋势分位数', { exact: true }).selectOption('p99');
+    await quick.locator('svg[aria-label*="P99"]').waitFor();
+    assert.equal(await quick.locator('svg').count(), 1);
+    assert.match(await quick.locator('.hover-zone').first().getAttribute('data-tip'), /1m 30s · P99/);
+
+    await page.getByLabel('趋势分位数', { exact: true }).selectOption('p95');
+    await quick.locator('svg[aria-label*="P95"]').waitFor();
+    assert(Number(await quick.locator('svg').getAttribute('data-axis-max')) < 90000);
+
+    await page.getByLabel('趋势分位数', { exact: true }).selectOption('p50');
+    await quick.locator('svg[aria-label*="P50"]').waitFor();
+    await page.getByLabel('趋势起始日期').fill('2026-11-30');
+    await page.getByLabel('趋势结束日期').fill('2026-12-02');
+    await page.getByRole('button', { name: '查询 / 刷新' }).click();
+    await page.waitForFunction(() => document.querySelector('.cloud-trend-window').textContent.includes('2026-11-30 至 2026-12-02'));
+    assert.equal(await quick.locator('.hover-zone').count(), 3, 'a missing calendar day stays visible');
+    assert(Number(await quick.locator('svg').getAttribute('data-axis-max')) < 2000);
+    const svg = quick.locator('svg');
+    await svg.scrollIntoViewIfNeeded();
+    const geometry = await svg.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const scale = box.width / node.viewBox.baseVal.width;
+      return { left: box.left + Number(node.dataset.plotLeft) * scale,
+        width: (Number(node.dataset.plotRight) - Number(node.dataset.plotLeft)) * scale,
+        y: box.top + box.height / 2 };
+    });
+    await page.mouse.move(geometry.left + geometry.width * .4, geometry.y);
+    await page.mouse.down();
+    await page.mouse.move(geometry.left + geometry.width * .99, geometry.y, { steps: 8 });
+    await page.mouse.up();
+    assert.match(await page.locator('.cloud-trend-window').innerText(), /2026-12-01 至 2026-12-02/);
+    assert.equal(await quick.locator('.hover-zone').count(), 2);
+    // Chart filters never change the calendar day or values in the report.
+    assert.match(await brief.locator('[data-daily-metric="quick_reply"]').innerText(), /900 ms/);
+
+    await page.getByRole('button', { name: '重置缩放' }).click();
+    assert.equal(await page.getByLabel('趋势起始日期').inputValue(), '');
+    assert.equal(await quick.locator('.hover-zone').count(), 4);
+    await quick.locator('.hover-zone').first().focus();
+    assert.match(await page.locator('#chart-tooltip').innerText(), /n=14/);
+    await page.getByLabel('趋势指标', { exact: true }).selectOption('normal_reply_bee');
+    await page.locator('[data-cloud-metric="normal_reply_bee"]').waitFor();
+    assert.match(await page.locator('[data-cloud-metric="normal_reply_bee"]').innerText(), /采集不完整，未取得该指标/);
+
+    await page.getByLabel('趋势指标', { exact: true }).selectOption('quick_reply');
+    await page.locator('[data-cloud-metric="quick_reply"] svg').waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => document.querySelector('[data-cloud-metric="quick_reply"] svg').viewBox.baseVal.width <= 350);
+    const axisFont = await page.locator('[data-cloud-metric="quick_reply"] .axis-text').first().evaluate(node => {
+      const svg = node.ownerSVGElement;
+      return parseFloat(getComputedStyle(node).fontSize) * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    });
+    assert(axisFont >= 12, 'responsive redraw keeps actual axis text readable');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (process.env.DASHBOARD_VISUAL_DIR) {
+      await brief.screenshot({ path: path.join(process.env.DASHBOARD_VISUAL_DIR, 'test-fixture-daily-mobile.png') });
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

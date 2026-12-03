@@ -44,6 +44,8 @@
       return element;
     };
     for (const svg of root.querySelectorAll('svg.trend-chart')) {
+      // Actual sample build identities take precedence over publication dates.
+      if (svg.hasAttribute('data-sample-builds')) continue;
       const zones = [...svg.querySelectorAll('.hover-zone[data-date]')];
       if (!zones.length) continue;
       svg.querySelector('.release-bands')?.remove();

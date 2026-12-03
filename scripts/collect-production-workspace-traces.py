@@ -606,6 +606,7 @@ def request_daily_metrics(records, date, generated_at, incomplete, usage=None):
                          'mean': round(sum(values) / len(values), 1),
                          'p50': values[math.ceil(.5 * len(values)) - 1],
                          'p95': values[math.ceil(.95 * len(values)) - 1],
+                         'p99': values[math.ceil(.99 * len(values)) - 1],
                          'histogram': metric_histogram([(value, 1) for value in values])}
                         if values else {'n': 0})
     pairs = sorted(usage['tpot_pairs'])

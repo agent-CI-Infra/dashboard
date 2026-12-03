@@ -123,6 +123,7 @@ class Test7Metrics(unittest.TestCase):
         self.assertEqual(result['coverage']['database'], 1)
         self.assertEqual(result['reply_ttft_daily']['days'][0]['metrics']['normal_reply_bee']['n'], 1)
         self.assertEqual(result['days'][0]['downlink_terminal']['n'], 1)
+        self.assertEqual(result['days'][0]['downlink_terminal']['p99'], 20)
         self.assertEqual(result['network_sample_sources']['hk_protocol_probe']['2026-12-02']['downlink_terminal'], 1)
         self.assertNotIn('PRIVATE', json.dumps(result))
         self.assertEqual(result['days'][0]['downlink_first_text']['n'], 0)
@@ -182,6 +183,20 @@ class Test7Metrics(unittest.TestCase):
         self.assertEqual(result['reply_ttft_daily'], previous['reply_ttft_daily'])
         self.assertIn('reply', result['retained_streams'])
         self.assertEqual(result['days'][0]['downlink_terminal']['n'], 1)
+
+
+class LatencyPercentileTests(unittest.TestCase):
+    def test_exact_nearest_rank_across_reply_and_hive_collectors(self):
+        from production_hive_metrics import hive_bucket
+        from production_reply_metrics import reply_bucket
+        from production_reply_ttft import reply_ttft_bucket
+        for bucket in (hive_bucket, reply_bucket, reply_ttft_bucket):
+            with self.subTest(collector=bucket.__name__):
+                result = bucket(list(range(100, 0, -1)))
+                self.assertEqual([result[key] for key in ('n', 'p50_ms', 'p95_ms', 'p99_ms')],
+                                 [100, 50, 95, 99])
+                self.assertIsNone(bucket([])['p99_ms'])
+                self.assertEqual(bucket([0])['p99_ms'], 0)
 
 
 if __name__ == '__main__':

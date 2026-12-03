@@ -44,3 +44,14 @@ test('comparison does not treat a stale model day as the latest complete day', (
  assert.equal(row.latest,null);
  assert.equal(row.previous,null);
 });
+
+test('default model prefers current observations over a retired identifier with higher historical traffic', () => {
+ const c=vm.createContext({});
+ vm.runInContext(`const historyCompleteThrough=()=> '2026-12-02'; const latestModelDate=()=> '2026-12-03'; const benchmarkModelNames=()=> ['retired','current'];
+ const modelSeries=(_,name)=>name==='retired'?[{date:'2026-11-30',calls:9000}]:[{date:'2026-12-02',calls:600},{date:'2026-12-03',calls:100}];
+ const recentCallsForDays=(days,anchor)=>days.filter(d=>d.date<=anchor).reduce((sum,d)=>sum+d.calls,0);`
+ +extract('function busiestModel(', '// SVG charts')+'; globalThis.select=busiestModel;',c);
+ assert.equal(c.select({}), 'current');
+ assert.equal(c.select({},['retired']), 'retired', 'historical-only data still has a usable default');
+ assert.equal(c.select({},[]), null);
+});

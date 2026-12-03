@@ -65,6 +65,7 @@ def reply_ttft_bucket(values):
         'mean_ms': round(total / n, 3) if n else None,
         'p50_ms': round(ordered[math.ceil(n * 0.5) - 1], 3) if n else None,
         'p95_ms': round(ordered[math.ceil(n * 0.95) - 1], 3) if n else None,
+        'p99_ms': round(ordered[math.ceil(n * 0.99) - 1], 3) if n else None,
         'histogram': sorted(bins.items()),
     }
 

@@ -87,6 +87,7 @@ def reply_bucket(values):
     return {'n': n, 'sum_ms': sum(values), 'mean_ms': sum(values) / n if n else None,
             'p50_ms': values[math.ceil(n * .5) - 1] if n else None,
             'p95_ms': values[math.ceil(n * .95) - 1] if n else None,
+            'p99_ms': values[math.ceil(n * .99) - 1] if n else None,
             'histogram': sorted(bins.items())}
 
 

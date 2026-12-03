@@ -10,6 +10,7 @@ vm.runInContext(`const esc=String,fmtCount=(v)=>Number.isFinite(v)?String(v):'�
  const MODEL_FAILURE_LABELS={}; const chartSize=()=>({width:1000,height:300}); const niceMax=v=>v||1;
  const fmtAxis=String; const envLatencyDailySeries=(rows,key,field)=>rows.map(row=>row[key]?.[field]??null);` +
  extract('function pointLabel(', '// A signed delta') +
+ extract('function addDays(', 'function weekSeries(') +
  extract('function envTrendChart(', 'function envLatencyTrend(') +
  extract('const ANOMALY_METRICS =', '// Cloud call volume') +
  extract('function mergeMetricHistogram(', '// Each bucket covers') +
@@ -134,9 +135,9 @@ test('missing failure telemetry stays unknown while explicit zero counts remain 
   assert.match(zero, /所选范围没有已记录的失败原因/);
 });
 
-test('18 and 30 day charts retain values and change annotations', () => {
+test('18 and 30 day charts retain values and supported change annotations', () => {
   for (const count of [18, 30]) {
-    const days = Array.from({ length: count }, (_, index) => ({ date: `2026-11-${String(index + 1).padStart(2, '0')}`, gateway: { n: 1, mean: 100 + index } }));
+    const days = Array.from({ length: count }, (_, index) => ({ date: `2026-11-${String(index + 1).padStart(2, '0')}`, gateway: { n: 20, mean: 100 + index } }));
     const html = ctx.chart({ days }, { title: 'Latency', ariaLabel: 'Latency', series: [{ key: 'mean', group: 'gateway', field: 'mean', label: 'Mean', style: 'mean' }] });
     assert.equal((html.match(/class="point-label"/g) || []).length, count);
     assert.match(html, /▲/);
