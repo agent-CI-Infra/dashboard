@@ -14,12 +14,110 @@ vm.runInContext(extract('function cloudEnvironment(', 'function esc(')
   + ';globalThis.helpers={cloudEnvironment,cloudDailyFiles,newestEnvDaily,newestHiveDaily};', context);
 const h = context.helpers;
 
-test('test-7 is the default and only explicit production selects the production data files', () => {
-  assert.equal(h.cloudEnvironment(), 'adx-jiuwen-test-7');
-  assert.equal(h.cloudEnvironment(''), 'adx-jiuwen-test-7');
-  assert.equal(h.cloudEnvironment('?env='), 'adx-jiuwen-test-7');
+test('embedded default production keeps disclosures open and exposes native details without model history', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport:{width:1440,height:1000}});
+    await page.clock.setFixedTime(new Date('2026-12-03T01:00:00Z'));
+    const errors = [], requested = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const timing = {n:14,mean_ms:1000,p50_ms:900,p95_ms:4000};
+    const daily = {schema:'digitalmate/env-request-latency-daily@1',env:'adx-jiuwen',days:[],
+      generated_at:'2026-12-03T00:00:00Z',reply_ttft_daily:{schema:'digitalmate/reply-ttft-daily@1',
+        observed_at:'2026-12-03T00:00:00Z',coverage:{read:1,expected:2},days:[
+          {date:'2026-12-01',metrics:{quick_reply:timing}}, {date:'2026-12-02',metrics:{quick_reply:timing}},
+        ]}};
+    const key = 'a'.repeat(64), olderKey = 'b'.repeat(64), runningKey = 'c'.repeat(64);
+    const archive = {schema:'digitalmate/trajectory-archive@1',generated_at:'2026-12-03T00:00:00Z',
+      coverage:{archived_traces:3,archived_spans:3},traces:[
+        {key,request_id:'fixture-native-slowest',start_time:'2026-11-26T15:00:00Z',lifecycle:'final',
+          duration_ms:10000,span_count:2,pages:[`traces/${key}/0.json`,`traces/${key}/1.json`]},
+        {key:olderKey,request_id:'fixture-native-older',start_time:'2026-11-25T00:00:00Z',lifecycle:'final',
+          duration_ms:1000,span_count:1,pages:[]},
+        {key:runningKey,request_id:'fixture-native-running',start_time:'2026-11-26T16:00:00Z',lifecycle:'running',
+          duration_ms:999999,span_count:1,pages:[]},
+      ]};
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== '127.0.0.1') return route.abort();
+      requested.push(url.pathname);
+      if (url.pathname === '/embedded-fixture.html') return route.fulfill({contentType:'text/html',body:`
+        <!doctype html><html><body style="margin:0"><p>Browser regression fixture</p>
+        <iframe id="metrics" title="fixture metrics" style="width:100%;height:500px;border:0" src="/production-metrics/index.html#models"></iframe>
+        <script>window.heightUpdates=0;addEventListener('message',e=>{
+          const frame=document.getElementById('metrics');
+          if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data.type==='production-metrics-height'){
+            window.heightUpdates++;frame.style.height=Math.min(20000,Math.ceil(e.data.height))+'px';
+          }
+        });</script></body></html>`});
+      if (url.pathname.startsWith('/data/')) {
+        if (/\/(production|env)-request-latency-daily\.json$/.test(url.pathname)) return route.fulfill({json:daily});
+        if (url.pathname.endsWith('/trajectory-archive/index.json')) return route.fulfill({json:archive});
+        const part = url.pathname.match(new RegExp(`/traces/${key}/([01])\\.json$`));
+        if (part) return route.fulfill({json:{schema:archive.schema,key,offset:Number(part[1]),total:2,
+          spans:[{span_id:'s'+part[1],parent_span_id:null,label:'fixture-stage-'+part[1],
+            kind:'phase',lifecycle:'final',start_ms:0,duration_ms:1000}]}});
+        return route.fulfill({status:404});
+      }
+      const asset = url.pathname.split('/').at(-1) || 'index.html';
+      if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(asset)) return route.fulfill({status:404});
+      return route.fulfill({path:fileURLToPath(new URL(`../single-repo/static/production-metrics/${asset}`,import.meta.url))});
+    });
+    await page.goto('http://127.0.0.1:16831/embedded-fixture.html');
+    const frame = await page.locator('#metrics').elementHandle().then(handle=>handle.contentFrame());
+    const brief = frame.locator('#cloud-daily-brief');
+    await brief.locator('.daily-compact-table').waitFor();
+    assert.equal(await frame.locator('#cloud-environment').inputValue(),'production');
+    assert.match(await brief.innerText(),/现网.*2026-12-02.*昨日/s);
+    assert(requested.some(path=>path.endsWith('/production-model-history.json')));
+    assert(requested.some(path=>path.endsWith('/production-request-latency-daily.json')));
+    assert(!requested.some(path=>path.includes('test7-request-latency')));
+    await frame.evaluate(()=>{
+      const original=renderEnv;window.reportRedraws=0;
+      renderEnv=function(...args){window.reportRedraws++;return original(...args);};
+    });
+    await brief.locator('.daily-details > summary').click();
+    await frame.waitForFunction(()=>window.reportRedraws>0);
+    assert.equal(await brief.locator('.daily-details').evaluate(node=>node.open),true,'iframe height feedback must preserve expansion');
+    await brief.locator('.daily-trend-summary > summary').click();
+    await frame.evaluate(()=>refreshProductionSnapshots());
+    assert.equal(await brief.locator('.daily-details').evaluate(node=>node.open),true);
+    assert.equal(await brief.locator('.daily-trend-summary').evaluate(node=>node.open),true);
+    await frame.locator('#version-analysis > summary').click();
+    await frame.getByRole('tab',{name:'慢请求分析'}).click();
+    const slow = frame.locator('#slow-native-archive');
+    await slow.locator('tbody tr').first().waitFor();
+    assert.equal(await slow.locator('tbody tr').count(),2,'running traces cannot enter completed native ranking');
+    assert.match(await slow.locator('tbody tr').first().innerText(),/fixture-native-slowest/);
+    assert.match(await slow.innerText(),/最新轨迹.*2026\/11\/27/);
+    await slow.getByRole('button',{name:'查看轨迹'}).first().click();
+    await slow.getByText('fixture-stage-0',{exact:true}).waitFor();
+    await slow.getByRole('button',{name:'下一页跨度'}).click();
+    await slow.getByText('fixture-stage-1',{exact:true}).waitFor();
+    await frame.getByRole('tab',{name:'全量分析'}).click();
+    const all = frame.locator('#trajectory-archive');
+    assert.match(await all.innerText(),/累计归档 3 条/);
+    assert.match(await all.locator('#archive-coverage').innerText(),/最新轨迹.*2026\/11\/27.*归档刷新.*2026\/12\/3/s);
+    await all.getByRole('button',{name:'查看轨迹'}).first().click();
+    await all.getByText('fixture-stage-0',{exact:true}).waitFor();
+    await page.evaluate(()=>document.querySelector('iframe').contentWindow.postMessage({type:'production-metrics-range-select',range:1},location.origin));
+    await all.getByText('符合筛选 0 条',{exact:false}).waitFor();
+    assert.equal(await all.locator('#archive-detail').innerText(),'');
+    await frame.getByRole('tab',{name:'慢请求分析'}).click();
+    assert.match(await slow.innerText(),/当前时间范围没有已结束的归档轨迹/);
+    assert.equal(await slow.locator('#slow-archive-detail').innerText(),'');
+    assert.equal(await brief.locator('.daily-details').evaluate(node=>node.open),true);
+    assert.equal(await brief.locator('.daily-trend-summary').evaluate(node=>node.open),true);
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+});
+
+test('production is the default and only explicit test7 selects the test-7 data files', () => {
+  assert.equal(h.cloudEnvironment(), 'adx-jiuwen');
+  assert.equal(h.cloudEnvironment(''), 'adx-jiuwen');
+  assert.equal(h.cloudEnvironment('?env='), 'adx-jiuwen');
   assert.equal(h.cloudEnvironment('?env=test7'), 'adx-jiuwen-test-7');
-  assert.equal(h.cloudEnvironment('?env=../../private'), 'adx-jiuwen-test-7');
+  assert.equal(h.cloudEnvironment('?env=../../private'), 'adx-jiuwen');
   assert.equal(h.cloudEnvironment('?env=production'), 'adx-jiuwen');
   assert.deepEqual(Array.from(h.cloudDailyFiles('adx-jiuwen-test-7')), ['test7-request-latency-daily.json']);
   assert.deepEqual(Array.from(h.cloudDailyFiles(h.cloudEnvironment('?env=production'))),
@@ -32,9 +130,9 @@ test('test-7 is the default and only explicit production selects the production 
   assert.equal(h.newestHiveDaily([{ ...production, hive_daily: { schema: 'digitalmate/hive-daily@1', days: [], observed_at: production.generated_at } }], undefined, 'adx-jiuwen-test-7'), undefined);
 });
 
-test('default and invalid environment parameters leave the production archive untouched', async () => {
+test('explicit test7 leaves the production archive untouched', async () => {
   const archive = readFileSync(new URL('../single-repo/static/production-metrics/trajectory-archive.js', import.meta.url), 'utf8');
-  for (const search of ['', '?env=', '?env=test7', '?env=../../private']) {
+  for (const search of ['?env=test7']) {
     const host = { innerHTML: 'test-7 analysis' };
     let reads = 0;
     const scope = vm.createContext({ URL, URLSearchParams, location: { search },
@@ -47,7 +145,7 @@ test('default and invalid environment parameters leave the production archive un
   }
 });
 
-test('default test-7 works without production history and can switch explicitly to production and back', async () => {
+test('explicit test-7 works without production history and can switch to production and back', async () => {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -100,7 +198,7 @@ test('default test-7 works without production history and can switch explicitly 
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.10#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7&v=20261203.11#models');
     await page.locator('#env-latency .timeline-stage').first().waitFor();
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
@@ -186,7 +284,7 @@ test('default test-7 works without production history and can switch explicitly 
     await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('现网'));
     const productionUrl = new URL(page.url());
     assert.equal(productionUrl.searchParams.get('env'), 'production');
-    assert.equal(productionUrl.searchParams.get('v'), '20261203.10');
+    assert.equal(productionUrl.searchParams.get('v'), '20261203.11');
     assert.equal(productionUrl.hash, '#models');
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'production');
     assert.equal(await page.locator('#cloud-environment option[value="production"]').textContent(), '现网');
@@ -250,7 +348,7 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(asset)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(`../single-repo/static/production-metrics/${asset}`, import.meta.url)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7#models');
     const brief = page.locator('#cloud-daily-brief');
     await brief.locator('.daily-compact-table').waitFor();
     assert.match(await brief.innerText(), /2026-12-02 · 昨日/);
@@ -264,6 +362,15 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     assert.doesNotMatch(await brief.innerText(), /12\.35|12345|60\.00 s|90\.00 s/);
     assert.equal(await brief.locator('.daily-details').getAttribute('open'), null);
     assert.equal(await brief.locator('.daily-trend-summary').getAttribute('open'), null);
+    await brief.locator('.daily-details > summary').click();
+    await brief.locator('.daily-trend-summary > summary').click();
+    await page.evaluate(() => renderEnv());
+    assert.equal(await brief.locator('.daily-details').evaluate(node => node.open), true);
+    assert.equal(await brief.locator('.daily-trend-summary').evaluate(node => node.open), true);
+    await brief.locator('.daily-details > summary').click();
+    await page.evaluate(() => renderEnv());
+    assert.equal(await brief.locator('.daily-details').evaluate(node => node.open), false, 'a user close remains closed');
+    assert.equal(await brief.locator('.daily-trend-summary').evaluate(node => node.open), true);
     assert.equal(await page.locator('[data-cloud-metric]').count(), 7);
     const quick = page.locator('[data-cloud-metric="quick_reply"]');
     const axes = await quick.locator('svg').evaluateAll(nodes => nodes.map(node => Number(node.dataset.axisMax)));
@@ -336,6 +443,8 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     await page.locator('[data-cloud-metric="quick_reply"] svg').waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => document.querySelector('[data-cloud-metric="quick_reply"] svg').viewBox.baseVal.width <= 350);
+    assert.equal(await brief.locator('.daily-details').evaluate(node => node.open), false);
+    assert.equal(await brief.locator('.daily-trend-summary').evaluate(node => node.open), true, 'report stays open through fetches, filters and resize');
     const axisFont = await page.locator('[data-cloud-metric="quick_reply"] .axis-text').first().evaluate(node => {
       const svg = node.ownerSVGElement;
       return parseFloat(getComputedStyle(node).fontSize) * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;

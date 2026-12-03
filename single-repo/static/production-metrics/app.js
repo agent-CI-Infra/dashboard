@@ -43,7 +43,7 @@ const state = {
 const $ = (id) => document.getElementById(id);
 
 function cloudEnvironment(search = '') {
-  return new URLSearchParams(search).get('env') === 'production' ? 'adx-jiuwen' : 'adx-jiuwen-test-7';
+  return new URLSearchParams(search).get('env') === 'test7' ? 'adx-jiuwen-test-7' : 'adx-jiuwen';
 }
 
 function cloudDailyFiles(environment) {
@@ -4100,7 +4100,10 @@ function renderModels() {
   if (state.envDaily) renderEnv();
   hideChartHover();
   const history = state.history;
-  if (!history) return;
+  if (!history) {
+    syncRangeButtons(false);
+    return;
+  }
   const names = benchmarkModelNames(history);
   // A model named in the URL hash wins once, then falls back to the busiest.
   if (state.hashModel) {
@@ -4788,6 +4791,7 @@ async function loadEnvLatency() {
   const hiveDaily = newestHiveDaily(candidates, previous?.hive_daily, environment);
   const cloudReplies = newestCloudReplies(candidates, previous?.cloud_reply_daily, environment);
   state.envDaily = freshDaily ? { ...freshDaily, prefix_cache: prefixCache, hive_daily: hiveDaily, cloud_reply_daily: cloudReplies } : previous;
+  syncRangeButtons(false);
   globalThis.DigitalMateBuildVersions?.register(state.envDaily?.build_labels);
   globalThis.DigitalMateBuildVersions?.register(state.envDaily?.reply_ttft_daily?.build_labels);
   const source = $('cloud-environment-source');
@@ -5014,7 +5018,7 @@ function setAnalysisView(view, { focus = false } = {}) {
     button.tabIndex = selected ? 0 : -1;
   });
   for (const name of ['failed', 'slow', 'all']) $(`analysis-${name}`).hidden = name !== next;
-  if (next === 'slow' && state.history) renderRequestTraces(state.envDaily);
+  if (next === 'slow') renderRequestTraces(state.envDaily);
   if (focus) root.querySelector(`[data-analysis-view="${next}"]`)?.focus();
 }
 
@@ -5116,7 +5120,7 @@ function dailySummary(doc, date) {
   return { date, environment: doc?.env, rows, hasData: rows.some(row => row.n > 0) };
 }
 
-function dailySummaryHtml(summary) {
+function dailySummaryHtml(summary, { coverageOpen = false } = {}) {
   const duration = value => value === null ? '—'
     : value >= 1000 ? (value / 1000).toFixed(2) + ' s' : Number(value.toFixed(1)) + ' ms';
   const coverage = item => {
@@ -5151,7 +5155,7 @@ function dailySummaryHtml(summary) {
     + (available.length ? '<div class="daily-table-scroll"><table class="daily-table daily-compact-table">'
     + '<thead><tr><th scope="col">指标</th><th scope="col">总体 P50</th><th scope="col">样本 n</th><th scope="col">状态</th></tr></thead>'
     + '<tbody>' + compactRows + '</tbody></table></div>' : '<p class="daily-empty" role="status">昨日核心指标暂无已采集数据。</p>')
-    + '<details class="daily-details"><summary>缺样本与采集说明'
+    + '<details class="daily-details"' + (coverageOpen ? ' open' : '') + '><summary>缺样本与采集说明'
     + (available.length < summary.rows.length ? '（' + (summary.rows.length - available.length) + ' 项缺样本）' : '') + '</summary>'
     + '<div class="daily-table-scroll" role="region" aria-label="昨日详细时延指标表，可横向滚动" tabindex="0">'
     + '<table class="daily-table daily-detail-table"><caption>昨日时延与采集覆盖</caption>'
@@ -5200,13 +5204,13 @@ function dailyBrief(doc, today) {
   ] };
 }
 
-function dailyBriefHtml(doc, today) {
+function dailyBriefHtml(doc, today, disclosure = {}) {
   const summary = dailySummary(doc, addDays(today, -1));
   const brief = dailyBrief(doc, today);
   const environment = doc?.env === 'adx-jiuwen-test-7' ? 'test-7' : '现网';
   return '<h3>日报 <span class="daily-date">' + environment + ' · ' + esc(summary.date) + ' · 昨日</span></h3>'
-    + dailySummaryHtml(summary)
-    + '<details class="daily-trend-summary"><summary>较前日变化</summary>'
+    + dailySummaryHtml(summary, disclosure)
+    + '<details class="daily-trend-summary"' + (disclosure.changesOpen ? ' open' : '') + '><summary>较前日变化</summary>'
     + brief.sentences.map(sentence => '<p>' + esc(sentence) + '</p>').join('') + '</details>';
 }
 
@@ -5215,7 +5219,13 @@ function renderEnv() {
   if (!target) return;
   const daily = state.envDaily;
   const brief = $('cloud-daily-brief');
-  if (brief) brief.innerHTML = dailyBriefHtml(daily || { env: cloudEnvironment(location.search) }, todayShanghai());
+  if (brief) {
+    const disclosure = {
+      coverageOpen: brief.querySelector?.('.daily-details')?.open || false,
+      changesOpen: brief.querySelector?.('.daily-trend-summary')?.open || false,
+    };
+    brief.innerHTML = dailyBriefHtml(daily || { env: cloudEnvironment(location.search) }, todayShanghai(), disclosure);
+  }
   const failures = $('analysis-failures');
   const slowSummary = $('analysis-slow-summary');
   if (!daily) {
@@ -5271,8 +5281,7 @@ function requireCurrentMetricsVersion(history) {
 }
 
 async function load() {
-  const test7 = cloudEnvironment(location.search) === 'adx-jiuwen-test-7';
-  if (test7) void loadEnvLatency();
+  void loadEnvLatency();
   try {
     const response = await fetch('../data/production-model-history.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -5285,7 +5294,6 @@ async function load() {
     void loadCloudReleases();
     state.model = busiestModel(history);
     void loadProductionMetrics();
-    if (!test7) void loadEnvLatency();
     void loadLocalTrace();
     void loadLocalCloudTraces();
     const cases = sortedCases();
@@ -5302,23 +5310,23 @@ async function load() {
 }
 
 async function refreshProductionSnapshots() {
-  const test7 = cloudEnvironment(location.search) === 'adx-jiuwen-test-7';
-  if (test7) await loadEnvLatency();
-  try {
-    const response = await fetch('../data/production-model-history.json', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const history = await response.json();
-    if (!history || typeof history !== 'object' || !history.cases) throw new Error('history missing cases');
-    requireCurrentMetricsVersion(history);
-    state.history = history;
-    await loadCloudReleases(false);
-    renderHeader();
-    renderModels();
-    if (!test7) await loadEnvLatency();
-  } catch {
-    const updated = $('updated');
-    if (updated && !updated.textContent.includes('刷新失败')) updated.textContent += ' · 刷新失败，保留上次快照';
-  }
+  const refreshModels = async () => {
+    try {
+      const response = await fetch('../data/production-model-history.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const history = await response.json();
+      if (!history || typeof history !== 'object' || !history.cases) throw new Error('history missing cases');
+      requireCurrentMetricsVersion(history);
+      state.history = history;
+      await loadCloudReleases(false);
+      renderHeader();
+      renderModels();
+    } catch {
+      const updated = $('updated');
+      if (updated && !updated.textContent.includes('刷新失败')) updated.textContent += ' · 刷新失败，保留上次快照';
+    }
+  };
+  await Promise.allSettled([loadEnvLatency(), refreshModels()]);
 }
 setInterval(refreshProductionSnapshots, 5 * 60 * 1000);
 
@@ -5372,7 +5380,7 @@ function handleRangeClick(event) {
   state.rangeDays = Number.isFinite(value) && value > 0 ? value : 0;
   state.cloudTrend.start = '';
   state.cloudTrend.end = '';
-  renderHeader();
+  if (state.history) renderHeader();
   renderModels();
 }
 $('model-controls').addEventListener('click', handleRangeClick);
@@ -5380,13 +5388,13 @@ $('floating-range-controls').addEventListener('click', handleRangeClick);
 window.addEventListener('message', (event) => {
   if (event.origin !== location.origin || event.source !== window.parent) return;
   if (event.data?.type === 'production-metrics-range-request') {
-    syncRangeButtons(!state.history);
+    syncRangeButtons(false);
   } else if (event.data?.type === 'production-metrics-range-select' && [0, 1, 7, 30].includes(event.data.range)) {
     const button = document.querySelector(`#model-controls [data-range="${event.data.range}"]`);
     if (button && !button.disabled) button.click();
   }
 });
-document.addEventListener('production-metrics-range-request', () => syncRangeButtons(!state.history));
+document.addEventListener('production-metrics-range-request', () => syncRangeButtons(false));
 
 $('model-trends').addEventListener('click', (event) => {
   const latency = event.target.closest('[data-latency-layer]');

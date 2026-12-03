@@ -17,7 +17,24 @@ export function selectTraces(traces, query, lifecycle, day = '', period = {}) {
 export function coverageText(doc) {
   const c = doc.coverage || {};
   const states = c.statuses || {};
-  return `每小时增量采集 · 最近更新 ${formatTime(doc.generated_at)}。授权工作区 ${c.authorized_workspaces ?? 0}/${c.bindings ?? 0}，已读完 ${c.observed_databases ?? 0}/${c.discovered_databases ?? 0} 个库，待采或待重试 ${c.pending_databases ?? 0} 个（回滚日志或旧版侧文件跳过 ${(states.rollback_journal ?? 0) + (states.active_sidecars ?? 0)}，读取失败 ${states.read_error ?? 0}，大小超限 ${states.size_limit ?? 0}，复制中变化 ${states.changing ?? 0}）。授权映射失败 ${Object.values(c.scope_errors || {}).reduce((a,b)=>a+b,0)}，目录错误 ${c.inventory_errors ?? 0}，历史库本轮未发现 ${c.not_seen_databases ?? 0} 个，无效记录 ${c.invalid_records ?? 0}。累计归档 ${c.archived_traces ?? 0} 条轨迹、${c.archived_spans ?? 0} 个跨度。只读文件副本一致性未经写入端确认，不代表全量无遗漏，历史结果保留原采集时间。`;
+  return `${archiveTimeText(doc)} 每小时增量采集 · 归档刷新 ${formatTime(doc.generated_at)}。授权工作区 ${c.authorized_workspaces ?? 0}/${c.bindings ?? 0}，已读完 ${c.observed_databases ?? 0}/${c.discovered_databases ?? 0} 个库，待采或待重试 ${c.pending_databases ?? 0} 个（回滚日志或旧版侧文件跳过 ${(states.rollback_journal ?? 0) + (states.active_sidecars ?? 0)}，读取失败 ${states.read_error ?? 0}，大小超限 ${states.size_limit ?? 0}，复制中变化 ${states.changing ?? 0}）。授权映射失败 ${Object.values(c.scope_errors || {}).reduce((a,b)=>a+b,0)}，目录错误 ${c.inventory_errors ?? 0}，历史库本轮未发现 ${c.not_seen_databases ?? 0} 个，无效记录 ${c.invalid_records ?? 0}。累计归档 ${c.archived_traces ?? 0} 条轨迹、${c.archived_spans ?? 0} 个跨度。只读文件副本一致性未经写入端确认，不代表全量无遗漏，历史结果保留原采集时间。`;
+}
+export function archiveTimeText(doc) {
+  let earliest = Infinity, latest = -Infinity;
+  for (const row of doc.traces || []) {
+    const stamp = Date.parse(row.start_time);
+    if (!Number.isFinite(stamp)) continue;
+    earliest = Math.min(earliest, stamp);
+    latest = Math.max(latest, stamp);
+  }
+  if (!Number.isFinite(latest)) return '尚无已归档轨迹。';
+  return `轨迹起始日期 ${traceDay(new Date(earliest).toISOString())} 至 ${traceDay(new Date(latest).toISOString())} · 最新轨迹 ${formatTime(latest)}（北京时间）。`;
+}
+export function slowArchiveTraces(traces, period = {}) {
+  return selectTraces(traces, '', 'final', '', period)
+    .filter(row => Number.isFinite(row.duration_ms) && row.duration_ms >= 0)
+    .sort((a, b) => b.duration_ms - a.duration_ms || Date.parse(b.start_time) - Date.parse(a.start_time))
+    .slice(0, 10);
 }
 const formatTime = value => value ? new Date(value).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', hour12:false}) : '未知';
 const duration = value => Number.isFinite(value) ? `${(value / 1000).toFixed(3)} 秒` : '—';
@@ -90,13 +107,15 @@ export function spanBar(span, total) {
 
 export async function startArchive() {
   const host = document.getElementById('trajectory-archive');
-  if (new URLSearchParams(location.search).get('env') !== 'production') {
+  if (new URLSearchParams(location.search).get('env') === 'test7') {
     // Test-7 uses its independently scoped snapshot and renderer in test7-analysis.js.
     return;
   }
   if (!host) return;
   const base = new URL('../data/trajectory-archive/', location.href);
-  let doc, page = 0, selected = '', requestGeneration = 0;
+  const slowHost = document.getElementById('slow-native-archive');
+  let doc, page = 0;
+  const views = {archive: {selected: '', generation: 0}, slow: {selected: '', generation: 0}};
   let period = {}, periodKey = '';
   const get = async path => {
     const res = await fetch(new URL(path, base), {cache:'no-store'});
@@ -106,33 +125,50 @@ export async function startArchive() {
     return value;
   };
   host.innerHTML = '<div class="card-head"><h2>全部原生轨迹</h2><span class="muted">按已落库轨迹归档 · 每页 50 条</span></div><p class="data-freshness" id="archive-coverage">正在读取全量采集状态…</p><form id="archive-form" class="lookup-form"><input id="archive-query" type="search" placeholder="搜索请求 ID 或轨迹编号" aria-label="搜索全部轨迹"><input id="archive-day" type="date" aria-label="按北京时间日期筛选"><select id="archive-lifecycle" aria-label="轨迹状态"><option value="">全部状态</option><option value="final">已结束</option><option value="running">运行中</option><option value="abandoned">已中断</option><option value="pending_descendants">子跨度待补齐</option><option value="root_unresolved">根跨度待确认</option></select><button type="submit">查询</button></form><div id="archive-reconciliation" aria-live="polite"></div><div id="archive-list"></div><div id="archive-detail" aria-live="polite"></div>';
-  const node = id => host.querySelector(`#${id}`);
-  function clearDetail() {
-    selected = '';
-    ++requestGeneration;
-    node('archive-detail').innerHTML = '';
+  if (slowHost) {
+    slowHost.hidden = false;
+    slowHost.innerHTML = '<div class="card-head"><h2>原生轨迹耗时排序</h2><span class="muted">当前范围 · 已结束轨迹前 10 条</span></div><p class="section-note">来源：SFS 原生轨迹归档。按 WorkSwarm 原生跨度耗时排序，与上方请求日志的云侧耗时分别统计。</p><p id="slow-archive-coverage" class="data-freshness"></p><div id="slow-archive-list"></div><div id="slow-archive-detail" aria-live="polite"></div>';
+  }
+  const node = id => (id.startsWith('slow-') ? slowHost : host)?.querySelector(`#${id}`);
+  function clearDetail(view = 'archive') {
+    views[view].selected = '';
+    ++views[view].generation;
+    const detail = node(view === 'slow' ? 'slow-archive-detail' : 'archive-detail');
+    if (detail) detail.innerHTML = '';
+  }
+  function renderSlow() {
+    if (!slowHost) return;
+    const rows = slowArchiveTraces(doc.traces, period);
+    if (views.slow.selected && !rows.some(row => row.key === views.slow.selected)) clearDetail('slow');
+    node('slow-archive-coverage').textContent = archiveTimeText(doc);
+    node('slow-archive-list').innerHTML = rows.length
+      ? `<div class="table-wrap"><table class="history-table"><thead><tr><th>开始时间（北京时间）</th><th>原生耗时</th><th>跨度</th><th>请求 / 轨迹</th><th></th></tr></thead><tbody>${rows.map(row => `<tr><td>${escape(formatTime(row.start_time))}</td><td>${escape(duration(row.duration_ms))}</td><td>${row.span_count}</td><td>${escape(row.request_id || row.request_ids?.join(', ') || row.key.slice(0,16))}</td><td><button type="button" data-archive-key="${escape(row.key)}">查看轨迹</button></td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="empty">当前时间范围没有已结束的归档轨迹；可选择更早的时间范围查看历史轨迹。</p>';
   }
   function render() {
     const filtered = selectTraces(doc.traces, node('archive-query').value, node('archive-lifecycle').value, node('archive-day').value, period);
     node('archive-reconciliation').innerHTML = reconciliationHtml(doc, node('archive-query').value, node('archive-day').value, period);
-    if (selected && !filtered.some(row => row.key === selected)) clearDetail();
+    if (views.archive.selected && !filtered.some(row => row.key === views.archive.selected)) clearDetail();
     page = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
     const rows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
     node('archive-list').innerHTML = `<p class="muted">符合筛选 ${filtered.length} 条 / 累计归档 ${doc.traces.length} 条 · 第 ${page + 1} / ${Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))} 页</p><div class="table-wrap"><table class="history-table"><thead><tr><th>开始时间（北京时间）</th><th>状态</th><th>跨度</th><th>原生耗时</th><th>请求 / 轨迹</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${escape(formatTime(r.start_time))}</td><td>${escape(statusNames[r.lifecycle] || '未知')}</td><td>${r.span_count}</td><td>${escape(duration(r.duration_ms))}</td><td>${escape(r.request_id || r.request_ids?.join(', ') || r.key.slice(0,16))}</td><td><button type="button" data-archive-key="${escape(r.key)}">查看轨迹</button></td></tr>`).join('')}</tbody></table></div>${rows.length ? '' : '<p class="empty">暂无匹配的归档轨迹。请结合上方采集覆盖率判断，不能据此断定源端没有轨迹。</p>'}<div class="trajectory-toolbar"><button type="button" data-archive-page="-1" ${page === 0 ? 'disabled' : ''}>上一页</button><button type="button" data-archive-page="1" ${(page + 1) * PAGE_SIZE >= filtered.length ? 'disabled' : ''}>下一页</button></div>`;
+    renderSlow();
   }
-  async function showDetail(key, part = 0) {
+  async function showDetail(key, part = 0, view = 'archive') {
     const entry = doc.traces.find(r => r.key === key);
     if (!entry || !entry.pages[part]) return;
-    selected = key;
-    const generation = ++requestGeneration;
-    node('archive-detail').textContent = '正在读取轨迹…';
+    const selection = views[view];
+    selection.selected = key;
+    const generation = ++selection.generation;
+    const detail = node(view === 'slow' ? 'slow-archive-detail' : 'archive-detail');
+    detail.textContent = '正在读取轨迹…';
     try {
       const data = await get(detailPath(entry.pages[part]));
-      if (generation !== requestGeneration) return;
+      if (generation !== selection.generation) return;
       if (data.key !== key) throw new Error('identity mismatch');
-      node('archive-detail').innerHTML = `<h3>原生轨迹 · ${escape(entry.request_id || entry.key.slice(0,16))}</h3><p class="muted">采集于 ${escape(formatTime(entry.observed_at))} · 一致性未经写入端确认 · ${escape(statusNames[entry.lifecycle] || '未知')}。保留历史跨度 ${entry.retained_spans || 0} 个。本页展示第 ${data.offset + 1}–${data.offset + data.spans.length} / ${data.total} 个跨度；跨度可能嵌套或并行，不能相加。运行中跨度的结束耗时尚未确定。</p><div class="table-wrap"><table class="history-table"><thead><tr><th>阶段</th><th>状态</th><th>相对开始</th><th>时间轴</th><th>耗时</th><th>跨度 / 父跨度</th></tr></thead><tbody>${data.spans.map(s => `<tr><td>${escape(s.label)}</td><td>${escape(statusNames[s.lifecycle] || '未知')}${s.error ? ' · 错误' : ''}</td><td>${escape(duration(s.start_ms))}</td><td>${spanBar(s, entry.duration_ms)}</td><td>${s.lifecycle === 'running' ? '待结束' : escape(duration(s.duration_ms))}</td><td><code>${escape(s.span_id)}</code><br><small>${escape(s.parent_span_id || '根跨度')}</small></td></tr>`).join('')}</tbody></table></div><div class="trajectory-toolbar"><button type="button" data-archive-part="${part - 1}" ${part === 0 ? 'disabled' : ''}>上一页跨度</button><button type="button" data-archive-part="${part + 1}" ${part + 1 >= entry.pages.length ? 'disabled' : ''}>下一页跨度</button></div>`;
+      detail.innerHTML = `<h3>原生轨迹 · ${escape(entry.request_id || entry.key.slice(0,16))}</h3><p class="muted">采集于 ${escape(formatTime(entry.observed_at))} · 一致性未经写入端确认 · ${escape(statusNames[entry.lifecycle] || '未知')}。保留历史跨度 ${entry.retained_spans || 0} 个。本页展示第 ${data.offset + 1}–${data.offset + data.spans.length} / ${data.total} 个跨度；跨度可能嵌套或并行，不能相加。运行中跨度的结束耗时尚未确定。</p><div class="table-wrap"><table class="history-table"><thead><tr><th>阶段</th><th>状态</th><th>相对开始</th><th>时间轴</th><th>耗时</th><th>跨度 / 父跨度</th></tr></thead><tbody>${data.spans.map(s => `<tr><td>${escape(s.label)}</td><td>${escape(statusNames[s.lifecycle] || '未知')}${s.error ? ' · 错误' : ''}</td><td>${escape(duration(s.start_ms))}</td><td>${spanBar(s, entry.duration_ms)}</td><td>${s.lifecycle === 'running' ? '待结束' : escape(duration(s.duration_ms))}</td><td><code>${escape(s.span_id)}</code><br><small>${escape(s.parent_span_id || '根跨度')}</small></td></tr>`).join('')}</tbody></table></div><div class="trajectory-toolbar"><button type="button" data-archive-part="${part - 1}" ${part === 0 ? 'disabled' : ''}>上一页跨度</button><button type="button" data-archive-part="${part + 1}" ${part + 1 >= entry.pages.length ? 'disabled' : ''}>下一页跨度</button></div>`;
     } catch {
-      if (generation === requestGeneration) node('archive-detail').textContent = '轨迹明细暂时读取失败，请稍后重试。';
+      if (generation === selection.generation) detail.textContent = '轨迹明细暂时读取失败，请稍后重试。';
     }
   }
   node('archive-form').addEventListener('submit', event => {event.preventDefault(); if (doc) {page = 0; render();}});
@@ -149,6 +185,7 @@ export async function startArchive() {
     node('archive-day').value = value.range === 1 ? period.end : '';
     page = 0;
     clearDetail();
+    clearDetail('slow');
     if (doc) render();
   });
   document.dispatchEvent(new CustomEvent('production-metrics-range-request'));
@@ -157,11 +194,20 @@ export async function startArchive() {
     if (!target || target.disabled || !doc) return;
     if (target.dataset.archivePage) {page += Number(target.dataset.archivePage); render();}
     if (target.dataset.archiveKey) showDetail(target.dataset.archiveKey);
-    if (target.dataset.archivePart !== undefined) showDetail(selected, Number(target.dataset.archivePart));
+    if (target.dataset.archivePart !== undefined) showDetail(views.archive.selected, Number(target.dataset.archivePart));
+  });
+  slowHost?.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (!target || target.disabled || !doc) return;
+    if (target.dataset.archiveKey) showDetail(target.dataset.archiveKey, 0, 'slow');
+    if (target.dataset.archivePart !== undefined) showDetail(views.slow.selected, Number(target.dataset.archivePart), 'slow');
   });
   async function refresh() {
     try {doc = await get('index.json'); node('archive-coverage').textContent = coverageText(doc); render();}
-    catch {node('archive-coverage').textContent = '全量轨迹归档尚未发布或暂时不可访问；下方慢请求样本仍可使用。';}
+    catch {
+      node('archive-coverage').textContent = '全量轨迹归档尚未发布或暂时不可访问；慢请求日志样本仍可使用。';
+      if (slowHost) node('slow-archive-coverage').textContent = '原生轨迹归档暂时不可访问，请稍后刷新。';
+    }
   }
   await refresh();
   setInterval(refresh, 300000);

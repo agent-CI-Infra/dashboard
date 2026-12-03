@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {selectTraces, traceDay, startArchive, coverageText, detailPath, spanBar, reconciliationHtml, PAGE_SIZE} from '../single-repo/static/production-metrics/trajectory-archive.js';
+import {selectTraces, traceDay, startArchive, coverageText, archiveTimeText, slowArchiveTraces, detailPath, spanBar, reconciliationHtml, PAGE_SIZE} from '../single-repo/static/production-metrics/trajectory-archive.js';
 
 test('archive dates use Shanghai boundaries and intersect global and manual filters', () => {
   const rows = ['2026-10-01T00:00:00Z', '2026-11-12T00:00:00Z', '2026-11-18T15:59:59Z',
@@ -41,7 +41,7 @@ test('range replay before fetch, pagination, refresh and pending details stay in
   const nodes = Object.fromEntries(['coverage','query','day','lifecycle','form','reconciliation','list','detail'].map(id=>[`archive-${id}`,element()]));
   const host = {...element(), querySelector(selector){return nodes[selector.slice(1)];}};
   const events = new EventTarget();
-  events.getElementById = () => host;
+  events.getElementById = id => id === 'trajectory-archive' ? host : null;
   const period = (range, start, end='2026-11-19') => events.dispatchEvent(new CustomEvent('production-metrics-range-change', {detail:{range,start,end}}));
   events.addEventListener('production-metrics-range-request', () => period(1, '2026-11-19'));
   const traces = Array.from({length:60}, (_, i) => ({request_id:`yesterday-${i}`, key:`y-${i}`, start_time:'2026-11-18T00:00:00Z', lifecycle:'final', pages:[]}));
@@ -113,6 +113,24 @@ test('coverage never claims atomic consistency or complete collection', () => {
   const text=coverageText({coverage:{archived_traces:123,discovered_databases:9,observed_databases:8,pending_databases:1,statuses:{active_sidecars:1}}});
   assert.match(text,/123 条轨迹/); assert.match(text,/一致性未经写入端确认/);
   assert.match(text,/待采或待重试 1/); assert.match(text,/不代表全量无遗漏/);
+});
+test('archive freshness distinguishes sample time from refresh time', () => {
+  const doc = {generated_at:'2026-12-03T11:00:00Z', traces:[
+    {start_time:'2026-11-01T00:00:00Z'}, {start_time:'invalid'}, {start_time:'2026-11-26T15:06:02Z'},
+  ]};
+  assert.match(archiveTimeText(doc), /2026-11-01 至 2026-11-26/);
+  assert.match(coverageText(doc), /最新轨迹.*2026\/11\/26.*归档刷新.*2026\/12\/3/s);
+  assert.equal(archiveTimeText({traces:[]}), '尚无已归档轨迹。');
+});
+test('native slow ranking uses only completed archived spans in the selected period', () => {
+  const traces = Array.from({length:15}, (_,i) => ({key:String(i), lifecycle:'final',
+    start_time:'2026-12-02T16:00:00Z', duration_ms:i*1000}));
+  traces.push({key:'running', lifecycle:'running', start_time:'2026-12-03T00:00:00Z', duration_ms:999999});
+  traces.push({key:'unknown', lifecycle:'final', start_time:'2026-12-03T00:00:00Z', duration_ms:null});
+  traces.push({key:'old', lifecycle:'final', start_time:'2026-11-26T00:00:00Z', duration_ms:999999});
+  const period = {start:'2026-12-03',end:'2026-12-03'};
+  assert.deepEqual(slowArchiveTraces(traces,period).map(row=>row.key), ['14','13','12','11','10','9','8','7','6','5']);
+  assert.equal(slowArchiveTraces(traces,{start:'2026-12-04'}).length,0);
 });
 test('detail fetch cannot escape the archive or use remote URLs', () => {
   assert.equal(detailPath(`traces/${'a'.repeat(64)}/3.json`),`traces/${'a'.repeat(64)}/3.json`);

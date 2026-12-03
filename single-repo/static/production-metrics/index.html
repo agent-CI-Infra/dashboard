@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
-    <link rel="stylesheet" href="style.css?v=20261203.10" />
+    <link rel="stylesheet" href="style.css?v=20261203.11" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -63,8 +63,8 @@
             <h2>云侧 Agent 调用指标</h2>
             <label>端到端指标环境
               <select id="cloud-environment" aria-label="端到端指标环境">
-                <option value="test7" selected>test-7 测试环境</option>
-                <option value="production">现网</option>
+                <option value="production" selected>现网</option>
+                <option value="test7">test-7 测试环境</option>
               </select>
             </label>
             <p id="cloud-environment-source" class="section-note" role="status"></p>
@@ -105,6 +105,7 @@
               <div id="trace-picker"></div>
               <div id="trace-result" aria-live="polite"></div>
             </section>
+            <section class="card" id="slow-native-archive" aria-label="原生轨迹耗时排序" hidden></section>
           </section>
           <section id="analysis-all" class="analysis-panel" role="tabpanel" aria-labelledby="analysis-tab-all" hidden>
             <div id="analysis-all-latency"></div>
@@ -227,11 +228,11 @@
 
     <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
-    <script src="release-timeline.js?v=20261203.10" defer></script>
-    <script src="build-versions.js?v=20261203.10" defer></script>
-    <script src="test7-analysis.js?v=20261203.10" defer></script>
-    <script src="app.js?v=20261203.10" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261203.10"></script>
+    <script src="release-timeline.js?v=20261203.11" defer></script>
+    <script src="build-versions.js?v=20261203.11" defer></script>
+    <script src="test7-analysis.js?v=20261203.11" defer></script>
+    <script src="app.js?v=20261203.11" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261203.11"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>
