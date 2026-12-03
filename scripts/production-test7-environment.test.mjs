@@ -230,7 +230,8 @@ test('explicit test-7 works without production history and can switch to product
     assert.equal(await page.locator('#request-lookup').isVisible(), false);
     assert.match(await page.locator('#cloud-environment-source').innerText(), /香港协议探针/);
     const cards = page.locator('.lifecycle-charts .trend-card');
-    assert.equal(await cards.count(), 14);
+    assert.equal(await page.getByLabel('趋势统计值', { exact: true }).inputValue(), 'core');
+    assert.equal(await cards.count(), 7, 'each metric defaults to one mean/P50/P95 chart');
     const boxes = await cards.evaluateAll(nodes => nodes.map(node => {
       const box = node.getBoundingClientRect();
       return { x: box.x, y: box.y, width: box.width, bottom: box.bottom };
@@ -240,25 +241,29 @@ test('explicit test-7 works without production history and can switch to product
       assert.equal(boxes[i].width, boxes[0].width);
       assert(boxes[i].y >= boxes[i - 1].bottom, 'each chart has its own row');
     }
-    for (const i of [0, 2, 4, 6]) {
-      assert.equal(await cards.nth(i).locator('.legend-toggle').count(), 1);
+    for (const i of [0, 1, 2, 3]) {
+      assert.deepEqual((await cards.nth(i).locator('.legend-toggle').allTextContents()).map(text => text.trim()), ['均值', 'P50', 'P95']);
+      assert.deepEqual(await cards.nth(i).locator('.latency-layer').evaluateAll(nodes => nodes.map(node => node.dataset.percentile)), ['mean', 'p50', 'p95']);
       const hover = await cards.nth(i).locator('.hover-zone').first().getAttribute('data-tip');
-      assert.match(hover, /总体 P50：1\.0s（n=10/);
-      assert.doesNotMatch(hover, /4\.0s.*P95/s);
-      const tail = await cards.nth(i + 1).locator('.hover-zone').first().getAttribute('data-tip');
-      assert.match(tail, /总体 P95：4\.0s（n=10/);
-      assert.match(tail, /P99：分位数未上报/);
+      assert.match(hover, /总体 均值：2s（n=10/);
+      assert.match(hover, /总体 P50：1s（n=10/);
+      assert.match(hover, /总体 P95：4s（n=10/);
+      assert.doesNotMatch(hover, /P99/);
     }
+    assert.equal(await cards.first().locator('.latency-layer[data-percentile="p99"]').count(), 0);
+    assert.match(await cards.first().locator('.latency-layer[data-percentile="mean"] .point-label').textContent(), /均值 2s/);
+    const defaultColors = await cards.first().locator('.trend-series').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).stroke));
+    assert.equal(new Set(defaultColors).size, 3, 'mean, P50 and P95 have three distinct colors by default');
     assert.equal(await page.locator('#cloud-daily-brief .daily-trend-summary p').count(), 2);
     assert.match(await page.locator('#cloud-daily-brief').innerText(), /test-7.*2026-12-02.*昨日/s);
     assert.match(await cards.nth(0).innerText(), /M1 快回/);
     assert.doesNotMatch(await cards.nth(0).innerText(), /B1 调度/);
-    assert.match(await cards.nth(2).innerText(), /B1 调度/);
+    assert.match(await cards.nth(1).innerText(), /B1 调度/);
     assert(await cards.first().locator('.legend-toggle').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 16);
     assert(await cards.first().locator('.axis-text').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 14);
     assert.match(await cards.first().innerText(), /buildA.*buildB/s);
     assert.equal(await cards.first().locator('.chart-build-label').count(), 0);
-    assert.equal(await cards.nth(2).locator('.chart-version-tools').count(), 0);
+    assert.equal(await cards.nth(1).locator('.chart-version-tools').count(), 0);
     assert.match(await page.locator('[data-cloud-metric="bee_queue_wait"] .chart-version-note').innerText(), /尚未关联构建版本/);
     const points = (card, percentile = 'p50') => card.locator(`.version-series[data-percentile="${percentile}"]`).evaluateAll(nodes => nodes.map(node => {
       const dot = node.querySelector('.trend-dot');
@@ -268,6 +273,7 @@ test('explicit test-7 works without production history and can switch to product
     }));
     const overallPoints = await points(cards.first());
     assert.deepEqual(overallPoints, [{ scope: 'overall', version: null, color: 'var(--percentile-p50)', marker: 'circle', n: 10, value: 1000 }]);
+    assert.deepEqual(await points(cards.first(), 'mean'), [{ scope: 'overall', version: null, color: 'var(--percentile-mean)', marker: 'circle', n: 10, value: 2000 }]);
     assert.equal(await cards.first().locator('.release-band, .release-legend').count(), 0);
     assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 1);
     assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /当日观测构建.*多版本并存/s);
@@ -275,18 +281,19 @@ test('explicit test-7 works without production history and can switch to product
     const buildMarkers = await cards.first().locator('.build-version-chip[data-build-version]').evaluateAll(nodes =>
       Object.fromEntries(nodes.map(node => [node.dataset.buildVersion, node.dataset.buildMarker])));
     assert.notEqual(buildMarkers.buildA, buildMarkers.buildB);
-    assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /buildA：P50 1\.2s（n=5.*buildB：P50 1\.0s（n=5/s);
-    await cards.first().locator('[data-env-layer]').click();
+    assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /buildA：均值 1\.2s \/ P50 1\.2s \/ P95 4s（n=5.*buildB：均值 2\.8s \/ P50 1s \/ P95 4s（n=5/s);
+    await cards.first().locator('[data-env-layer="dp_quick_p50"]').click();
     assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 1, 'the metric toggle covers the daily overall series');
-    await cards.first().locator('[data-env-layer]').click();
+    assert.equal(await cards.first().locator('.version-series:not(.is-hidden)').count(), 2);
+    await cards.first().locator('[data-env-layer="dp_quick_p50"]').click();
     assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 0);
-    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({scope,version,marker,n,value}) => ({scope,version,marker,n,value})),
+    assert.deepEqual((await points(cards.first(), 'p95')).map(({scope,version,marker,n,value}) => ({scope,version,marker,n,value})),
       [{ scope: 'overall', version: null, marker: 'circle', n: 10, value: 4000 }]);
-    assert((await points(cards.nth(1), 'p95')).every(row => row.color === 'var(--percentile-p95)'));
-    const lineColor = card => card.locator('.trend-series').first().evaluate(node => getComputedStyle(node).stroke);
-    assert.notEqual(await lineColor(cards.first()), await lineColor(cards.nth(1)), 'line and point colors identify the percentile');
-    assert((await points(cards.nth(2))).every(row => row.scope === 'overall' && row.version === null && row.color === 'var(--percentile-p50)'));
-    assert.equal(await cards.nth(2).locator('.build-version-band[data-build-kind="unknown"]').count(), 1);
+    assert((await points(cards.first(), 'p95')).every(row => row.color === 'var(--percentile-p95)'));
+    const lineColor = field => cards.first().locator('.latency-layer[data-percentile="' + field + '"] .trend-series').evaluate(node => getComputedStyle(node).stroke);
+    assert.notEqual(await lineColor('p50'), await lineColor('p95'), 'line and point colors identify the statistic');
+    assert((await points(cards.nth(1))).every(row => row.scope === 'overall' && row.version === null && row.color === 'var(--percentile-p50)'));
+    assert.equal(await cards.nth(1).locator('.build-version-band[data-build-kind="unknown"]').count(), 1);
     const buildAChoice = cards.first().locator('.build-version-chip[data-build-choice="buildA"]');
     const buildColor = await buildAChoice.evaluate(node => getComputedStyle(node).getPropertyValue('--build-color'));
     await buildAChoice.click();
@@ -295,10 +302,12 @@ test('explicit test-7 works without production history and can switch to product
     assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 0);
     const selectedA = [{ scope: 'build', version: 'buildA', color: 'var(--percentile-p50)', marker: buildMarkers.buildA, n: 5, value: 1200 }];
     assert.deepEqual(await points(cards.first()), selectedA);
-    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({scope,version,marker,n}) => ({scope,version,marker,n})),
+    assert.equal((await points(cards.first(), 'mean'))[0].value, 1200, 'selected means use the build sample rather than the overall mean');
+    assert.deepEqual((await points(cards.first(), 'p95')).map(({scope,version,marker,n}) => ({scope,version,marker,n})),
       [{ scope: 'build', version: 'buildA', marker: buildMarkers.buildA, n: 5 }], 'selected-build shape is stable across percentiles');
     await cards.first().locator('.build-version-chip[data-build-choice="buildB"]').click();
     assert.deepEqual(await points(cards.first()), [{ scope: 'build', version: 'buildB', color: 'var(--percentile-p50)', marker: buildMarkers.buildB, n: 5, value: 1000 }]);
+    assert.equal((await points(cards.first(), 'mean'))[0].value, 2800);
     await cards.first().locator('.build-version-all').click();
     assert.equal(await cards.first().locator('.build-version-all').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await points(cards.first()), overallPoints);
@@ -427,6 +436,24 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     assert.match(await quick.locator('.data-freshness').innerText(), /有效日 3\/4 · n=114/);
     assert.equal(await quick.locator('.trend-dot[data-date="2026-12-01"], .trend-dot[data-date="2026-11-01"]').count(), 0);
     assert.equal(await quick.locator('.trend-dot[data-value="33000"], .trend-dot[data-value="44000"], .trend-dot[data-value="55000"]').count(), 0);
+    assert.equal(await page.getByLabel('趋势统计值', { exact: true }).inputValue(), 'core');
+    assert.equal(await quick.locator('svg').count(), 1);
+    assert.deepEqual(await quick.locator('.latency-layer').evaluateAll(nodes => nodes.map(node => node.dataset.percentile)), ['mean', 'p50', 'p95']);
+    assert.deepEqual(await quick.locator('.latency-layer[data-percentile="mean"] .trend-dot').evaluateAll(nodes => nodes.map(node => Number(node.dataset.value))), [2000, 2000, 2000]);
+    assert.match(await quick.locator('.latency-layer[data-percentile="mean"] .point-label').first().textContent(), /均值 2s/);
+    assert.equal(await quick.locator('.latency-layer[data-percentile="p99"]').count(), 0, 'P99 is available through the statistic selector rather than the default plot');
+    const defaultColors = await quick.locator('.trend-series').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).stroke));
+    assert.equal(new Set(defaultColors).size, 3, 'default mean/P50/P95 retain distinct colors without build metadata');
+    for (const field of ['mean', 'p50', 'p95']) {
+      const stroke = await quick.locator('.latency-layer[data-percentile="' + field + '"] .trend-series').evaluate(node => getComputedStyle(node).stroke);
+      const legend = await quick.locator('.legend-line.distribution-' + field).evaluate(node => getComputedStyle(node).borderTopColor);
+      assert.equal(legend, stroke, 'the default legend matches its statistic line');
+    }
+    assert.equal(await page.locator('.cloud-trend-filters').getAttribute('open'), null);
+    await page.locator('.cloud-trend-filters > summary').click();
+    await page.getByLabel('趋势统计值', { exact: true }).selectOption('split');
+    await page.waitForFunction(() => document.querySelectorAll('[data-cloud-metric="quick_reply"] svg').length === 2);
+    await page.locator('.cloud-trend-filters > summary').click();
     const axes = await quick.locator('svg').evaluateAll(nodes => nodes.map(node => Number(node.dataset.axisMax)));
     // The chart intentionally includes today's 12.345s sample; even that cannot share the tail axis.
     assert(axes[0] < 20000);
@@ -466,16 +493,16 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     await page.waitForFunction(() => document.querySelectorAll('[data-cloud-metric]').length === 1);
     assert.equal(await page.getByLabel('趋势指标', { exact: true }).isVisible(), true, 'filter panel remains open after rerender');
     assert(reads > previousReads, 'metric changes fetch a fresh environment snapshot');
-    await page.getByLabel('趋势分位数', { exact: true }).selectOption('p99');
+    await page.getByLabel('趋势统计值', { exact: true }).selectOption('p99');
     await quick.locator('svg[aria-label*="P99"]').waitFor();
     assert.equal(await quick.locator('svg').count(), 1);
-    assert.match(await quick.locator('.hover-zone').first().getAttribute('data-tip'), /总体 P99：1m 30s/);
+    assert.match(await quick.locator('.hover-zone').first().getAttribute('data-tip'), /总体 P99：90s/);
 
-    await page.getByLabel('趋势分位数', { exact: true }).selectOption('p95');
+    await page.getByLabel('趋势统计值', { exact: true }).selectOption('p95');
     await quick.locator('svg[aria-label*="P95"]').waitFor();
     assert(Number(await quick.locator('svg').getAttribute('data-axis-max')) < 90000);
 
-    await page.getByLabel('趋势分位数', { exact: true }).selectOption('p50');
+    await page.getByLabel('趋势统计值', { exact: true }).selectOption('p50');
     await quick.locator('svg[aria-label*="P50"]').waitFor();
     await page.getByLabel('趋势起始日期').fill('2026-11-30');
     await page.getByLabel('趋势结束日期').fill('2026-12-02');

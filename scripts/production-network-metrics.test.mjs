@@ -345,6 +345,15 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     assert(await page.locator('#env-latency .build-version-band[data-build-kind="unknown"]').count() > 0);
     assert(await page.locator('#env-latency .version-series[data-series-scope="overall"]').count() > 0);
     assert.equal(await page.locator('#env-latency .version-series[data-build-version]').count(), 0);
+    assert.equal(await page.getByLabel('趋势统计值', { exact: true }).inputValue(), 'core');
+    for (const key of ['uplink_send', 'downlink_first_text', 'downlink_terminal']) {
+      const network = page.locator('[data-cloud-metric="' + key + '"]');
+      assert.equal(await network.locator('svg').count(), 1, 'each network metric defaults to one chart');
+      assert.deepEqual(await network.locator('.latency-layer').evaluateAll(nodes => nodes.map(node => node.dataset.percentile)), ['mean', 'p50', 'p95']);
+      assert.deepEqual(await network.locator('.latency-layer[data-percentile="mean"] .trend-dot').evaluateAll(nodes => nodes.map(node => Number(node.dataset.value))), [100, 100, 100, 100, 100]);
+      assert.match(await network.locator('.hover-zone').first().getAttribute('data-tip'), /总体 均值：100ms（n=1/);
+      assert.equal(await network.locator('.latency-layer[data-percentile="p99"]').count(), 0);
+    }
     assert(await page.locator('#model-trends .release-chip').count() > 0);
     assert.equal(await page.locator('#env-latency [aria-label="异常请求分析"]').count(), 0);
     const analysis = page.locator('#version-analysis');

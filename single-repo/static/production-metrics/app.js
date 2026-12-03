@@ -19,7 +19,7 @@ const state = {
   rangeDays: 0,
   granularity: 'daily',
   chartVersions: {},
-  cloudTrend: { metric: 'all', percentile: 'split', start: '', end: '' },
+  cloudTrend: { metric: 'all', percentile: 'core', start: '', end: '' },
   cloudTrendFiltersOpen: false,
   envRequestId: 0,
   tokenVisibility: {
@@ -119,6 +119,12 @@ function fmtAxisSeconds(ms) {
   const seconds = ms / 1000;
   if (seconds >= 100) return `${Math.round(seconds)}s`;
   return `${Number(seconds.toFixed(1))}s`;
+}
+
+function fmtChartSeconds(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return '—';
+  const seconds = ms / 1000;
+  return `${Number(seconds > 0 && seconds < .001 ? seconds.toPrecision(3) : seconds.toFixed(3))}s`;
 }
 
 function fmtDateTime(iso) {
@@ -831,13 +837,35 @@ function envTrendChart(doc, opts) {
       // Backgrounds identify observed builds. Lines and points keep a fixed
       // percentile color; selected-build points have that build's shape.
       item.color = percentileColor(item.field);
-      item.marker = opts.versionKey ? item.version ? buildMarker(item.version) : 'circle' : item.marker;
+      item.marker = item.version ? buildMarker(item.version) : item.marker || 'circle';
     }
   }
   const versionChips = opts.versionKey && versions.length ? `<div class="build-version-legend" role="group" aria-label="观测构建（背景色；点击筛选）"><span>观测构建</span>${versions.length > 1 || selectedVersion ? `<button type="button" class="build-version-all" data-build-choice="" data-chart-version-key="${esc(opts.versionKey)}" aria-pressed="${!selectedVersion}">全部版本</button>` : ''}${versions.map(version => `<button type="button" class="build-version-chip" data-build-choice="${esc(version)}" data-chart-version-key="${esc(opts.versionKey)}" data-build-version="${esc(version)}" data-build-marker="${buildMarker(version)}" data-marker-label="${markerSymbol[buildMarker(version)]}" style="--build-color:${buildColor(version)}" aria-pressed="${selectedVersion === version}" title="${esc(versionDetail(version))}">${esc(versionName(version))}</button>`).join('')}</div>` : '';
+  // Report coverage for each percentile, after applying the date/build filter.
+  // A day with samples can still lack P99; that is different from a zero value.
+  const coverage = opts.colorByPercentile && opts.versionKey ? series.map(item => ({
+    field: item.field === 'mean' ? '均值' : item.field.toUpperCase(), key: item.field,
+    days: item.counts.filter(n => n > 0).length,
+    valid: item.values.filter(value => value !== null).length,
+    missing: rows.filter((row, index) => item.counts[index] > 0 && item.values[index] === null).map(row => row.date),
+    sparse: item.field === 'p99' ? item.values.filter((value, index) => value !== null && item.counts[index] > 0 && item.counts[index] < 100).length : 0,
+  })) : [];
+  const missingRanges = dates => {
+    const ranges = [];
+    for (const date of dates) {
+      const last = ranges.at(-1);
+      if (last && addDays(last[1], 1) === date) last[1] = date;
+      else ranges.push([date, date]);
+    }
+    const short = date => rows[0].date.slice(0, 4) === rows.at(-1).date.slice(0, 4) ? date.slice(5) : date;
+    return ranges.map(([start, end]) => start === end ? short(start) : `${short(start)}～${short(end)}`).join('、');
+  };
+  const coverageNote = coverage.some(item => item.days > 0)
+    ? `<div class="percentile-coverage" aria-label="统计值数据覆盖"><p class="percentile-coverage-summary">${coverage.map(item => `${item.field}：${item.valid}/${item.days} 天有值`).join(' · ')}</p>${coverage.filter(item => item.missing.length).map(item => `<p class="percentile-missing" data-percentile="${item.key}">${item.field} 未上报：${esc(missingRanges(item.missing))}；这些日期不连线。</p>`).join('')}${coverage.filter(item => item.sparse).map(item => `<p class="percentile-sample-note">P99 有值的 ${item.valid} 天中，${item.sparse} 天样本数少于 100，容易受单条慢请求影响。</p>`).join('')}</div>`
+    : '';
   const usable = series.flatMap(item => item.values).filter(value => value !== null);
   if (!usable.length) return versionChips
-    ? `<div class="trend-card wide env-trend empty-trend"><h3>${opts.title}</h3>${versionChips}<p class="empty">${selectedVersion ? `所选构建 ${esc(versionName(selectedVersion))} 的` : '每日总体的'} ${esc(opts.series.map(item => item.label).join(' / '))} 分位数未上报。${selectedVersion ? '' : '可选择构建查看其已上报数据。'}</p></div>`
+    ? `<div class="trend-card wide env-trend empty-trend"><h3>${opts.title}</h3>${versionChips}${coverageNote}<p class="empty">${selectedVersion ? `所选构建 ${esc(versionName(selectedVersion))} 的` : '每日总体的'} ${esc(opts.series.map(item => item.label).join(' / '))} ${opts.series.some(item => item.field === 'mean') ? '统计值' : '分位数'}未上报。${selectedVersion ? '' : '可选择构建查看其已上报数据。'}</p></div>`
     : '';
 
   const { width, height } = chartSize(1000, opts.height || 320, { hostId: 'env-latency' });
@@ -849,16 +877,8 @@ function envTrendChart(doc, opts) {
   const formatValue = opts.formatValue || fmtDuration;
   const gridLines = opts.gridLines || 5;
   const x = index => rows.length === 1 ? pad.left + innerWidth / 2 : pad.left + index * innerWidth / (rows.length - 1);
-  const pointX = (item, index) => {
-    const spacing = Math.min(7, innerWidth / (Math.max(2, rows.length) * (activeVersions.length + 1)));
-    const buildOffset = splitBuilds ? (activeVersions.indexOf(item.version) - (activeVersions.length - 1) / 2) * spacing : 0;
-    // Equal tail percentiles are common with small samples. Keep both colors
-    // visible rather than drawing P99 directly over P95 at the same point.
-    const percentileOffset = opts.colorByPercentile && opts.series.length > 1
-      ? (opts.series.findIndex(field => field.key === (item.metricKey || item.key)) - (opts.series.length - 1) / 2) * 5 : 0;
-    const offset = buildOffset + percentileOffset;
-    return Math.min(width - pad.right, Math.max(pad.left, x(index) + offset));
-  };
+  // All percentiles for one date share its X coordinate. Marker shapes and
+  // dashed strokes distinguish equal values without shifting their time.
   const y = value => pad.top + innerHeight - Math.max(0, value) / max * innerHeight;
   const grid = Array.from({ length: gridLines }, (_, index) => {
     const fraction = index / (gridLines - 1), yy = pad.top + innerHeight - fraction * innerHeight;
@@ -871,7 +891,7 @@ function envTrendChart(doc, opts) {
       if (value === null) { open = false; return; }
       if (index && (addDays(rows[index - 1].date, 1) !== rows[index].date
         || rows[index].source !== rows[index - 1].source)) open = false;
-      path += `${open ? 'L' : 'M'}${pointX(item, index).toFixed(1)},${y(value).toFixed(1)}`;
+      path += `${open ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`;
       open = true;
     });
     const dots = item.values.map((value, index) => {
@@ -885,17 +905,19 @@ function envTrendChart(doc, opts) {
         && !rows[index].partial && !before.partial && !rows[index].retained && !before.retained
         && rows[index].source === before.source;
       const labelY = y(value) + (item.labelOffset || 0);
-      const labelFormat = current => `${opts.percentileLabels ? `${item.field.toUpperCase()} ` : ''}${(opts.labelFormat || formatValue)(current)}`;
+      const labelFormat = current => `${opts.percentileLabels ? `${item.field === 'mean' ? '均值' : item.field.toUpperCase()} ` : ''}${(opts.labelFormat || formatValue)(current)}`;
       const halfWidth = (labelFormat(value).length + (comparable ? 6 : 0)) * 4;
-      const labelX = Math.min(Math.max(pointX(item, index), pad.left + halfWidth + 4), width - pad.right - halfWidth - 4);
-      const baseline = labelY + (item.below ? 14 : -8);
-      const box = {left:labelX-halfWidth, right:labelX+halfWidth, top:baseline-14, bottom:baseline+3};
-      const overlaps = opts.compact && labelBoxes.some(other => box.left < other.right + 4 && box.right > other.left - 4
-        && box.top < other.bottom + 3 && box.bottom > other.top - 3);
-      const label = opts.pointLabels === false || overlaps ? '' : pointLabel(labelX, labelY, value,
+      const labelX = Math.min(Math.max(x(index), pad.left + halfWidth + 4), width - pad.right - halfWidth - 4);
+      const placement = (opts.compact ? [0, -22, -44, 22, 44] : [0]).map(offset => {
+        const baseline = labelY + offset + (item.below ? 14 : -8);
+        return { y: labelY + offset, left: labelX - halfWidth, right: labelX + halfWidth, top: baseline - 14, bottom: baseline + 3 };
+      }).find(box => !opts.compact || (box.top >= 2 && box.bottom < pad.top + innerHeight
+        && !labelBoxes.some(other => box.left < other.right + 4 && box.right > other.left - 4
+          && box.top < other.bottom + 3 && box.bottom > other.top - 3)));
+      const label = opts.pointLabels === false || !placement ? '' : pointLabel(labelX, placement.y, value,
         comparable ? item.values[index - 1] : null, { format: labelFormat, lowerIsBetter: true, below: !!item.below });
-      if (label) labelBoxes.push(box);
-      const cx = pointX(item, index), cy = y(value), radius = n > 0 && n < 10 ? 2.8 : 4.2;
+      if (label) labelBoxes.push(placement);
+      const cx = x(index), cy = y(value), radius = n > 0 && n < 10 ? 2.8 : 4.2;
       const attributes = `class="trend-dot${item.marker === 'diamond' ? ' trend-marker-diamond' : ''}${n > 0 && n < 10 ? ' low-sample' : ''}" data-date="${esc(rows[index].date)}" data-value="${value}" data-sample-n="${esc(n)}" data-marker="${item.marker || 'circle'}"`;
       const dot = item.marker === 'diamond'
         ? `<path ${attributes} d="M${cx.toFixed(1)},${(cy-radius).toFixed(1)}L${(cx+radius).toFixed(1)},${cy.toFixed(1)}L${cx.toFixed(1)},${(cy+radius).toFixed(1)}L${(cx-radius).toFixed(1)},${cy.toFixed(1)}Z" />`
@@ -924,7 +946,7 @@ function envTrendChart(doc, opts) {
       if (value !== null) lines.push(opts.versionKey
         ? `${label}：${formatValue(value)}（n=${fmtCount(n)}${n > 0 && n < 10 ? '，小样本' : ''}）`
         : `${formatValue(value)} · ${item.label}`);
-      else lines.push(`${label}：${row.missingReason || '分位数未上报'}${opts.versionKey ? `（n=${fmtCount(n)}）` : ''}`);
+      else lines.push(`${label}：${row.missingReason || (item.field === 'mean' ? '均值未上报' : '分位数未上报')}${opts.versionKey ? `（n=${fmtCount(n)}）` : ''}`);
     });
     if (opts.versionKey && !selectedVersion) versionCounts(row).forEach(([version, n]) => {
       const metric = versionMetric(row, version);
@@ -946,7 +968,7 @@ function envTrendChart(doc, opts) {
     return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${color ? ` style="border-top-color:${color}"` : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
   }).join('');
   const head = `<div class="trend-head"><h3>${opts.title}</h3><div class="trend-legend">${legend}</div></div>`;
-  const versionTools = hasKnownVersions ? `<div class="chart-version-tools">${opts.versionKey && versions.length > 1 ? `<label>软件版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}" title="${esc(versionDetail(v))}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '缺少版本的样本' : versionName(v))}</option>`).join('')}</select></label>` : ''}<span>${selectedVersion ? '当前曲线仅含所选构建的分位值与样本。' : '当前曲线展示每日总体分位值；点击构建可查看该版本。'}</span></div>` : '';
+  const versionTools = hasKnownVersions ? `<div class="chart-version-tools">${opts.versionKey && versions.length > 1 ? `<label>软件版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}" title="${esc(versionDetail(v))}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '缺少版本的样本' : versionName(v))}</option>`).join('')}</select></label>` : ''}<span>${selectedVersion ? '当前曲线仅含所选构建的统计值与样本。' : '当前曲线展示每日总体统计值；点击构建可查看该版本。'}</span></div>` : '';
   const zoom = opts.zoom ? ` data-cloud-zoom data-cloud-dates="${esc(JSON.stringify(rows.map(row => row.date)))}" data-plot-left="${pad.left}" data-plot-right="${width - pad.right}"` : '';
   const svg = `<svg class="trend-chart"${zoom}${opts.versionKey ? ' data-sample-builds="true"' : ''} data-axis-max="${max}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
     ${grid}<line class="axis-line" x1="${pad.left}" y1="${pad.top + innerHeight}" x2="${width - pad.right}" y2="${pad.top + innerHeight}" />
@@ -955,8 +977,8 @@ function envTrendChart(doc, opts) {
     ${opts.zoom ? `<rect class="zoom-selection" y="${pad.top}" height="${innerHeight}" hidden />` : ''}${zones}
   </svg>`;
   const colorNote = opts.colorByPercentile ? '背景按当日观测构建区分；斜纹表示多版本并存，灰色表示版本未关联。日期分界不代表精确切版时刻。' : '灰色表示版本未关联。';
-  const populationNote = opts.versionKey ? selectedVersion ? '当前使用所选构建上报的分位值和样本量。' : '当前使用每日总体上报的分位值和样本量；相邻有效日期连线，缺样本日期断开。' : '';
-  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionChips}${versionTools}${svg}<p class="chart-note">${opts.note} ${populationNote}${colorNote}</p></div>`;
+  const populationNote = opts.versionKey ? selectedVersion ? '当前使用所选构建上报的统计值和样本量。' : '当前使用每日总体上报的统计值和样本量；相邻有效日期连线，缺样本日期断开。' : '';
+  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionChips}${versionTools}${coverageNote}${svg}<p class="chart-note">${opts.note} ${populationNote}${colorNote}</p></div>`;
 }
 
 function envLatencyTrend(doc) {
@@ -1477,11 +1499,11 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   ].map(row => row.date), range, today, filter);
   const summaries = dates.map(date => dailySummary(daily, date));
   const choices = CLOUD_LATENCY_METRICS.map(([key, label]) => `<option value="${key}"${filter.metric === key ? ' selected' : ''}>${label}</option>`).join('');
-  const modes = [['split', 'P50 与尾延迟分图'], ['p50', '仅 P50'], ['p95', '仅 P95'], ['p99', '仅 P99']]
+  const modes = [['core', '均值 / P50 / P95'], ['split', '分图：P50 与 P95/P99'], ['mean', '仅均值'], ['p50', '仅 P50'], ['p95', '仅 P95'], ['p99', '仅 P99']]
     .map(([key, label]) => `<option value="${key}"${filter.percentile === key ? ' selected' : ''}>${label}</option>`).join('');
   const controls = `<form class="cloud-trend-controls" id="cloud-trend-query">
     <label>指标 <select name="metric" data-cloud-trend="metric" aria-label="趋势指标"><option value="all">全部核心指标</option>${choices}</select></label>
-    <label>分位数 <select name="percentile" data-cloud-trend="percentile" aria-label="趋势分位数">${modes}</select></label>
+    <label>统计值 <select name="percentile" data-cloud-trend="percentile" aria-label="趋势统计值">${modes}</select></label>
     <label>起始日期 <input name="start" type="date" aria-label="趋势起始日期" max="${today}" value="${esc(filter.start)}" /></label>
     <label>结束日期 <input name="end" type="date" aria-label="趋势结束日期" max="${today}" value="${esc(filter.end)}" /></label>
     <button type="submit">查询 / 刷新</button><button type="button" data-cloud-zoom-reset>重置缩放</button>
@@ -1505,20 +1527,20 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     // Each metric has its own source history. Keep interior missing days and
     // explicit date bounds, without borrowing another metric's empty prefix.
     const chartRows = first < 0 ? rows : rows.slice(filter.start ? 0 : first, filter.end ? rows.length : last + 1);
-    const windows = filter.percentile === 'split' ? [['p50'], ['p95', 'p99']] : [[filter.percentile]];
+    const windows = filter.percentile === 'core' ? [['mean', 'p50', 'p95']]
+      : filter.percentile === 'split' ? [['p50'], ['p95', 'p99']] : [[filter.percentile]];
     const charts = windows.map(fields => {
-      const names = fields.map(field => field.toUpperCase()).join(' / ');
+      const names = fields.map(field => field === 'mean' ? '均值' : field.toUpperCase()).join(' / ');
       const title = `${label} · ${names}（${network ? 'ms' : 's'}）`;
-      const missing = fields.filter(field => !rows.some(row => Number.isFinite(row.timing[field])));
-      const note = `独立线性纵轴，从 0 起。${fields.length > 1 ? 'P95 为实线，P99 为虚线。' : ''}${missing.length ? `${missing.map(field => field.toUpperCase()).join(' / ')} 尚未上报；` : ''}空缺不补零；少于 10 个样本标记为小样本。`;
+      const note = `独立线性纵轴，从 0 起。${fields.includes('mean') ? '均值使用当天有效样本的平均耗时。' : ''}${fields.includes('p50') ? 'P50 为中位数。' : ''}${fields.includes('p95') ? 'P95 用于观察尾延迟。' : ''}${fields.includes('p99') ? `${fields.includes('p95') ? 'P95 为实线，' : ''}P99 为虚线。` : ''}空缺不补零；少于 10 个样本标记为小样本。`;
       const card = envTrendChart({ days: chartRows }, {
         title, ariaLabel: `${title}，独立线性纵轴`, versionKey, zoom: true, compact: true,
         versionOptions: rows.flatMap(row => Object.keys(row.cohorts)),
         labelTopPadding: 36, percentileLabels: fields.length > 1, colorByPercentile: true,
-        series: fields.map(field => ({ key: `dp_${versionKey}_${field}`, label: field.toUpperCase(), group: 'timing', field,
+        series: fields.map(field => ({ key: `dp_${versionKey}_${field}`, label: field === 'mean' ? '均值' : field.toUpperCase(), group: 'timing', field,
           style: `${style} distribution-${field}`, marker: field === 'p99' ? 'diamond' : 'circle', labelOffset: field === 'p99' ? -18 : 0 })),
         formatAxis: network ? value => `${Number(value.toFixed(1))}` : fmtAxisSeconds,
-        formatValue: network ? value => `${Number(value.toFixed(1))}ms` : fmtDuration,
+        formatValue: network ? value => `${Number(value.toFixed(1))}ms` : fmtChartSeconds,
         sample: row => ({ n: row.timing.n, note: row.missingReason || (row.timing.n < 10 ? '小样本' : '个样本') }), note,
       });
       const missingReason = rows.at(-1)?.missingReason;
@@ -1545,7 +1567,7 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     <div class="lifecycle-charts-head"><h3>全链路核心趋势</h3><span class="muted">按日聚合 · 悬浮查看样本 n · 横向拖动缩放</span></div>
     <div class="cloud-trend-toolbar"><p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>
       <details class="cloud-trend-filters"${state.cloudTrendFiltersOpen ? ' open' : ''}><summary>筛选</summary>${controls}</details></div>
-    <p class="cloud-version-key">默认曲线连接每日总体的 P50 / P95 / P99，分别用蓝 / 橙 / 紫表示；点击版本标签查看该构建。背景按当日观测构建区分，斜纹表示多版本并存，灰色表示版本未关联；缺样本日期断开。</p>${groups}</section>`;
+    <p class="cloud-version-key">默认同图展示每日总体的均值 / P50 / P95，分别用绿 / 蓝 / 橙表示；P99 可在筛选中选择。点击版本标签查看该构建；背景按当日观测构建区分，斜纹表示多版本并存，灰色表示版本未关联；缺样本日期断开。</p>${groups}</section>`;
 }
 
 function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
