@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-03T18:53:05.399Z",
+  "updatedAt": "2026-12-03T18:54:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -309,11 +309,9 @@
         "runner": "digitalmate-win-st-01",
         "machine": "PC-20261103OHIZ",
         "issues": [
-          "﻿Tool exit code -1.  Function may throw exceptions. Special handling is required.\n\n84 WARN: ArkTS:WARN File: C:/Users/Administrator/AppData/Local/Temp/DigitalMateDeviceST/12b33c82022b44739f3fbea38730f3b9/entry/src/ohosTest/ets/test/AttachmentPolicy.test.ets:53:20\n Function may throw exceptions. Spec",
-          "Missing device report or run ID mismatch; stale results are rejected.",
-          "local_attachment_blocked_types: missing, duplicate, or invalid case result",
-          "local_attachment_image_containers: missing, duplicate, or invalid case result",
-          "local_attachment_magic_mismatch: missing, duplicate, or invalid case result"
+          "ST 0/13: ArkTS compile failed with 29 errors (ArtifactObservedSocket DigitalMateHiveParams union); no device result.",
+          "component 1/4: attachment-policy/session-proximity compile failed; suggestions missing DigitalMateProtocol.ets.",
+          "live-wire 7/7 blocked (#3577); E2E blocked (#2578); Bench FORBIDDEN + Pi-Bench download failed."
         ],
         "liveWire": [],
         "component": [
@@ -629,7 +627,8 @@
             "detail": "No completed device result."
           }
         ]
-      }
+      },
+      "branch": "main"
     },
     {
       "runId": 47145518880,
