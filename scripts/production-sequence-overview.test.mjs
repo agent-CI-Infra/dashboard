@@ -60,6 +60,73 @@ test('mean-only history does not invent P50 or P95 samples', () => {
   assert.doesNotMatch(html, /1.2s · P50|1.2s · P95/);
 });
 
+test('small multi-day cloud samples keep observed percentiles and expose their coverage', () => {
+  const ctx = loadHelpers();
+  const bucket = (n, value) => ({n,sum_ms:n*value,mean_ms:value,p50_ms:value,p95_ms:value,
+    histogram:[[Math.floor(Math.log(value)/Math.log(1.02)),n]]});
+  const daily = {reply_ttft_daily:{schema:'digitalmate/reply-ttft-daily@1',coverage:{read:3,expected:5},days:[
+    {date:'2026-12-02',metrics:{quick_reply:bucket(5,1000)}},
+    {date:'2026-12-03',metrics:{quick_reply:bucket(5,2000)}},
+  ]}};
+  const metric = ctx.hiveMetric(daily.reply_ttft_daily.days,'quick_reply');
+  assert.equal(metric.n,10);assert.equal(metric.mean_ms,1500);
+  assert(metric.p50_ms>990&&metric.p50_ms<1010);
+  assert(metric.p95_ms>1980&&metric.p95_ms<2020);
+  const html = ctx.sequenceOverviewPanel(daily,{days:[]},0,'2026-12-03','2026-12-02');
+  assert.match(html,/1.50 \/ ≈[\d.]+ \/ ≈[\d.]+/);
+  assert.match(html,/10 样本.*小样本.*覆盖 3\/5/s);
+  assert.match(html,/三联数值为均值 \/ P50 \/ P95/);
+  // The TPOT/model minimum remains unchanged; cloud distributions opt in explicitly.
+  assert.equal(ctx.tpotPercentile(new Map([[350,10]]),10,true,.5),null);
+});
+
+test('incomplete distributions never borrow or average daily percentiles', () => {
+  const ctx = loadHelpers();
+  const metric = ctx.hiveMetric([
+    {metrics:{quick_reply:{n:5,sum_ms:5000,p50_ms:1000,p95_ms:1000,histogram:[[348,5]]}}},
+    {metrics:{quick_reply:{n:5,sum_ms:10000,p50_ms:2000,p95_ms:2000}}},
+  ],'quick_reply');
+  assert.equal(metric.mean_ms,1500);assert.equal(metric.n,10);
+  assert.equal(metric.p50_ms,null);assert.equal(metric.p95_ms,null);
+});
+
+test('metric charts trim unrelated empty history while retaining internal gaps and explicit bounds', () => {
+  const ctx = loadHelpers();
+  const timing = {n:25,mean_ms:1000,p50_ms:700,p95_ms:44808,p99_ms:118968};
+  const daily = {hive_daily:{schema:'digitalmate/hive-daily@1',days:[
+    {date:'2026-11-27',metrics:{bee_queue_wait:timing}},
+    {date:'2026-11-29',metrics:{bee_queue_wait:timing}},
+  ]}};
+  const scoped = {days:[{date:'2026-11-01',n:1}]};
+  const queue = html => html.match(/data-cloud-metric="bee_queue_wait">([\s\S]*?)<\/section>/)[1];
+  const html = queue(ctx.lifecycleChartsPanel(daily,scoped,0,'2026-12-03','2026-12-02'));
+  assert.match(html,/绘图 2026-11-27 至 2026-11-29/);
+  assert.doesNotMatch(html,/data-date="2026-11-01"/);
+  assert.match(html,/data-date="2026-11-28"/);
+  assert.match(html,/trend-marker-diamond/);
+  assert.match(html,/data-value="118968"/);
+  assert.match(html,/P99 1m 59s/);
+  assert.match(html,/P95 为实线圆点，P99 为虚线菱形/);
+  vm.runInContext('state.cloudTrend.start="2026-11-01";state.cloudTrend.end="2026-11-29";',ctx);
+  const explicit = queue(ctx.lifecycleChartsPanel(daily,scoped,0,'2026-12-03','2026-12-02'));
+  assert.match(explicit,/绘图 2026-11-01 至 2026-11-29/);
+  assert.match(explicit,/data-date="2026-11-01"/);
+});
+
+test('network empty state describes the whole window and probe-only samples stay identifiable', () => {
+  const ctx = loadHelpers();
+  const metric = {n:1,mean:24,p50:24,p95:24};
+  const day = {date:'2026-12-02',uplink_send:metric,downlink_first_text:metric,downlink_terminal:metric};
+  const daily = {network_sample_sources:{hk_protocol_probe:{'2026-12-02':{uplink_send:1,downlink_first_text:1,downlink_terminal:1}}}};
+  const html = ctx.sequenceOverviewPanel(daily,{days:[day]},0,'2026-12-03','2026-12-02');
+  assert.match(html,/仅香港协议探针/);
+  assert.match(html,/含 1 条香港协议探针/);
+  const empty = ctx.lifecycleChartsPanel({}, {days:[{date:'2026-11-01'}]},0,'2026-12-03','2026-12-02');
+  const network = empty.match(/data-cloud-metric="uplink_send">([\s\S]*?)<\/section>/)[1];
+  assert.match(network,/所选时间范围未采集到有效端云测量样本/);
+  assert.doesNotMatch(network,/该日未上报/);
+});
+
 test('P50 uses an independent axis even when tail latency is much higher', () => {
   const ctx = loadHelpers();
   const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
@@ -315,7 +382,7 @@ test('sequenceOverviewPanel falls back cleanly when reply_ttft_daily is absent',
   const html = ctx.sequenceOverviewPanel(daily, { days: [] }, 0, '2026-12-01', '2026-11-30');
   assert.match(html, /runtime-logs 墙钟/);
   assert.match(html, /等待 v0\.1\.14 reply-ttft 样本/);
-  assert.match(html, /等待校时样本/);
+  assert.match(html, /尚无有效端云测量样本/);
 });
 
 test('missing days remain gaps and unknown percentiles are never replaced by means', () => {

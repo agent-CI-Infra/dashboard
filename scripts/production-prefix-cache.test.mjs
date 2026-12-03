@@ -123,7 +123,9 @@ test('production page shows the SFS cache sample even when it chooses a differen
     assert.ok(Math.abs(stats.p95_ms - 1000) / 1000 < .011);
     assert.ok(stats.approximate);
     const sparse = context.pool([{ metrics: { x: metric(10) } }, { metrics: { x: metric(1000) } }], 'x');
-    assert.equal(sparse.p95_ms, null);
+    assert.equal(sparse.n, 2);
+    assert.ok(Math.abs(sparse.p50_ms - 10) / 10 < .011);
+    assert.ok(Math.abs(sparse.p95_ms - 1000) / 1000 < .011);
     assert.equal(context.pool([], 'x').mean_ms, null);
   });
 

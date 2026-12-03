@@ -198,7 +198,7 @@ test('explicit test-7 works without production history and can switch to product
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7&v=20261203.12#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7&v=20261203.13#models');
     await page.locator('#env-latency .timeline-stage').first().waitFor();
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
@@ -271,7 +271,9 @@ test('explicit test-7 works without production history and can switch to product
     assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 0);
     assert.deepEqual((await points(cards.nth(1), 'p95')).map(({version,color}) => ({version,color})),
       colors.map(({version,color}) => ({version,color})), 'P50 and tail charts share build colors');
-    assert((await points(cards.nth(2))).every(row => row.version === 'unknown' && row.color === 'var(--unknown)'));
+    const lineColor = card => card.locator('.trend-series').first().evaluate(node => getComputedStyle(node).stroke);
+    assert.notEqual(await lineColor(cards.first()), await lineColor(cards.nth(1)), 'line colors distinguish percentiles while point colors retain build identity');
+    assert((await points(cards.nth(2))).every(row => row.version === 'unknown' && row.color === 'var(--percentile-p50)'));
     await cards.first().getByRole('combobox').selectOption('buildA');
     assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA · P50：1\.2s（n=5/s);
     assert.doesNotMatch(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildB/);
@@ -284,7 +286,7 @@ test('explicit test-7 works without production history and can switch to product
     await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('现网'));
     const productionUrl = new URL(page.url());
     assert.equal(productionUrl.searchParams.get('env'), 'production');
-    assert.equal(productionUrl.searchParams.get('v'), '20261203.12');
+    assert.equal(productionUrl.searchParams.get('v'), '20261203.13');
     assert.equal(productionUrl.hash, '#models');
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'production');
     assert.equal(await page.locator('#cloud-environment option[value="production"]').textContent(), '现网');
@@ -377,6 +379,17 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     // The chart intentionally includes today's 12.345s sample; even that cannot share the tail axis.
     assert(axes[0] < 20000);
     assert(axes[1] >= 90000);
+    const lineColors = await quick.locator('.trend-series').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).stroke));
+    assert.equal(new Set(lineColors).size, 3, 'P50, P95 and P99 have distinct colors even without build metadata');
+    for (const color of lineColors) {
+      const channels = color.match(/\d+/g).map(Number);
+      assert(Math.max(...channels)-Math.min(...channels)>50, 'measured cloud curves must not fall back to gray');
+    }
+    for (const percentile of ['p50','p95','p99']) {
+      const stroke = await quick.locator(`[data-percentile="${percentile}"] .trend-series`).first().evaluate(node => getComputedStyle(node).stroke);
+      const legend = await quick.locator(`.legend-line.distribution-${percentile}`).evaluate(node => getComputedStyle(node).borderTopColor);
+      assert.equal(legend,stroke,'legend color must match the line');
+    }
     await quick.locator('.hover-zone[data-date="2026-12-02"]').first().hover();
     assert.match(await page.locator('#chart-tooltip').innerText(), /n=1.*小样本/s);
     assert.match(await page.locator('#chart-tooltip').innerText(), /P50/);

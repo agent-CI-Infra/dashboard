@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
-    <link rel="stylesheet" href="style.css?v=20261203.12" />
+    <link rel="stylesheet" href="style.css?v=20261203.13" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -69,7 +69,7 @@
             </label>
             <p id="cloud-environment-source" class="section-note" role="status"></p>
             <section id="cloud-daily-brief" class="daily-brief" aria-label="Daily 日报" aria-live="polite"></section>
-            <p id="production-release-note" class="section-note">按实际构建版本分色，同一天可对比不同构建的相同指标；灰色表示版本未关联。</p>
+            <p id="production-release-note" class="section-note">P50 蓝色、P95 橙色、P99 紫色；点色标记已关联构建，同一天可对比不同构建的相同指标。</p>
             <dl class="env-metric-guide" aria-label="指标口径">
               <div><dt>端云时延</dt><dd>端侧发出至 Mobile GateWay 收到（上行）及首字/结束帧回传至端侧（下行，NTP 校时误差 ≤ 50 ms）</dd></div>
               <div><dt>BeeBou 快回复 / 普通回复</dt><dd>消息进入 HiveTurnStartup 至快回发送回调返回（<code>quick_reply</code>）或普通回复准备好返回（<code>normal_response</code>）</dd></div>
@@ -228,11 +228,11 @@
 
     <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
-    <script src="release-timeline.js?v=20261203.12" defer></script>
-    <script src="build-versions.js?v=20261203.12" defer></script>
-    <script src="test7-analysis.js?v=20261203.12" defer></script>
-    <script src="app.js?v=20261203.12" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261203.12"></script>
+    <script src="release-timeline.js?v=20261203.13" defer></script>
+    <script src="build-versions.js?v=20261203.13" defer></script>
+    <script src="test7-analysis.js?v=20261203.13" defer></script>
+    <script src="app.js?v=20261203.13" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261203.13"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>

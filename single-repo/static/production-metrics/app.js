@@ -746,6 +746,7 @@ const ENV_TPOT_SERIES = [
 // each metric so request counts and model-call counts never get mixed up.
 function envTrendChart(doc, opts) {
   let rows = Array.isArray(doc?.days) ? doc.days.filter(row => row && row.date) : [];
+  const percentileColor = field => `var(--percentile-${field})`;
   const versionName = version => globalThis.DigitalMateBuildVersions?.label(version)
     || (version === 'unknown' ? '版本未关联' : version);
   const versionDetail = version => globalThis.DigitalMateBuildVersions?.detail(version) || `构建标识：${version}`;
@@ -796,6 +797,13 @@ function envTrendChart(doc, opts) {
     counts: rows.map(row => sampleFor(row, item.group)?.n),
     values: envLatencyDailySeries(rows, item.group, item.field),
   }));
+  if (opts.colorByPercentile) {
+    for (const item of series) {
+      // Unassigned builds carry no version color. Their markers follow the
+      // measured percentile; known builds retain stable marker colors.
+      if (item.version === 'unknown') item.color = percentileColor(item.field);
+    }
+  }
   const usable = series.flatMap(item => item.values).filter(value => value !== null);
   if (!usable.length) return '';
 
@@ -818,6 +826,7 @@ function envTrendChart(doc, opts) {
     const fraction = index / (gridLines - 1), yy = pad.top + innerHeight - fraction * innerHeight;
     return `<line class="grid-line" x1="${pad.left}" y1="${yy}" x2="${width - pad.right}" y2="${yy}" /><text class="axis-text" x="${pad.left - 8}" y="${yy + 3}" text-anchor="end">${esc(formatAxis(max * fraction))}</text>`;
   }).join('');
+  const labelBoxes = [];
   const layer = item => {
     let path = '', open = false;
     item.values.forEach((value, index) => {
@@ -837,15 +846,28 @@ function envTrendChart(doc, opts) {
         && !rows[index].partial && !before.partial && !rows[index].retained && !before.retained
         && rows[index].source === before.source;
       const labelX = Math.min(Math.max(pointX(item, index), pad.left + 18), width - pad.right - 18);
-      const label = opts.pointLabels === false ? '' : pointLabel(labelX, y(value) + (item.labelOffset || 0), value,
-        comparable ? item.values[index - 1] : null,
-        { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
-      return `<circle class="trend-dot${n > 0 && n < 10 ? ' low-sample' : ''}" data-date="${esc(rows[index].date)}" data-value="${value}" data-sample-n="${esc(n)}" cx="${pointX(item, index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="${n > 0 && n < 10 ? '2.8' : '4.2'}" />${label}`;
+      const labelY = y(value) + (item.labelOffset || 0);
+      const labelFormat = current => `${opts.percentileLabels ? `${item.field.toUpperCase()} ` : ''}${(opts.labelFormat || formatValue)(current)}`;
+      const halfWidth = (labelFormat(value).length + (comparable ? 6 : 0)) * 4;
+      const baseline = labelY + (item.below ? 14 : -8);
+      const box = {left:labelX-halfWidth, right:labelX+halfWidth, top:baseline-14, bottom:baseline+3};
+      const overlaps = opts.compact && labelBoxes.some(other => box.left < other.right + 4 && box.right > other.left - 4
+        && box.top < other.bottom + 3 && box.bottom > other.top - 3);
+      const label = opts.pointLabels === false || overlaps ? '' : pointLabel(labelX, labelY, value,
+        comparable ? item.values[index - 1] : null, { format: labelFormat, lowerIsBetter: true, below: !!item.below });
+      if (label) labelBoxes.push(box);
+      const cx = pointX(item, index), cy = y(value), radius = n > 0 && n < 10 ? 2.8 : 4.2;
+      const attributes = `class="trend-dot${item.marker === 'diamond' ? ' trend-marker-diamond' : ''}${n > 0 && n < 10 ? ' low-sample' : ''}" data-date="${esc(rows[index].date)}" data-value="${value}" data-sample-n="${esc(n)}"`;
+      const dot = item.marker === 'diamond'
+        ? `<path ${attributes} d="M${cx.toFixed(1)},${(cy-radius).toFixed(1)}L${(cx+radius).toFixed(1)},${cy.toFixed(1)}L${cx.toFixed(1)},${(cy+radius).toFixed(1)}L${(cx-radius).toFixed(1)},${cy.toFixed(1)}Z" />`
+        : `<circle ${attributes} cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${radius}" />`;
+      return dot + label;
     }).join('');
     return `<g class="latency-layer ${item.style}${item.color ? ' version-series' : ''}" data-env-metric="${item.metricKey || item.key}" data-env-series="${item.key}"${item.version ? ` data-build-version="${esc(item.version)}" data-percentile="${esc(item.field)}"` : ''}${item.color ? ` style="--build-color:${item.color}"` : ''}>${path ? `<path class="trend-series" d="${path}" />` : ''}${dots}</g>`;
   };
-  const labelIndexes = rows.length <= 8 ? rows.map((_, index) => index)
-    : [...new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])];
+  const dateLabelCount = Math.min(rows.length, Math.max(2, Math.floor(innerWidth / 76) + 1));
+  const labelIndexes = dateLabelCount === 1 ? [0]
+    : Array.from({ length: dateLabelCount }, (_, index) => Math.round(index * (rows.length - 1) / (dateLabelCount - 1)));
   const xLabels = labelIndexes.map(index => `<text class="axis-text" x="${x(index)}" y="${height - 32}" text-anchor="middle">${esc(String(rows[index].date).slice(5))}${rows[index].partial ? '*' : ''}</text>`).join('');
   const zoneWidth = rows.length > 1 ? innerWidth / (rows.length - 1) : innerWidth;
   const zones = rows.map((row, index) => {
@@ -868,10 +890,11 @@ function envTrendChart(doc, opts) {
   const legend = opts.series.map(item => {
     const layers = series.filter(layer => splitBuilds ? layer.metricKey === item.key : layer.key === item.key);
     const missing = layers.every(layer => layer.values.every(value => value === null));
-    return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${splitBuilds ? ' style="border-top-color:var(--muted)"' : opts.versionKey ? ' style="border-top-color:var(--unknown)"' : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
+    const color = opts.colorByPercentile ? percentileColor(item.field) : splitBuilds ? 'var(--muted)' : opts.versionKey ? 'var(--unknown)' : '';
+    return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${color ? ` style="border-top-color:${color}"` : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
   }).join('');
   const head = `<div class="trend-head"><h3>${opts.title}</h3><div class="trend-legend">${legend}</div></div>`;
-  const versionChips = splitBuilds ? `<div class="build-version-legend" role="list" aria-label="软件版本">${activeVersions.map(version => `<span class="build-version-chip" role="listitem" data-build-version="${esc(version)}" style="--build-color:${buildColor(version)}" title="${esc(versionDetail(version))}">${esc(versionName(version))}</span>`).join('')}</div>` : '';
+  const versionChips = splitBuilds ? `<div class="build-version-legend" role="list" aria-label="软件版本${opts.colorByPercentile ? '（点色）' : ''}">${activeVersions.map(version => `<span class="build-version-chip" role="listitem" data-build-version="${esc(version)}" style="--build-color:${opts.colorByPercentile && version === 'unknown' ? 'transparent' : buildColor(version)}" title="${esc(versionDetail(version))}">${esc(versionName(version))}${opts.colorByPercentile && version === 'unknown' ? '（点色随线色）' : ''}</span>`).join('')}</div>` : '';
   const versionTools = hasKnownVersions ? `<div class="chart-version-tools">${opts.versionKey && versions.length > 1 ? `<label>软件版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}" title="${esc(versionDetail(v))}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '缺少版本的样本' : versionName(v))}</option>`).join('')}</select></label>` : ''}<span>同日各版本独立统计；总体数据见日报与指标卡片。</span></div>` : '';
   const zoom = opts.zoom ? ` data-cloud-zoom data-cloud-dates="${esc(JSON.stringify(rows.map(row => row.date)))}" data-plot-left="${pad.left}" data-plot-right="${width - pad.right}"` : '';
   const svg = `<svg class="trend-chart"${zoom}${opts.versionKey ? ' data-sample-builds="true"' : ''} data-axis-max="${max}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
@@ -880,7 +903,8 @@ function envTrendChart(doc, opts) {
     <line class="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + innerHeight}" hidden />
     ${opts.zoom ? `<rect class="zoom-selection" y="${pad.top}" height="${innerHeight}" hidden />` : ''}${zones}
   </svg>`;
-  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionChips}${versionTools}${svg}<p class="chart-note">${opts.note} 各构建使用各自上报的分位值和样本量；灰色表示版本未关联。</p></div>`;
+  const colorNote = opts.colorByPercentile ? '线色表示分位数，点色标记已关联构建；未关联版本的点沿用线色。' : '灰色表示版本未关联。';
+  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionChips}${versionTools}${svg}<p class="chart-note">${opts.note} 各构建使用各自上报的分位值和样本量；${colorNote}</p></div>`;
 }
 
 function envLatencyTrend(doc) {
@@ -1149,7 +1173,7 @@ function hiveMetric(days, key) {
   const bins = new Map();
   const complete = metrics.every((metric) => mergeMetricHistogram(bins, metric.histogram, metric.n));
   return { n, mean_ms: metrics.reduce((sum, metric) => sum + metric.sum_ms, 0) / n,
-    p50_ms: tpotPercentile(bins, n, complete, .5), p95_ms: tpotPercentile(bins, n, complete, .95), approximate: true };
+    p50_ms: tpotPercentile(bins, n, complete, .5, 1), p95_ms: tpotPercentile(bins, n, complete, .95, 1), approximate: true };
 }
 
 function hiveDailyPanel(doc, range, today, completeThrough) {
@@ -1181,7 +1205,7 @@ function hiveDailyPanel(doc, range, today, completeThrough) {
   return `<section class="env-anomaly hive-daily">${title}${coverage}
     <p class="data-freshness">${esc(days[0].date)} 至 ${esc(days.at(-1).date)} · 用户输入 ${fmtCount(count('user_inputs'))} 条 · Bee Run 启动 ${fmtCount(count('runs_started'))} 个，未结束 ${fmtCount(count('runs_unended'))} 个 · Beebou 失败尝试 ${fmtCount(count('failure_attempts'))} 次（可含重试，不是用户请求失败率）${days.some((day) => day.retained) ? ' · 含保留样本，请查看每日采集时间' : ''}${days.some((day) => day.partial) ? ' · * 部分日或采集部分覆盖' : ''}</p>
     <div class="summary model-summary env-summary">${tiles}</div>
-    <p class="section-note">Run 历时包含内部模型、工具及等待，不等于用户端到端时延；普通回合认领不是回复完成。未结束 Run 不参与耗时分布。多日分位数使用合并分桶，≈ 表示约 1% 误差；样本少于 20 时不展示多日分位数。</p>
+    <p class="section-note">Run 历时包含内部模型、工具及等待，不等于用户端到端时延；普通回合认领不是回复完成。未结束 Run 不参与耗时分布。多日分位数使用合并分桶，≈ 表示约 1% 误差；少于 20 个样本标记为小样本，尾分位数需结合样本量查看。</p>
     <details class="env-call-detail" open><summary>每日 Hive 时序与样本量</summary><div class="table-wrap"><table class="history-table"><thead><tr><th>北京时间</th><th>用户输入</th><th>活跃工作区</th><th>Run 启动 / 未结束</th>${measured.map(([, label]) => `<th>${label} 平均 / P50 / P95（s）</th>`).join('')}</tr></thead><tbody>${daily}</tbody></table></div></details></section>`;
 }
 
@@ -1429,28 +1453,34 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
         build_versions: Object.fromEntries(Object.entries(cohorts).map(([version, metric]) => [version, metric.n])),
       };
     });
+    const version = state.chartVersions[versionKey];
+    const selected = version && rows.some(row => row.cohorts?.[version]?.n > 0) ? version : '';
+    const samples = row => selected ? row.cohorts?.[selected]?.n || 0 : row.timing.n || 0;
+    const first = rows.findIndex(row => samples(row) > 0);
+    const last = rows.findLastIndex(row => samples(row) > 0);
+    // Each metric has its own source history. Keep interior missing days and
+    // explicit date bounds, without borrowing another metric's empty prefix.
+    const chartRows = first < 0 ? rows : rows.slice(filter.start ? 0 : first, filter.end ? rows.length : last + 1);
     const windows = filter.percentile === 'split' ? [['p50'], ['p95', 'p99']] : [[filter.percentile]];
     const charts = windows.map(fields => {
       const names = fields.map(field => field.toUpperCase()).join(' / ');
       const title = `${label} · ${names}（${network ? 'ms' : 's'}）`;
       const missing = fields.filter(field => !rows.some(row => Number.isFinite(row.timing[field])));
-      const note = `独立线性纵轴，从 0 起。${missing.length ? `${missing.map(field => field.toUpperCase()).join(' / ')} 尚未上报；` : ''}空缺不补零；少于 10 个样本标记为小样本。`;
-      const card = envTrendChart({ days: rows }, {
+      const note = `独立线性纵轴，从 0 起。${fields.length > 1 ? 'P95 为实线圆点，P99 为虚线菱形。' : ''}${missing.length ? `${missing.map(field => field.toUpperCase()).join(' / ')} 尚未上报；` : ''}空缺不补零；少于 10 个样本标记为小样本。`;
+      const card = envTrendChart({ days: chartRows }, {
         title, ariaLabel: `${title}，独立线性纵轴`, versionKey, zoom: true, compact: true,
-        labelTopPadding: 36,
+        labelTopPadding: 36, percentileLabels: fields.length > 1, colorByPercentile: true,
         series: fields.map(field => ({ key: `dp_${versionKey}_${field}`, label: field.toUpperCase(), group: 'timing', field,
-          style: `${style} distribution-${field}`, labelOffset: field === 'p99' ? -18 : 0 })),
+          style: `${style} distribution-${field}`, marker: field === 'p99' ? 'diamond' : 'circle', labelOffset: field === 'p99' ? -18 : 0 })),
         formatAxis: network ? value => `${Number(value.toFixed(1))}` : fmtAxisSeconds,
         formatValue: network ? value => `${Number(value.toFixed(1))}ms` : fmtDuration,
         sample: row => ({ n: row.timing.n, note: row.missingReason || (row.timing.n < 10 ? '小样本' : '个样本') }), note,
       });
-      return card || `<div class="trend-card wide env-trend empty-trend"><h3>${title}</h3><p class="empty">${esc(!dates.length ? '所选时间窗暂无数据' : rows.some(row => row.timing.n > 0) ? `${names} 未上报` : rows.at(-1)?.missingReason || '该指标未上报')}</p></div>`;
+      const missingReason = rows.at(-1)?.missingReason;
+      return card || `<div class="trend-card wide env-trend empty-trend"><h3>${title}</h3><p class="empty">${esc(!dates.length ? '所选时间窗暂无数据' : rows.some(row => row.timing.n > 0) ? `${names} 未上报` : network ? '所选时间范围未采集到有效端云测量样本' : missingReason && missingReason !== '该日未上报' ? missingReason : '所选时间范围没有该指标有效样本')}</p></div>`;
     }).join('');
     const end = dates.at(-1) || filter.end || addDays(today, -1);
     const latest = dailySummary(daily, end).rows.find(row => row.key === key);
-    const version = state.chartVersions[versionKey];
-    const selected = version && rows.some(row => row.cohorts?.[version]?.n > 0) ? version : '';
-    const samples = row => selected ? row.cohorts?.[selected]?.n || 0 : row.timing.n || 0;
     const valid = rows.filter(row => samples(row) > 0).length;
     const n = rows.reduce((sum, row) => sum + samples(row), 0);
     const allSamples = rows.reduce((sum, row) => sum + (row.timing.n || 0), 0);
@@ -1463,13 +1493,14 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     const selectedName = globalThis.DigitalMateBuildVersions?.label(selected) || selected;
     return `<section class="cloud-latency-metric" data-cloud-metric="${key}"><h4>${label}</h4>
       <p class="data-freshness">有效日 ${valid}/${dates.length} · n=${fmtCount(n)}${selected === 'unknown' ? ' · 缺少版本的样本' : selected ? ` · 版本 ${esc(selectedName)}` : ''} · 最近有效上报${selected ? '（全部版本）' : ''}：${esc(lastLatencyReport(latest))}${network && daily?.env === 'adx-jiuwen-test-7' ? ' · 含香港协议探针' : ''}</p>
+      ${first >= 0 ? `<p class="chart-window muted">绘图 ${esc(chartRows[0].date)} 至 ${esc(chartRows.at(-1).date)} · 保留中间缺样本日期</p>` : ''}
       ${versionNote}<div class="trend-grid">${charts}</div></section>`;
   }).join('');
   return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
     <div class="lifecycle-charts-head"><h3>全链路核心趋势</h3><span class="muted">按日聚合 · 悬浮查看样本 n · 横向拖动缩放</span></div>
     <div class="cloud-trend-toolbar"><p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>
       <details class="cloud-trend-filters"${state.cloudTrendFiltersOpen ? ' open' : ''}><summary>筛选</summary>${controls}</details></div>
-    <p class="cloud-version-key">颜色对应实际构建版本；同日各版本分别绘点并独立统计，灰色表示版本未关联。</p>${groups}</section>`;
+    <p class="cloud-version-key">线色区分 P50 / P95 / P99，点色标记已关联构建；同日各版本分别绘点并独立统计。</p>${groups}</section>`;
 }
 
 function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
@@ -1505,10 +1536,24 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
   const fmtSecCombo = (m) => (m?.n > 0)
     ? ['mean_ms', 'p50_ms', 'p95_ms'].map((k) => Number.isFinite(m[k]) ? `${m.approximate && k !== 'mean_ms' ? '≈' : ''}${(m[k] / 1000).toFixed(2)}` : '—').join(' / ')
     : '— / — / —';
+  const sampleNote = (metric, stream) => {
+    const coverage = stream?.coverage || {};
+    const measured = Number.isSafeInteger(coverage.read) && Number.isSafeInteger(coverage.expected) && coverage.expected > 0
+      ? ` · 覆盖 ${fmtCount(coverage.read)}/${fmtCount(coverage.expected)}` : '';
+    const small = metric?.n > 0 && metric.n < 20 ? ' · 小样本' : '';
+    const missing = metric?.n > 0 && (!Number.isFinite(metric.p50_ms) || !Number.isFinite(metric.p95_ms))
+      ? ' · 分位数分布未完整上报' : '';
+    return `${small}${measured}${missing}`;
+  };
 
   const uplink = netSummary.uplink_send || { n: 0 };
   const downFirst = netSummary.downlink_first_text || { n: 0 };
   const downTerm = netSummary.downlink_terminal || { n: 0 };
+  const networkDates = new Set(netRows.map(row => row.date));
+  const probeSamples = key => Object.entries(daily?.network_sample_sources?.hk_protocol_probe || {})
+    .filter(([date]) => networkDates.has(date)).reduce((total, [, counts]) => total + (counts[key] || 0), 0);
+  const probeOnlyDownlink = downFirst.n + downTerm.n > 0 && probeSamples('downlink_first_text') === downFirst.n
+    && probeSamples('downlink_terminal') === downTerm.n;
   const versionMix = fmtCloudVersionMix(cloudVersionCounts(ttftDays.length ? ttftDays : replyDays));
 
   return `<section class="timeline-overview" aria-label="端到端时序总览与顶部预览">
@@ -1625,12 +1670,12 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-n1">N1</i> 请求上行 <code>uplink_send</code></span>
           <span class="stage-metric-val">${fmtMsCombo(uplink)}</span>
-          <span class="stage-metric-sub">${uplink.n > 0 ? `${fmtCount(uplink.n)} 样本` : '等待校时样本'} · 均值 / P50 / P95</span>
+          <span class="stage-metric-sub">${uplink.n > 0 ? `${fmtCount(uplink.n)} 样本${probeSamples('uplink_send') ? `（含 ${fmtCount(probeSamples('uplink_send'))} 条香港协议探针）` : ''}` : '尚无有效端云测量样本'} · 均值 / P50 / P95</span>
         </div>
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-n2">N2</i> 首字 / <i class="metric-tag tag-n3">N3</i> 最终答复下行</span>
           <span class="stage-metric-val">${downFirst.n > 0 ? `${fmtMsShort(downFirst)}` : '—'} · ${downTerm.n > 0 ? `${fmtMsShort(downTerm)}` : '—'}</span>
-          <span class="stage-metric-sub">首字 ${fmtCount(downFirst.n)} / 最终答复 ${fmtCount(downTerm.n)} 样本 · NTP 误差 ≤ 50ms</span>
+          <span class="stage-metric-sub">首字 ${fmtCount(downFirst.n)} / 最终答复 ${fmtCount(downTerm.n)} 样本 · NTP 误差 ≤ 50ms${probeOnlyDownlink ? ' · 仅香港协议探针' : ''}</span>
         </div>
       </article>
 
@@ -1639,12 +1684,12 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-m1">M1</i> 快回 <code>quick_reply</code></span>
           <span class="stage-metric-val">${fmtSecCombo(quickPrimary)}</span>
-          <span class="stage-metric-sub">${quickPrimary.n > 0 ? `${fmtCount(quickPrimary.n)} 样本 · ${quickPrimary.sourceLabel}` : '暂无快回样本（空闲态 1s 内答完跳过）'}</span>
+          <span class="stage-metric-sub">${quickPrimary.n > 0 ? `${fmtCount(quickPrimary.n)} 样本 · ${quickPrimary.sourceLabel}${sampleNote(quickPrimary, ttftQuick.n > 0 ? daily?.reply_ttft_daily : daily?.cloud_reply_daily)}` : '暂无快回样本（空闲态 1s 内答完跳过）'}</span>
         </div>
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-b1">B1</i> 普通回复 · 调度 Bee <code>bee_queue_wait</code></span>
           <span class="stage-metric-val">${fmtSecCombo(hiveQueue)}</span>
-          <span class="stage-metric-sub">${hiveQueue.n > 0 ? `${fmtCount(hiveQueue.n)} 个调度样本 · 入队至 Bee 启动` : '等待 Hive 调度样本'}</span>
+          <span class="stage-metric-sub">${hiveQueue.n > 0 ? `${fmtCount(hiveQueue.n)} 个调度样本 · 入队至 Bee 启动${sampleNote(hiveQueue, daily?.hive_daily)}` : '等待 Hive 调度样本'}</span>
         </div>
       </article>
 
@@ -1653,15 +1698,16 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-m3">M3</i> 普通回复 · 首吐字 <code>normal_reply_bee</code></span>
           <span class="stage-metric-val">${fmtSecCombo(ttftBeeFirst)}</span>
-          <span class="stage-metric-sub">${ttftBeeFirst.n > 0 ? `${fmtCount(ttftBeeFirst.n)} 个 Bee Run · 原始输入→首条 delta` : '等待 v0.1.14 reply-ttft 样本'}</span>
+          <span class="stage-metric-sub">${ttftBeeFirst.n > 0 ? `${fmtCount(ttftBeeFirst.n)} 个 Bee Run · 原始输入→首条 delta${sampleNote(ttftBeeFirst, daily?.reply_ttft_daily)}` : '等待 v0.1.14 reply-ttft 样本'}</span>
         </div>
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-m4">M4</i> 普通回复 · 最终答复 <code>final_reply</code></span>
           <span class="stage-metric-val">${fmtSecCombo(ttftBeeFinal)}</span>
-          <span class="stage-metric-sub">${ttftBeeFinal.n > 0 ? `${fmtCount(ttftBeeFinal.n)} 个 Bee Run · 原始输入→提交 final` : `等待 reply-ttft 样本 · 纯 Run ${fmtSecShort(hiveRun)}`}</span>
+          <span class="stage-metric-sub">${ttftBeeFinal.n > 0 ? `${fmtCount(ttftBeeFinal.n)} 个 Bee Run · 原始输入→提交 final${sampleNote(ttftBeeFinal, daily?.reply_ttft_daily)}` : `等待 reply-ttft 样本 · 纯 Run ${fmtSecShort(hiveRun)}`}</span>
         </div>
       </article>
     </div>
+    <p class="section-note">三联数值为均值 / P50 / P95；≈ 为约 1% 误差的估计；小样本少于 20 条，覆盖为已读 / 目标工作区。</p>
   </section>`;
 }
 
@@ -2739,8 +2785,10 @@ function mergeMetricHistogram(bins, histogram, samples) {
 
 // Each bucket covers [1.02^i, 1.02^(i+1)); its midpoint approximates the
 // request-level nearest-rank percentile to within 1%. Buckets merge across days.
-function tpotPercentile(histogram, samples, complete, percentile) {
-  if (!complete || samples < 20) return null;
+function tpotPercentile(histogram, samples, complete, percentile, minimumSamples = 20) {
+  // Model metrics retain their threshold. Cloud timings explicitly opt in to
+  // showing an observed small distribution with its sample count and warning.
+  if (!complete || samples < minimumSamples) return null;
   const target = Math.ceil(samples * percentile);
   let count = 0;
   for (const [index, n] of [...histogram.entries()].sort((a, b) => a[0] - b[0])) {
