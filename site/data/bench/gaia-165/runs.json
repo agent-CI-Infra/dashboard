@@ -1,6 +1,31 @@
 {
  "runs": [
   {
+   "id": "dm-release-20261203",
+   "label": "2026-12-03 · release_v0.1.13 + nullius patch（自动夜间）",
+   "file": "dm-release-20261203.json",
+   "window": "2026-12-03 07:03 → 2026-12-03 09:22 (Asia/Shanghai)",
+   "note": "自动夜间 · 4 并发 · 单题 1800s · deepseek-flash · 页面读取经运营方代理（PAGE_READ_PROXY=1）· Keenable=关",
+   "raw": "96/165",
+   "rate": 0.582,
+   "product": 0.667,
+   "byType": {
+    "工具/检索": 0.657,
+    "纯推理": 0.8
+   },
+   "date": "2026-12-03",
+   "commit": "93e2b861ac45",
+   "report": {
+    "lines": [
+     "本轮 release @ 93e2b861：165 题 · PASS 96 · FAIL 48 · ERROR 21 · raw 58.2% · product 66.7% · p50 103s",
+     "较上轮 12-02 04:04（67b29968）：PASS 105→96（-9）· FAIL 44→48（+4）· ERROR 16→21（+5）· 未通过→通过 18 题 · 通过→未通过 27 题",
+     "波动正常：raw 58.2% vs 上轮 63.6%（Δ -5.5pp，跨版本 67b29968→93e2b861），在 pass@3 实测波动带 ±6.1pp 内"
+    ],
+    "tone": "ok",
+    "generated": "2026-12-03T09:22:44+08:00"
+   }
+  },
+  {
    "id": "dm-release-20261202-1814",
    "label": "2026-12-02 18:14 · release_v0.1.13 + nullius patch @ 41ae1ff8",
    "file": "dm-release-20261202-1814.json",
