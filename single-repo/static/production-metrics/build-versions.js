@@ -15,12 +15,13 @@
     }
   }
 
-  // These historical test images were both merged into release_v0.1.13.
-  // Verified against DigitalMate PRs #3676 and #3733, respectively. The test
+  // These test images were merged into release_v0.1.13.
+  // Verified against DigitalMate PRs #3676, #3733 and #3764. The test
   // build suffixes distinguish images; they are not additional release tags.
   register({
     '22a2f764d101': { version: 'v0.1.13', variant: '测试构建1' },
     'ca37396040f2': { version: 'v0.1.13', variant: '测试构建2' },
+    '19a5ad43543e': { version: 'v0.1.13', variant: '测试构建3' },
   });
 
   function registerReleases(snapshot) {

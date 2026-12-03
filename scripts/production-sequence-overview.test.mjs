@@ -181,6 +181,7 @@ test('readable release names keep historical test builds distinct and raw IDs in
   const names = ctx.DigitalMateBuildVersions;
   assert.equal(names.label('22a2f764d101'), 'v0.1.13（测试构建1）');
   assert.equal(names.label('ca37396040f2977281c86cc18289718361770fc1'), 'v0.1.13（测试构建2）');
+  assert.equal(names.label('19a5ad43543e111a62d74d2abad437675e1c1448'), 'v0.1.13（测试构建3）');
   assert.match(names.detail('22a2f764d101'), /构建标识：22a2f764d101/);
   names.registerReleases({ releases: [{ tag: 'v0.1.14', target_commitish: '505f4e139e1628618c0284977eb5447db4313826' },
     { tag: 'v9.9.9', target_commitish: 'main', published_at: '2026-12-03T00:00:00Z' }] });
