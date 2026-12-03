@@ -69,7 +69,7 @@
             </label>
             <p id="cloud-environment-source" class="section-note" role="status"></p>
             <section id="cloud-daily-brief" class="daily-brief" aria-label="Daily 日报" aria-live="polite"></section>
-            <p id="production-release-note" class="section-note">P50 蓝色、P95 橙色、P99 紫色；点色标记已关联构建，同一天可对比不同构建的相同指标。</p>
+            <p id="production-release-note" class="section-note">版本按发布时间显示为背景色带；P50 蓝色、P95 橙色、P99 紫色。同日各构建独立统计，悬浮查看实际版本和样本量。</p>
             <dl class="env-metric-guide" aria-label="指标口径">
               <div><dt>端云时延</dt><dd>端侧发出至 Mobile GateWay 收到（上行）及首字/结束帧回传至端侧（下行，NTP 校时误差 ≤ 50 ms）</dd></div>
               <div><dt>BeeBou 快回复 / 普通回复</dt><dd>消息进入 HiveTurnStartup 至快回发送回调返回（<code>quick_reply</code>）或普通回复准备好返回（<code>normal_response</code>）</dd></div>

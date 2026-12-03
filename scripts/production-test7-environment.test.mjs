@@ -182,6 +182,10 @@ test('explicit test-7 works without production history and can switch to product
       requested.push(url.pathname);
       if (url.hostname !== '127.0.0.1') return route.abort();
       if (url.pathname.startsWith('/data/')) {
+        if (url.pathname.endsWith('/snapshot.json')) return route.fulfill({ json: { releases: [
+          {tag:'v0.1.13',published_at:'2026-11-01T00:00:00Z'},
+          {tag:'v0.1.14',published_at:'2026-12-02T05:00:00Z'},
+        ] } });
         if (url.pathname.endsWith('/test7-request-latency-daily.json')) {
           reads++;
           return test7Available ? route.fulfill({ json: daily }) : route.fulfill({ status: 404 });
@@ -259,20 +263,28 @@ test('explicit test-7 works without production history and can switch to product
     const points = (card, percentile = 'p50') => card.locator(`.version-series[data-percentile="${percentile}"]`).evaluateAll(nodes => nodes.map(node => {
       const dot = node.querySelector('.trend-dot');
       return { version: node.dataset.buildVersion, color: node.style.getPropertyValue('--build-color'),
+        marker: dot?.dataset.marker,
         n: Number(dot?.dataset.sampleN), value: Number(dot?.dataset.value) };
     }));
     const colors = await points(cards.first());
     assert.equal(colors.length, 2);
-    assert.notEqual(colors[0].color, colors[1].color);
+    assert.equal(colors[0].color, colors[1].color);
+    assert.notEqual(colors[0].marker, colors[1].marker);
+    assert(await cards.first().locator('.release-band').count() > 0);
+    assert.match(await cards.first().locator('.release-legend').innerText(), /v0\.1\.13.*v0\.1\.14/s);
+    assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /非请求实际部署版本/);
+    assert.deepEqual(await cards.first().locator('.build-version-chip').evaluateAll(nodes => nodes.map(node => node.dataset.buildMarker)),
+      colors.map(row => row.marker));
     assert.deepEqual(colors.map(row => [row.version, row.n, row.value]), [['buildA', 5, 1200], ['buildB', 5, 1000]]);
     await cards.first().locator('[data-env-layer]').click();
     assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 2, 'metric toggles cover both build series');
     await cards.first().locator('[data-env-layer]').click();
     assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 0);
-    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({version,color}) => ({version,color})),
-      colors.map(({version,color}) => ({version,color})), 'P50 and tail charts share build colors');
+    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({version,marker}) => ({version,marker})),
+      colors.map(({version,marker}) => ({version,marker})), 'P50 and tail charts share actual build point shapes');
+    assert((await points(cards.nth(1), 'p95')).every(row => row.color === 'var(--percentile-p95)'));
     const lineColor = card => card.locator('.trend-series').first().evaluate(node => getComputedStyle(node).stroke);
-    assert.notEqual(await lineColor(cards.first()), await lineColor(cards.nth(1)), 'line colors distinguish percentiles while point colors retain build identity');
+    assert.notEqual(await lineColor(cards.first()), await lineColor(cards.nth(1)), 'line and point colors identify the percentile');
     assert((await points(cards.nth(2))).every(row => row.version === 'unknown' && row.color === 'var(--percentile-p50)'));
     await cards.first().getByRole('combobox').selectOption('buildA');
     assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA · P50：1\.2s（n=5/s);

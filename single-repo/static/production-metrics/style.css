@@ -2856,13 +2856,15 @@ h1 {
 .cloud-trend-filters[open] { flex: 1 0 100%; }
 .cloud-trend-filters > summary { width: fit-content; margin-left: auto; color: var(--muted); font-size: 14px; cursor: pointer; }
 .chart-version-note { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
-.build-version-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0; }
+.build-version-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; color: var(--muted); font-size: 13px; }
 .build-version-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 4px 9px;
-  border: 1px solid var(--line); border-left: 5px solid var(--build-color); border-radius: 6px;
+  border: 1px solid var(--line); border-radius: 6px;
   background: var(--panel); color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
+.build-version-chip::before { content: attr(data-marker-label); margin-right: 7px; color: var(--muted); }
 .cloud-version-key { margin: 6px 0 14px; color: var(--muted); font-size: 13px; }
 .latency-layer.version-series .trend-series { stroke: var(--build-color); }
 .latency-layer.version-series .trend-dot { fill: var(--build-color); }
+.latency-layer.version-series .trend-dot[data-marker="cross"] { fill: none; stroke: var(--build-color); stroke-width: 2; }
 .cloud-latency-metric { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
 .cloud-latency-metric h4 { font-size: 18px; margin: 0 0 6px; }
 .empty-trend { min-height: 100px; }
@@ -2880,15 +2882,9 @@ h1 {
 .latency-layer.version-series .trend-dot.trend-marker-diamond {
   fill: var(--panel); stroke: var(--build-color); stroke-width: 2;
 }
-.legend-line.distribution-p95, .legend-line.distribution-p99 { position: relative; }
-.legend-line.distribution-p95::after, .legend-line.distribution-p99::after {
-  content: ''; position: absolute; width: 6px; height: 6px; top: -4px; left: 7px;
-  background: var(--muted);
-}
-.legend-line.distribution-p95::after { border-radius: 50%; background: var(--percentile-p95); }
-.legend-line.distribution-p99::after { transform: rotate(45deg); background: var(--percentile-p99); }
 .cloud-latency-metric .chart-window { margin: 4px 0 10px; font-size: 13px; }
 .lifecycle-charts .env-trend .chart-note { display: block; font-size: 13px; color: var(--muted); }
+.lifecycle-charts .release-legend { font-size: 14px; }
 @media (max-width: 640px) {
   .cloud-trend-controls > label { flex: 1 1 140px; min-width: 0; }
   .cloud-trend-controls input, .cloud-trend-controls select { width: 100%; min-width: 0; }

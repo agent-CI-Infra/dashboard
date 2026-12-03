@@ -266,9 +266,10 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     assert.doesNotMatch(await page.locator('#env-latency').innerText(), /暂无打点数据/);
     assert.equal(await page.locator('#env-latency [data-env-series*="reply"]').count(), 0);
     const zone = page.locator('#env-latency .hover-zone[data-date="2026-11-04"]').first();
-    assert.doesNotMatch(await zone.getAttribute('data-tip'), /发布阶段|v0\.2\.1/);
-    assert.equal(await page.locator('#env-latency .release-divider').count(), 0);
-    assert.equal(await page.locator('#env-latency .release-legend').count(), 0);
+    assert.match(await zone.getAttribute('data-tip'), /发布阶段：v0\.2\.0 → v0\.2\.1/);
+    assert.match(await zone.getAttribute('data-tip'), /非请求实际部署版本/);
+    assert(await page.locator('#env-latency .release-divider').count() > 0);
+    assert(await page.locator('#env-latency .release-legend').count() > 0);
     assert(await page.locator('#env-latency .version-series[data-build-version="unknown"]').count() > 0);
     assert(await page.locator('#model-trends .release-chip').count() > 0);
     assert.equal(await page.locator('#env-latency [aria-label="异常请求分析"]').count(), 0);
