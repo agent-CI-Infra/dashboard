@@ -8,7 +8,8 @@ window.Test7Analysis = (() => {
   const filters = { slow: { page: 0 }, all: { page: 0 } };
   let current = null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const version = value => value === 'unknown' ? '未标注版本' : value === 'mixed' ? '跨版本' : value;
+  const version = value => globalThis.DigitalMateBuildVersions?.label(value)
+    || (value === 'unknown' ? '未标注版本' : value === 'mixed' ? '跨版本' : value);
   const duration = value => Number.isFinite(value) ? `${(value / 1000).toFixed(2)}s` : '—';
   const time = value => { const date = new Date(Date.parse(value) + 8*3600000); return Number.isNaN(date.getTime()) ? '—' : date.toISOString().slice(0,19).replace('T',' '); };
   const quantile = (values, q) => values.length ? values[Math.ceil(values.length*q)-1] : null;

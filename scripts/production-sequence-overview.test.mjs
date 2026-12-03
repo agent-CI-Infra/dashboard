@@ -175,6 +175,38 @@ test('an unobserved version subset never borrows the overall day percentile', ()
   assert.match(html, /版本未关联 · P50：分位数未上报（n=10）/);
 });
 
+test('readable release names keep historical test builds distinct and raw IDs in details', () => {
+  const ctx = loadHelpers();
+  vm.runInContext(readFileSync(new URL('../single-repo/static/production-metrics/build-versions.js', import.meta.url), 'utf8'), ctx);
+  const names = ctx.DigitalMateBuildVersions;
+  assert.equal(names.label('22a2f764d101'), 'v0.1.13（测试构建1）');
+  assert.equal(names.label('ca37396040f2977281c86cc18289718361770fc1'), 'v0.1.13（测试构建2）');
+  assert.match(names.detail('22a2f764d101'), /构建标识：22a2f764d101/);
+  names.registerReleases({ releases: [{ tag: 'v0.1.14', target_commitish: '505f4e139e1628618c0284977eb5447db4313826' },
+    { tag: 'v9.9.9', target_commitish: 'main', published_at: '2026-12-03T00:00:00Z' }] });
+  assert.equal(names.label('505f4e139e16'), 'v0.1.14');
+  assert.equal(names.label('v0.1.14'), 'v0.1.14');
+  assert.match(names.label('bbbbbbbbbbbb'), /版本待确认/);
+  assert.notEqual(names.label('bbbbbbbbbbbb'), names.label('cccccccccccc'));
+  names.register({ aaaaaaa00000: 'v0.1.14', aaaaaaa11111: 'v0.1.15' });
+  assert.match(names.label('aaaaaaa'), /版本待确认/, 'ambiguous prefixes must not invent a release');
+  assert.doesNotThrow(() => names.register({ dddddddddddd: { version: ['v9.9.9'] } }));
+
+  const metric = n => ({ n, p50_ms: 1000, p95_ms: 3000 });
+  const daily = { reply_ttft_daily: { schema:'digitalmate/reply-ttft-daily@1', days:[{
+    date:'2026-12-02', metrics:{quick_reply:metric(5)}, metrics_by_version:{
+      '22a2f764d101':{quick_reply:metric(4)}, 'ca37396040f2':{quick_reply:metric(1)},
+    },
+  }] } };
+  const html = ctx.lifecycleChartsPanel(daily, {days:[]}, 0, '2026-12-03', '2026-12-02');
+  const chips = [...html.matchAll(/class="build-version-chip"[^>]*>([^<]+)<\/span>/g)].map(match => match[1]);
+  assert(chips.includes('v0.1.13（测试构建1）'));
+  assert(chips.includes('v0.1.13（测试构建2）'));
+  assert(chips.every(label => !/[0-9a-f]{12}/.test(label)));
+  assert.match(html, /data-build-version="22a2f764d101"/);
+  assert.match(html, /构建标识：22a2f764d101/);
+});
+
 test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations', () => {
   const ctx = loadHelpers();
   const bucket = (n, mean, p50, p95) => ({

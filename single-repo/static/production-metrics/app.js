@@ -745,6 +745,9 @@ const ENV_TPOT_SERIES = [
 // each metric so request counts and model-call counts never get mixed up.
 function envTrendChart(doc, opts) {
   let rows = Array.isArray(doc?.days) ? doc.days.filter(row => row && row.date) : [];
+  const versionName = version => globalThis.DigitalMateBuildVersions?.label(version)
+    || (version === 'unknown' ? '版本未关联' : version);
+  const versionDetail = version => globalThis.DigitalMateBuildVersions?.detail(version) || `构建标识：${version}`;
   const versionCounts = row => Object.entries(row.cohorts || row.build_versions || {})
     .map(([version, metric]) => [version, typeof metric === 'object' ? metric?.n : metric])
     .filter(([, n]) => Number.isSafeInteger(n) && n > 0);
@@ -783,7 +786,7 @@ function envTrendChart(doc, opts) {
   const series = splitBuilds ? opts.series.flatMap(item => activeVersions.map(version => {
     const metrics = rows.map(row => versionMetric(row, version));
     return { ...item, key: `${item.key}__${encodeURIComponent(version)}`, version, color: buildColor(version),
-      metricLabel: item.label, label: `${version === 'unknown' ? '版本未关联' : version} · ${item.label}`,
+      metricLabel: item.label, metricKey: item.key, label: `${versionName(version)} · ${item.label}`,
       counts: metrics.map(metric => metric?.n ?? null),
       values: metrics.map(metric => metric?.n > 0 && Number.isFinite(metric[item.field]) && metric[item.field] >= 0 ? metric[item.field] : null),
     };
@@ -838,7 +841,7 @@ function envTrendChart(doc, opts) {
         { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
       return `<circle class="trend-dot${n > 0 && n < 10 ? ' low-sample' : ''}" data-date="${esc(rows[index].date)}" data-value="${value}" data-sample-n="${esc(n)}" cx="${pointX(item, index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="${n > 0 && n < 10 ? '2.8' : '4.2'}" />${label}`;
     }).join('');
-    return `<g class="latency-layer ${item.style}${item.color ? ' version-series' : ''}" data-env-series="${item.key}"${item.version ? ` data-build-version="${esc(item.version)}" data-percentile="${esc(item.field)}"` : ''}${item.color ? ` style="--build-color:${item.color}"` : ''}>${path ? `<path class="trend-series" d="${path}" />` : ''}${dots}</g>`;
+    return `<g class="latency-layer ${item.style}${item.color ? ' version-series' : ''}" data-env-metric="${item.metricKey || item.key}" data-env-series="${item.key}"${item.version ? ` data-build-version="${esc(item.version)}" data-percentile="${esc(item.field)}"` : ''}${item.color ? ` style="--build-color:${item.color}"` : ''}>${path ? `<path class="trend-series" d="${path}" />` : ''}${dots}</g>`;
   };
   const labelIndexes = rows.length <= 8 ? rows.map((_, index) => index)
     : [...new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])];
@@ -855,16 +858,20 @@ function envTrendChart(doc, opts) {
       else lines.push(`${item.label}：${row.missingReason || '分位数未上报'}${splitBuilds ? `（n=${fmtCount(n)}）` : ''}`);
     });
     if (row.source) lines.push(`来源：${row.source}`);
-    if (selectedVersion) lines.push(selectedVersion === 'unknown' ? '已筛选缺少构建版本的样本' : `样本按 ${selectedVersion} 筛选`);
+    if (splitBuilds) activeVersions.filter(version => version !== 'unknown' && versionMetric(row, version)?.n > 0)
+      .forEach(version => lines.push(versionDetail(version)));
+    if (selectedVersion) lines.push(selectedVersion === 'unknown' ? '已筛选缺少构建版本的样本' : `样本按 ${versionName(selectedVersion)} 筛选`);
     const cx = x(index), left = Math.max(pad.left, cx - zoneWidth / 2), right = Math.min(width - pad.right, cx + zoneWidth / 2);
     return `<rect class="hover-zone" tabindex="0" aria-label="${esc(lines.join('；'))}" data-date="${esc(row.date)}" x="${left.toFixed(1)}" y="${pad.top}" width="${(right - left).toFixed(1)}" height="${innerHeight}" data-tip="${esc(lines.join('\n'))}" data-x="${cx.toFixed(1)}" />`;
   }).join('');
-  const legend = series.map(item => {
-    const missing = item.values.every(value => value === null);
-    return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${item.color ? ` style="border-top-color:${item.color}"` : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
+  const legend = opts.series.map(item => {
+    const layers = series.filter(layer => splitBuilds ? layer.metricKey === item.key : layer.key === item.key);
+    const missing = layers.every(layer => layer.values.every(value => value === null));
+    return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${splitBuilds ? ' style="border-top-color:var(--muted)"' : opts.versionKey ? ' style="border-top-color:var(--unknown)"' : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
   }).join('');
   const head = `<div class="trend-head"><h3>${opts.title}</h3><div class="trend-legend">${legend}</div></div>`;
-  const versionTools = hasKnownVersions ? `<div class="chart-version-tools">${opts.versionKey && versions.length > 1 ? `<label>云端构建 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '缺少版本的样本' : v)}</option>`).join('')}</select></label>` : ''}<span>同日各版本独立统计；总体数据见日报与指标卡片。</span></div>` : '';
+  const versionChips = splitBuilds ? `<div class="build-version-legend" role="list" aria-label="软件版本">${activeVersions.map(version => `<span class="build-version-chip" role="listitem" data-build-version="${esc(version)}" style="--build-color:${buildColor(version)}" title="${esc(versionDetail(version))}">${esc(versionName(version))}</span>`).join('')}</div>` : '';
+  const versionTools = hasKnownVersions ? `<div class="chart-version-tools">${opts.versionKey && versions.length > 1 ? `<label>软件版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}" title="${esc(versionDetail(v))}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '缺少版本的样本' : versionName(v))}</option>`).join('')}</select></label>` : ''}<span>同日各版本独立统计；总体数据见日报与指标卡片。</span></div>` : '';
   const zoom = opts.zoom ? ` data-cloud-zoom data-cloud-dates="${esc(JSON.stringify(rows.map(row => row.date)))}" data-plot-left="${pad.left}" data-plot-right="${width - pad.right}"` : '';
   const svg = `<svg class="trend-chart"${zoom}${opts.versionKey ? ' data-sample-builds="true"' : ''} data-axis-max="${max}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
     ${grid}<line class="axis-line" x1="${pad.left}" y1="${pad.top + innerHeight}" x2="${width - pad.right}" y2="${pad.top + innerHeight}" />
@@ -872,7 +879,7 @@ function envTrendChart(doc, opts) {
     <line class="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + innerHeight}" hidden />
     ${opts.zoom ? `<rect class="zoom-selection" y="${pad.top}" height="${innerHeight}" hidden />` : ''}${zones}
   </svg>`;
-  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionTools}${svg}<p class="chart-note">${opts.note} 各构建使用各自上报的分位值和样本量；灰色表示版本未关联。</p></div>`;
+  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionChips}${versionTools}${svg}<p class="chart-note">${opts.note} 各构建使用各自上报的分位值和样本量；灰色表示版本未关联。</p></div>`;
 }
 
 function envLatencyTrend(doc) {
@@ -1237,7 +1244,7 @@ function cloudVersionCounts(rows) {
 function fmtCloudVersionMix(counts, limit = 3) {
   const total = [...counts.values()].reduce((sum, n) => sum + n, 0);
   if (!total) return '';
-  const label = (version) => (version === 'unknown' ? '未标注版本' : version);
+  const label = version => globalThis.DigitalMateBuildVersions?.label(version) || (version === 'unknown' ? '未标注版本' : version);
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit)
     .map(([version, n]) => `${esc(label(version))} ${Math.round((n / total) * 100)}%`).join(' · ');
 }
@@ -1452,8 +1459,9 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
       ? `构建版本覆盖 ${fmtCount(versionedSamples)}/${fmtCount(allSamples)} 个样本；其余样本缺少版本关联。`
       : key === 'bee_queue_wait' ? 'Hive 调度数据库样本尚未关联构建版本。'
         : network ? '网络样本尚未保留云端构建版本关联。' : '回复样本缺少构建版本关联。'}</p>` : '';
+    const selectedName = globalThis.DigitalMateBuildVersions?.label(selected) || selected;
     return `<section class="cloud-latency-metric" data-cloud-metric="${key}"><h4>${label}</h4>
-      <p class="data-freshness">有效日 ${valid}/${dates.length} · n=${fmtCount(n)}${selected === 'unknown' ? ' · 缺少版本的样本' : selected ? ` · 版本 ${esc(selected)}` : ''} · 最近有效上报${selected ? '（全部版本）' : ''}：${esc(lastLatencyReport(latest))}${network && daily?.env === 'adx-jiuwen-test-7' ? ' · 含香港协议探针' : ''}</p>
+      <p class="data-freshness">有效日 ${valid}/${dates.length} · n=${fmtCount(n)}${selected === 'unknown' ? ' · 缺少版本的样本' : selected ? ` · 版本 ${esc(selectedName)}` : ''} · 最近有效上报${selected ? '（全部版本）' : ''}：${esc(lastLatencyReport(latest))}${network && daily?.env === 'adx-jiuwen-test-7' ? ' · 含香港协议探针' : ''}</p>
       ${versionNote}<div class="trend-grid">${charts}</div></section>`;
   }).join('');
   return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
@@ -4765,6 +4773,8 @@ async function loadEnvLatency() {
   const hiveDaily = newestHiveDaily(candidates, previous?.hive_daily, environment);
   const cloudReplies = newestCloudReplies(candidates, previous?.cloud_reply_daily, environment);
   state.envDaily = freshDaily ? { ...freshDaily, prefix_cache: prefixCache, hive_daily: hiveDaily, cloud_reply_daily: cloudReplies } : previous;
+  globalThis.DigitalMateBuildVersions?.register(state.envDaily?.build_labels);
+  globalThis.DigitalMateBuildVersions?.register(state.envDaily?.reply_ttft_daily?.build_labels);
   const source = $('cloud-environment-source');
   if (source) source.textContent = environment === 'adx-jiuwen-test-7'
     ? 'test-7 测试环境 · 实际请求与工作区聚合；网络包含香港协议探针，用于验证采集链路，不代表手机用户网络耗时。下方模型网关统计仍为现网来源。'
@@ -5425,7 +5435,7 @@ function handleCloudMetricClick(event) {
   const hide = button.getAttribute('aria-pressed') === 'true';
   button.setAttribute('aria-pressed', String(!hide));
   button.classList.toggle('off', hide);
-  document.querySelectorAll(`#env-latency [data-env-series="${key}"]`).forEach((node) => {
+  document.querySelectorAll(`#env-latency [data-env-series="${key}"], #env-latency [data-env-metric="${key}"]`).forEach((node) => {
     node.classList.toggle('is-hidden', hide);
   });
 }
@@ -5487,7 +5497,9 @@ async function loadCloudReleases(renderCharts = true) {
   try {
     const response = await fetch('../data/snapshot.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    state.cloudReleases = window.DigitalMateReleaseTimeline.normalize(await response.json());
+    const snapshot = await response.json();
+    globalThis.DigitalMateBuildVersions?.registerReleases(snapshot);
+    state.cloudReleases = window.DigitalMateReleaseTimeline.normalize(snapshot);
   } catch {
     // Release metadata is independent of metrics; retain the last good timeline.
     state.cloudReleases ??= [];
