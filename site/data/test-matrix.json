@@ -1,9 +1,9 @@
 {
  "schema": "digitalmate/test-matrix@1",
- "generatedAt": "2026-12-03T03:13:06.208Z",
+ "generatedAt": "2026-12-03T07:05:39.609Z",
  "source": {
   "repository": "openJiuwen-ai/DigitalMate",
-  "main": "1435a68c",
+  "main": "8e11f428",
   "refs": [
    {
     "label": "test/st-complete-coverage",
@@ -25,16 +25,16 @@
   "e2e": 27
  },
  "nightly": {
-  "createdAt": "2026-12-02T18:00:33Z",
-  "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46935322917",
+  "createdAt": "2026-12-03T06:00:52Z",
+  "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47046807308",
   "jobs": {
    "Update HK DigitalMate (latest main)": "success",
    "Finalize archived REMINDER evidence": "skipped",
-   "DigitalMate ST (Windows)": "failure",
    "E2E (all)": "failure",
+   "DigitalMate ST (Windows)": "failure",
    "Bench (full) / Bench (all)": "failure",
-   "DigitalMate ST live-wire (Windows)": "failure",
    "Nightly report": "success",
+   "DigitalMate ST live-wire (Windows)": "failure",
    "DigitalMate ST component (Windows)": "failure"
   }
  },
@@ -78,14 +78,14 @@
  "summary": {
   "layers": {
    "UT": {
-    "cases": 339,
-    "tests": 3729,
+    "cases": 341,
+    "tests": 3742,
     "byStatus": {
-     "ci_lane": 339
+     "ci_lane": 341
     },
     "bySuite": {},
     "byImpl": {
-     "main": 339
+     "main": 341
     }
    },
    "REG": {
@@ -671,7 +671,7 @@
    "evidence": null,
    "issue": null,
    "note": "",
-   "tests": 2,
+   "tests": 5,
    "layer": "UT",
    "id": "arkts-no-structural-typing-guard.test.mjs",
    "title": "arkts",
@@ -4619,6 +4619,27 @@
    "evidence": null,
    "issue": null,
    "note": "",
+   "tests": 5,
+   "layer": "UT",
+   "id": "hap-build-origin-guard.test.mjs",
+   "title": "hap",
+   "module": "hap",
+   "file": "tests/unit/hap-build-origin-guard.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
    "tests": 13,
    "layer": "UT",
    "id": "historical-app-config.test.mjs",
@@ -4709,6 +4730,27 @@
    "title": "hm",
    "module": "hm",
    "file": "tests/unit/hm-c1-contract.test.mjs",
+   "impl": "main",
+   "status": "ci_lane",
+   "lane": "ut.yml"
+  },
+  {
+   "priority": null,
+   "owner": null,
+   "planId": null,
+   "suite": null,
+   "dependency": "",
+   "dependencyTags": [],
+   "prs": [],
+   "evidence": null,
+   "issue": null,
+   "note": "",
+   "tests": 5,
+   "layer": "UT",
+   "id": "hvigor-origin-guard.test.mjs",
+   "title": "hvigor",
+   "module": "hvigor",
+   "file": "tests/unit/hvigor-origin-guard.test.mjs",
    "impl": "main",
    "status": "ci_lane",
    "lane": "ut.yml"
