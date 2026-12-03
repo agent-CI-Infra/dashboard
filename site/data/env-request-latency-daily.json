@@ -107077,7 +107077,7 @@
  },
  "hive_daily": {
   "schema": "digitalmate/hive-daily@1",
-  "observed_at": "2026-12-03T01:01:16.008153+00:00",
+  "observed_at": "2026-12-03T02:01:50.734233+00:00",
   "start": "2026-11-04",
   "today": "2026-12-03",
   "consistency": "observed_stable",
@@ -111291,7 +111291,7 @@
    },
    {
     "date": "2026-11-29",
-    "observed_at": "2026-12-03T01:01:16.008153+00:00",
+    "observed_at": "2026-12-03T02:01:50.734233+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 9,
@@ -112456,7 +112456,7 @@
    },
    {
     "date": "2026-12-01",
-    "observed_at": "2026-12-03T01:01:16.008153+00:00",
+    "observed_at": "2026-12-03T02:01:50.734233+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 18,
@@ -113346,7 +113346,7 @@
    },
    {
     "date": "2026-12-02",
-    "observed_at": "2026-12-03T01:01:16.008153+00:00",
+    "observed_at": "2026-12-03T02:01:50.734233+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 15,
@@ -114256,29 +114256,29 @@
    },
    {
     "date": "2026-12-03",
-    "observed_at": "2026-12-03T01:01:16.008153+00:00",
+    "observed_at": "2026-12-03T02:01:50.734233+00:00",
     "partial": true,
     "retained": false,
-    "active_workspaces": 4,
+    "active_workspaces": 6,
     "counts": {
-     "user_inputs": 11,
-     "runs_started": 1,
+     "user_inputs": 15,
+     "runs_started": 2,
      "runs_unended": 0,
-     "tasks_created": 1,
+     "tasks_created": 2,
      "failure_attempts": 0
     },
     "run_states": {
-     "ENDED/natural": 1
+     "ENDED/natural": 2
     },
     "task_states": {
-     "completed": 1
+     "completed": 2
     },
     "failure_kinds": {},
     "invalid_timestamps": 0,
     "metrics": {
      "normal_claim": {
-      "n": 11,
-      "sum_ms": 296,
+      "n": 15,
+      "sum_ms": 892,
       "histogram": [
        [
         133,
@@ -114294,7 +114294,7 @@
        ],
        [
         151,
-        1
+        2
        ],
        [
         160,
@@ -114309,21 +114309,33 @@
         1
        ],
        [
+        179,
+        1
+       ],
+       [
         197,
         1
        ],
        [
         208,
         1
+       ],
+       [
+        255,
+        1
+       ],
+       [
+        300,
+        1
        ]
       ],
-      "mean_ms": 26.90909090909091,
-      "p50_ms": 20,
-      "p95_ms": 62
+      "mean_ms": 59.46666666666667,
+      "p50_ms": 24,
+      "p95_ms": 382
      },
      "quick_commit": {
-      "n": 6,
-      "sum_ms": 7863,
+      "n": 8,
+      "sum_ms": 11522,
       "histogram": [
        [
         343,
@@ -114346,51 +114358,71 @@
         1
        ],
        [
+        368,
+        1
+       ],
+       [
+        387,
+        1
+       ],
+       [
         390,
         1
        ]
       ],
-      "mean_ms": 1310.5,
-      "p50_ms": 1157,
+      "mean_ms": 1440.25,
+      "p50_ms": 1189,
       "p95_ms": 2272
      },
      "bee_queue_wait": {
-      "n": 1,
-      "sum_ms": 936,
+      "n": 2,
+      "sum_ms": 1706,
       "histogram": [
+       [
+        335,
+        1
+       ],
        [
         345,
         1
        ]
       ],
-      "mean_ms": 936.0,
-      "p50_ms": 936,
+      "mean_ms": 853.0,
+      "p50_ms": 770,
       "p95_ms": 936
      },
      "bee_run_natural": {
-      "n": 1,
-      "sum_ms": 199351,
+      "n": 2,
+      "sum_ms": 210324,
       "histogram": [
+       [
+        469,
+        1
+       ],
        [
         616,
         1
        ]
       ],
-      "mean_ms": 199351.0,
-      "p50_ms": 199351,
+      "mean_ms": 105162.0,
+      "p50_ms": 10973,
       "p95_ms": 199351
      },
      "bee_run_ended": {
-      "n": 1,
-      "sum_ms": 199351,
+      "n": 2,
+      "sum_ms": 210324,
       "histogram": [
+       [
+        469,
+        1
+       ],
        [
         616,
         1
        ]
       ],
-      "mean_ms": 199351.0,
-      "p50_ms": 199351,
+      "mean_ms": 105162.0,
+      "p50_ms": 10973,
       "p95_ms": 199351
      }
     }
@@ -114401,16 +114433,16 @@
  "cloud_reply_daily": {
   "schema": "digitalmate/cloud-reply-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-03T01:01:10.151105+00:00",
+  "observed_at": "2026-12-03T02:01:43.184362+00:00",
   "source": "production_runtime_profile_events",
   "coverage": {
    "expected_nodes": 6,
    "read_nodes": 6,
    "expected_bindings": 251,
-   "files": 90,
-   "bytes": 19415812,
-   "read_bytes": 28427488,
-   "matched_environments": 34
+   "files": 182,
+   "bytes": 19659653,
+   "read_bytes": 28861872,
+   "matched_environments": 80
   },
   "rejected": {
    "ambiguous_receive": 5
@@ -118045,16 +118077,16 @@
    {
     "date": "2026-12-03",
     "partial": true,
-    "received": 38,
+    "received": 42,
     "build_versions": {
-     "unknown": 38
+     "unknown": 42
     },
     "normal_response": {
-     "n": 31,
-     "sum_ms": 270306.304247,
-     "mean_ms": 8719.558201516129,
-     "p50_ms": 7091,
-     "p95_ms": 16074.115195,
+     "n": 33,
+     "sum_ms": 286440.02991499996,
+     "mean_ms": 8680.00090651515,
+     "p50_ms": 7676,
+     "p95_ms": 16074,
      "histogram": [
       [
        394,
@@ -118105,12 +118137,16 @@
        1
       ],
       [
+       452,
+       1
+      ],
+      [
        455,
        2
       ],
       [
        456,
-       1
+       2
       ],
       [
        462,
@@ -118155,11 +118191,11 @@
      ]
     },
     "quick_send": {
-     "n": 18,
-     "sum_ms": 28048.595823,
-     "mean_ms": 1558.2553235,
-     "p50_ms": 1495,
-     "p95_ms": 2414.13329,
+     "n": 20,
+     "sum_ms": 35398.851268,
+     "mean_ms": 1769.9425634,
+     "p50_ms": 1503,
+     "p95_ms": 2414,
      "histogram": [
       [
        350,
@@ -118194,6 +118230,10 @@
        1
       ],
       [
+       372,
+       1
+      ],
+      [
        374,
        1
       ],
@@ -118216,15 +118256,19 @@
       [
        393,
        1
+      ],
+      [
+       437,
+       1
       ]
      ]
     },
     "normal_push": {
-     "n": 6,
-     "sum_ms": 46087.737582,
-     "mean_ms": 7681.289597,
-     "p50_ms": 6613,
-     "p95_ms": 16323,
+     "n": 7,
+     "sum_ms": 131398.050681,
+     "mean_ms": 18771.150097285714,
+     "p50_ms": 6816,
+     "p95_ms": 85310.050681,
      "histogram": [
       [
        406,
@@ -118249,6 +118293,10 @@
       [
        489,
        1
+      ],
+      [
+       573,
+       1
       ]
      ]
     }
@@ -118258,7 +118306,7 @@
  "reply_ttft_daily": {
   "schema": "digitalmate/reply-ttft-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-03T01:01:34.822552+00:00",
+  "observed_at": "2026-12-03T02:02:09.608424+00:00",
   "source": "production_sfs_reply_ttft",
   "sample_units": {
    "quick_reply": "user_input",
@@ -118269,7 +118317,7 @@
    "expected": 251,
    "read": 226,
    "with_reply_ttft": 0,
-   "with_cloud_extras": 20,
+   "with_cloud_extras": 22,
    "missing": 0,
    "incomplete": 25,
    "unresolved_bindings": 0
@@ -118282,7 +118330,7 @@
   "days": [
    {
     "date": "2026-12-01",
-    "observed_at": "2026-12-03T01:01:34.822552+00:00",
+    "observed_at": "2026-12-03T02:02:09.608424+00:00",
     "partial": true,
     "active_workspaces": 4,
     "metrics": {
@@ -119190,7 +119238,7 @@
    },
    {
     "date": "2026-12-02",
-    "observed_at": "2026-12-03T01:01:34.822552+00:00",
+    "observed_at": "2026-12-03T02:02:09.608424+00:00",
     "partial": true,
     "active_workspaces": 17,
     "metrics": {
@@ -121319,9 +121367,9 @@
    },
    {
     "date": "2026-12-03",
-    "observed_at": "2026-12-03T01:01:34.822552+00:00",
+    "observed_at": "2026-12-03T02:02:09.608424+00:00",
     "partial": true,
-    "active_workspaces": 5,
+    "active_workspaces": 7,
     "metrics": {
      "quick_reply": {
       "n": 0,
@@ -121352,10 +121400,10 @@
     "metrics_by_version": {},
     "cloud_observations": {
      "tool_calls": {
-      "n": 32,
-      "sum_ms": 126143.399,
-      "mean_ms": 3941.981,
-      "p50_ms": 38.04,
+      "n": 33,
+      "sum_ms": 129132.689,
+      "mean_ms": 3913.112,
+      "p50_ms": 162.97,
       "p95_ms": 40161.977,
       "histogram": [
        [
@@ -121455,6 +121503,10 @@
         1
        ],
        [
+        404,
+        1
+       ],
+       [
         448,
         1
        ],
@@ -121468,15 +121520,15 @@
        ]
       ],
       "status": {
-       "unknown": 29,
+       "unknown": 30,
        "ok": 1,
        "error": 2
       }
      },
      "product_admissions": {
-      "n": 38,
-      "sum_ms": 9239.0,
-      "mean_ms": 243.132,
+      "n": 42,
+      "sum_ms": 13055.0,
+      "mean_ms": 310.833,
       "p50_ms": 88.0,
       "p95_ms": 822.0,
       "histogram": [
@@ -121530,7 +121582,7 @@
        ],
        [
         226,
-        1
+        3
        ],
        [
         229,
@@ -121546,7 +121598,7 @@
        ],
        [
         239,
-        1
+        2
        ],
        [
         240,
@@ -121595,15 +121647,19 @@
        [
         344,
         1
+       ],
+       [
+        412,
+        1
        ]
       ],
       "duplicates": 0
      },
      "home_response": {
-      "n": 38,
-      "sum_ms": 373170.0,
-      "mean_ms": 9820.263,
-      "p50_ms": 7654.0,
+      "n": 42,
+      "sum_ms": 506055.0,
+      "mean_ms": 12048.929,
+      "p50_ms": 7858.0,
       "p95_ms": 33373.0,
       "histogram": [
        [
@@ -121668,11 +121724,11 @@
        ],
        [
         452,
-        1
+        2
        ],
        [
         456,
-        1
+        2
        ],
        [
         457,
@@ -121707,6 +121763,10 @@
         2
        ],
        [
+        485,
+        1
+       ],
+       [
         487,
         1
        ],
@@ -121724,6 +121784,10 @@
        ],
        [
         527,
+        1
+       ],
+       [
+        582,
         1
        ]
       ]
