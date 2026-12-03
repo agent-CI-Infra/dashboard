@@ -845,10 +845,10 @@ function envTrendChart(doc, opts) {
         && n >= 10 && item.counts[index - 1] >= 10 && sameCohort
         && !rows[index].partial && !before.partial && !rows[index].retained && !before.retained
         && rows[index].source === before.source;
-      const labelX = Math.min(Math.max(pointX(item, index), pad.left + 18), width - pad.right - 18);
       const labelY = y(value) + (item.labelOffset || 0);
       const labelFormat = current => `${opts.percentileLabels ? `${item.field.toUpperCase()} ` : ''}${(opts.labelFormat || formatValue)(current)}`;
       const halfWidth = (labelFormat(value).length + (comparable ? 6 : 0)) * 4;
+      const labelX = Math.min(Math.max(pointX(item, index), pad.left + halfWidth + 4), width - pad.right - halfWidth - 4);
       const baseline = labelY + (item.below ? 14 : -8);
       const box = {left:labelX-halfWidth, right:labelX+halfWidth, top:baseline-14, bottom:baseline+3};
       const overlaps = opts.compact && labelBoxes.some(other => box.left < other.right + 4 && box.right > other.left - 4
