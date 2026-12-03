@@ -51,14 +51,28 @@ function loadHelpers() {
   return ctx;
 }
 
+function chartLayers(html) {
+  return [...html.matchAll(/<g\b([^>]*\bclass="latency-layer[^"]*\bversion-series"[^>]*)>([\s\S]*?)<\/g>/g)]
+    .map(([, attributes, body]) => {
+      const attr = name => attributes.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? null;
+      return {
+        scope: attr('data-series-scope'), version: attr('data-build-version'),
+        percentile: attr('data-percentile'), color: attr('style')?.replace('--build-color:', ''),
+        path: body.match(/<path class="trend-series" d="([^"]+)"/)?.[1] || '',
+        points: [...body.matchAll(/data-date="([^"]+)" data-value="([^"]+)" data-sample-n="([^"]+)" data-marker="([^"]+)"/g)]
+          .map(([, date, value, n, marker]) => ({ date, value: Number(value), n: Number(n), marker })),
+      };
+    });
+}
+
 test('mean-only history does not invent P50 or P95 samples', () => {
   const ctx = loadHelpers();
   const daily = { cloud_reply_daily: { schema: 'digitalmate/cloud-reply-daily@1',
     days: [{ date: '2026-12-01', quick_send: { n: 3, mean_ms: 1200 } }] } };
   const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-02', '2026-12-01');
-  assert.match(html, /P50 未上报/);
-  assert.match(html, /P95 \/ P99 未上报/);
-  assert.doesNotMatch(html, /1.2s · P50|1.2s · P95/);
+  assert.match(html, /P50 分位数未上报/);
+  assert.match(html, /P95 \/ P99 分位数未上报/);
+  assert.doesNotMatch(html, /data-value=|<svg/);
 });
 
 test('small multi-day cloud samples keep observed percentiles and expose their coverage', () => {
@@ -169,8 +183,9 @@ test('known build cohorts stay selectable and partial version coverage remains e
   const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02');
   assert.match(html, /构建版本覆盖 20\/30 个样本/);
   assert.match(html, /value="buildA"/);
-  assert.match(html, /buildA · P50：800ms（n=20）/);
-  assert.match(html, /版本未关联 · P50：800ms（n=10）/);
+  assert.match(html, /总体 P50：800ms（n=30）/);
+  assert.match(html, /buildA：P50 800ms（n=20）/);
+  assert.match(html, /版本未关联：P50 800ms（n=10）/);
   assert.doesNotMatch(html, /未标注版本|版本未标注/);
   vm.runInContext('state.chartVersions.quick = "unknown";', ctx);
   const missing = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02');
@@ -194,7 +209,8 @@ test('unknown selection retains unassociated historical days alongside explicit 
   assert.match(selected, /data-date="2026-12-01" data-value="100" data-sample-n="5"/);
   assert.match(selected, /data-date="2026-12-02" data-value="300" data-sample-n="10"/);
   assert.match(selected, /有效日 2\/2 · n=15/);
-  assert.doesNotMatch(selected, /data-value="250"|data-build-version="buildA" data-percentile/);
+  assert.doesNotMatch(selected, /data-value="250"/);
+  assert(chartLayers(selected).every(layer => layer.scope === 'build' && layer.version === 'unknown'));
 
   // Older days can be the only unassociated samples; they still need a choice.
   delete daily.reply_ttft_daily.days[1].metrics_by_version.unknown;
@@ -231,7 +247,7 @@ test('trend percentage requires adjacent complete days, enough samples and match
   ]) assert.doesNotMatch(render(change), /▲|▼/);
 });
 
-test('same-day builds retain independent values and stable point shapes while colors identify percentiles', () => {
+test('all-version curves use reported overall percentiles while selected builds keep independent values and stable shapes', () => {
   const ctx = loadHelpers();
   const bucket = (n, p50, p95 = p50 * 2) => ({ n, mean_ms: p50, p50_ms: p50, p95_ms: p95 });
   const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
@@ -242,29 +258,94 @@ test('same-day builds retain independent values and stable point shapes while co
     } },
   ] } };
   const render = () => ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02');
-  const parts = html => [...html.matchAll(/<g class="latency-layer[^"]*version-series"[^>]*data-build-version="([^"]+)" data-percentile="([^"]+)" style="--build-color:([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)]
-    .flatMap(([, version, percentile, color, body]) => [...body.matchAll(/data-date="([^"]+)" data-value="([^"]+)" data-sample-n="([^"]+)" data-marker="([^"]+)"/g)]
-      .map(([, date, value, n, marker]) => ({ version, percentile, color, marker, date, value: Number(value), n: Number(n) })));
-  const html = render(), all = parts(html);
-  const markers = version => [...new Set(all.filter(row => row.version === version).map(row => row.marker))];
-  assert.equal(markers('buildA').length, 1);
-  assert.equal(markers('buildB').length, 1);
-  assert.notEqual(markers('buildA')[0], markers('buildB')[0]);
+  const quick = html => html.match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  const html = render(), all = chartLayers(quick(html));
+  assert.equal(all.length, 3, 'one daily population series per percentile');
+  assert(all.every(row => row.scope === 'overall' && row.version === null));
   assert(all.every(row => row.color === `var(--percentile-${row.percentile})`));
-  const mixed = all.filter(row => row.date === '2026-12-02' && row.percentile === 'p50').slice(0, 2);
-  assert.deepEqual(mixed.map(({version,n,value}) => [version,n,value]), [['buildA',10,1000], ['buildB',20,3000]]);
-  assert.match(html, /buildA · P50：1.0s（n=10）/);
-  assert.match(html, /buildB · P50：3.0s（n=20）/);
+  assert(all.flatMap(row => row.points).every(point => point.marker === 'circle'));
+  const p50 = all.find(row => row.percentile === 'p50');
+  assert.deepEqual(p50.points.map(({date,n,value}) => [date,n,value]),
+    [['2026-12-01',20,1000], ['2026-12-02',30,3000]], 'use the reported population quantile, not an average of build quantiles');
+  assert.match(html, /总体 P50：3.0s（n=30）/);
+  assert.match(html, /buildA：P50 1.0s（n=10）/);
+  assert.match(html, /buildB：P50 3.0s（n=20）/);
   assert.match(html, /data-sample-builds="true"/);
   assert.match(html, /data-build-versions=/);
   assert.doesNotMatch(html, /data-release-context="publication"/);
   assert.match(html, /观测构建/);
   assert.match(html, /data-build-choice="buildA"/);
+  vm.runInContext('state.chartVersions.quick="buildA";state.chartVersions.bee_final="buildA";', ctx);
+  const buildA = chartLayers(render()).filter(row => row.scope === 'build');
+  assert(buildA.every(row => row.version === 'buildA' && row.color === `var(--percentile-${row.percentile})`));
+  const markersA = [...new Set(buildA.flatMap(row => row.points).map(point => point.marker))];
+  assert.equal(markersA.length, 1, 'the same build keeps its point shape across percentiles and metrics');
+  assert.deepEqual(chartLayers(quick(render())).find(row => row.percentile === 'p50').points.map(({date,n,value}) => [date,n,value]),
+    [['2026-12-01',20,1000], ['2026-12-02',10,1000]]);
   vm.runInContext('state.cloudTrend.start="2026-12-02";state.cloudTrend.end="2026-12-02";', ctx);
-  assert(parts(render()).filter(row => row.version === 'buildA').every(row => row.marker === markers('buildA')[0]));
-  vm.runInContext('state.chartVersions.quick="buildA";', ctx);
-  const selected = parts(render()).filter(row => row.version === 'buildA');
-  assert(selected.some(row => row.n === 10 && row.value === 1000));
+  assert(chartLayers(quick(render())).flatMap(row => row.points).every(point => point.marker === markersA[0]));
+  vm.runInContext('state.chartVersions.quick="buildB";', ctx);
+  const buildB = chartLayers(quick(render())).find(row => row.percentile === 'p50');
+  assert.equal(buildB.scope, 'build');
+  assert.equal(buildB.version, 'buildB');
+  assert.deepEqual(buildB.points.map(({date,n,value}) => [date,n,value]), [['2026-12-02',20,3000]]);
+  assert.notEqual(buildB.points[0].marker, markersA[0]);
+});
+
+test('daily overall lines connect adjacent dates across disjoint builds and preserve calendar and percentile gaps', () => {
+  const ctx = loadHelpers();
+  const bucket = (n, p50) => ({ n, p50_ms: p50, p95_ms: p50 * 2, p99_ms: p50 * 3 });
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
+    { date: '2026-12-01', metrics: { quick_reply: bucket(10, 1000) },
+      metrics_by_version: { buildA: { quick_reply: bucket(10, 1000) } } },
+    { date: '2026-12-02', metrics: { quick_reply: bucket(12, 2000) },
+      metrics_by_version: { buildB: { quick_reply: bucket(12, 2000) } } },
+  ] } };
+  const render = () => ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02')
+    .match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  const connected = chartLayers(render());
+  assert.equal(connected.length, 3);
+  for (const row of connected) {
+    assert.equal(row.scope, 'overall');
+    assert.equal(row.version, null);
+    assert.deepEqual(row.points.map(({date,n}) => [date,n]), [['2026-12-01',10], ['2026-12-02',12]]);
+    assert.equal((row.path.match(/M/g) || []).length, 1);
+    assert.equal((row.path.match(/L/g) || []).length, 1, `${row.percentile} connects the successive observed days`);
+  }
+  for (const [version, date, n, value] of [['buildA','2026-12-01',10,1000], ['buildB','2026-12-02',12,2000]]) {
+    vm.runInContext(`state.chartVersions.quick=${JSON.stringify(version)};`, ctx);
+    const selected = chartLayers(render()).find(row => row.percentile === 'p50');
+    assert.equal(selected.scope, 'build');
+    assert.equal(selected.version, version);
+    assert.deepEqual(selected.points.map(point => [point.date,point.n,point.value]), [[date,n,value]]);
+    assert(!selected.path.includes('L'), 'a selected build cannot connect to another build’s samples');
+  }
+  vm.runInContext('state.chartVersions.quick="";', ctx);
+  daily.reply_ttft_daily.days[1].date = '2026-12-03';
+  const gap = render();
+  assert.match(gap, /data-date="2026-12-02"/);
+  for (const row of chartLayers(gap)) {
+    assert.equal((row.path.match(/M/g) || []).length, 2);
+    assert(!row.path.includes('L'), 'missing calendar days remain gaps after a build change');
+  }
+  daily.reply_ttft_daily.days.splice(1, 0, { date: '2026-12-02', metrics: { quick_reply: { n: 7, p50_ms: 1500 } },
+    metrics_by_version: { buildC: { quick_reply: { n: 7, p50_ms: 1500 } } } });
+  const missingPercentile = chartLayers(render());
+  assert.equal((missingPercentile.find(row => row.percentile === 'p50').path.match(/L/g) || []).length, 2);
+  for (const row of missingPercentile.filter(row => row.percentile !== 'p50')) {
+    assert.equal((row.path.match(/M/g) || []).length, 2);
+    assert(!row.path.includes('L'), 'an observed day without the percentile still breaks that percentile’s line');
+    assert(!row.points.some(point => point.date === '2026-12-02'));
+  }
+
+  // Call the renderer directly too: it must not rely on its caller inserting empty rows.
+  const direct = ctx.envTrendChart({ days: [
+    { date: '2026-12-01', source: 'reply', timing: { n: 10, p50: 1000 } },
+    { date: '2026-12-03', source: 'reply', timing: { n: 12, p50: 2000 } },
+  ] }, { title: 'P50', ariaLabel: 'P50', versionKey: 'quick', colorByPercentile: true,
+    series: [{ key: 'p50', label: 'P50', group: 'timing', field: 'p50', style: 'distribution-p50' }], note: '' });
+  assert.equal((chartLayers(direct)[0].path.match(/M/g) || []).length, 2);
+  assert(!chartLayers(direct)[0].path.includes('L'));
 });
 
 test('an unobserved version subset never borrows the overall day percentile', () => {
@@ -274,10 +355,45 @@ test('an unobserved version subset never borrows the overall day percentile', ()
       buildA:{quick_reply:{n:20,p50_ms:1000}}, unknown:{quick_reply:{n:10,mean_ms:2000}},
     } },
   ] } };
-  const html = ctx.lifecycleChartsPanel(daily, { days:[] }, 0, '2026-12-03', '2026-12-02');
-  assert.match(html, /data-value="1000" data-sample-n="20"/);
-  assert.doesNotMatch(html, /data-value="999"/);
-  assert.match(html, /版本未关联 · P50：分位数未上报（n=10）/);
+  const render = () => ctx.lifecycleChartsPanel(daily, { days:[] }, 0, '2026-12-03', '2026-12-02')
+    .match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  const html = render();
+  assert.match(html, /data-value="999" data-sample-n="30"/);
+  assert.match(html, /版本未关联：P50 未上报（n=10）/);
+  vm.runInContext('state.chartVersions.quick="unknown";', ctx);
+  const unknown = render();
+  assert.doesNotMatch(unknown, /data-value=|<svg/);
+  assert.match(unknown, /分位数未上报/);
+  assert.match(unknown, /class="build-version-all"/);
+  vm.runInContext('state.chartVersions.quick="buildA";', ctx);
+  assert.match(render(), /data-value="1000" data-sample-n="20"/);
+  assert.doesNotMatch(render(), /data-value="999"/);
+});
+
+test('missing overall percentiles are not synthesized from cohorts and keep a choice to view reported build values', () => {
+  const ctx = loadHelpers();
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [{
+    date: '2026-12-02', metrics: { quick_reply: { n: 30, mean_ms: 2000 } },
+    metrics_by_version: {
+      buildA: { quick_reply: { n: 10, p50_ms: 1000 } },
+      buildB: { quick_reply: { n: 20, p50_ms: 3000 } },
+    },
+  }] } };
+  const render = () => ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02')
+    .match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  vm.runInContext('state.cloudTrend.percentile="p50";', ctx);
+  const empty = render();
+  assert.match(empty, /每日总体.*P50.*分位数未上报/s);
+  assert.match(empty, /data-build-choice="buildA"/);
+  assert.match(empty, /data-build-choice="buildB"/);
+  assert.doesNotMatch(empty, /data-value=|<svg/);
+  vm.runInContext('state.chartVersions.quick="buildA";', ctx);
+  const selected = render();
+  assert.match(selected, /data-value="1000" data-sample-n="10"/);
+  assert.match(selected, /data-series-scope="build"/);
+  assert.match(selected, /class="build-version-all"/);
+  vm.runInContext('state.chartVersions.quick="";', ctx);
+  assert.doesNotMatch(render(), /data-value=|<svg/);
 });
 
 test('a sole full-day unknown cohort keeps the same observed percentiles when selected and can be cleared', () => {
