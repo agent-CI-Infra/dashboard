@@ -243,10 +243,10 @@ test('explicit test-7 works without production history and can switch to product
     for (const i of [0, 2, 4, 6]) {
       assert.equal(await cards.nth(i).locator('.legend-toggle').count(), 1);
       const hover = await cards.nth(i).locator('.hover-zone').first().getAttribute('data-tip');
-      assert.match(hover, i === 0 ? /buildB · P50：1\.0s（n=5/ : /1\.0s.*P50/s);
+      assert.match(hover, /总体 P50：1\.0s（n=10/);
       assert.doesNotMatch(hover, /4\.0s.*P95/s);
       const tail = await cards.nth(i + 1).locator('.hover-zone').first().getAttribute('data-tip');
-      assert.match(tail, i === 0 ? /P95：4\.0s（n=5/ : /4\.0s.*P95/s);
+      assert.match(tail, /总体 P95：4\.0s（n=10/);
       assert.match(tail, /P99：分位数未上报/);
     }
     assert.equal(await page.locator('#cloud-daily-brief .daily-trend-summary p').count(), 2);
@@ -262,31 +262,30 @@ test('explicit test-7 works without production history and can switch to product
     assert.match(await page.locator('[data-cloud-metric="bee_queue_wait"] .chart-version-note').innerText(), /尚未关联构建版本/);
     const points = (card, percentile = 'p50') => card.locator(`.version-series[data-percentile="${percentile}"]`).evaluateAll(nodes => nodes.map(node => {
       const dot = node.querySelector('.trend-dot');
-      return { version: node.dataset.buildVersion, color: node.style.getPropertyValue('--build-color'),
+      return { scope: node.dataset.seriesScope, version: node.dataset.buildVersion ?? null, color: node.style.getPropertyValue('--build-color'),
         marker: dot?.dataset.marker,
         n: Number(dot?.dataset.sampleN), value: Number(dot?.dataset.value) };
     }));
-    const colors = await points(cards.first());
-    assert.equal(colors.length, 2);
-    assert.equal(colors[0].color, colors[1].color);
-    assert.notEqual(colors[0].marker, colors[1].marker);
+    const overallPoints = await points(cards.first());
+    assert.deepEqual(overallPoints, [{ scope: 'overall', version: null, color: 'var(--percentile-p50)', marker: 'circle', n: 10, value: 1000 }]);
     assert.equal(await cards.first().locator('.release-band, .release-legend').count(), 0);
     assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 1);
     assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /当日观测构建.*多版本并存/s);
     assert.doesNotMatch(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /发布阶段|v0\.1\.14/);
-    assert.deepEqual(await cards.first().locator('.build-version-chip[data-build-version]').evaluateAll(nodes => nodes.map(node => node.dataset.buildMarker)),
-      colors.map(row => row.marker));
-    assert.deepEqual(colors.map(row => [row.version, row.n, row.value]), [['buildA', 5, 1200], ['buildB', 5, 1000]]);
+    const buildMarkers = await cards.first().locator('.build-version-chip[data-build-version]').evaluateAll(nodes =>
+      Object.fromEntries(nodes.map(node => [node.dataset.buildVersion, node.dataset.buildMarker])));
+    assert.notEqual(buildMarkers.buildA, buildMarkers.buildB);
+    assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /buildA：P50 1\.2s（n=5.*buildB：P50 1\.0s（n=5/s);
     await cards.first().locator('[data-env-layer]').click();
-    assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 2, 'metric toggles cover both build series');
+    assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 1, 'the metric toggle covers the daily overall series');
     await cards.first().locator('[data-env-layer]').click();
     assert.equal(await cards.first().locator('.version-series.is-hidden').count(), 0);
-    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({version,marker}) => ({version,marker})),
-      colors.map(({version,marker}) => ({version,marker})), 'P50 and tail charts share actual build point shapes');
+    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({scope,version,marker,n,value}) => ({scope,version,marker,n,value})),
+      [{ scope: 'overall', version: null, marker: 'circle', n: 10, value: 4000 }]);
     assert((await points(cards.nth(1), 'p95')).every(row => row.color === 'var(--percentile-p95)'));
     const lineColor = card => card.locator('.trend-series').first().evaluate(node => getComputedStyle(node).stroke);
     assert.notEqual(await lineColor(cards.first()), await lineColor(cards.nth(1)), 'line and point colors identify the percentile');
-    assert((await points(cards.nth(2))).every(row => row.version === 'unknown' && row.color === 'var(--percentile-p50)'));
+    assert((await points(cards.nth(2))).every(row => row.scope === 'overall' && row.version === null && row.color === 'var(--percentile-p50)'));
     assert.equal(await cards.nth(2).locator('.build-version-band[data-build-kind="unknown"]').count(), 1);
     const buildAChoice = cards.first().locator('.build-version-chip[data-build-choice="buildA"]');
     const buildColor = await buildAChoice.evaluate(node => getComputedStyle(node).getPropertyValue('--build-color'));
@@ -294,22 +293,31 @@ test('explicit test-7 works without production history and can switch to product
     assert.equal(await buildAChoice.getAttribute('aria-pressed'), 'true');
     assert.equal(await cards.first().locator('.build-version-band[data-build-kind="single"][data-build-version="buildA"]').count(), 1);
     assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 0);
-    assert.deepEqual(await points(cards.first()), [colors.find(row => row.version === 'buildA')]);
+    const selectedA = [{ scope: 'build', version: 'buildA', color: 'var(--percentile-p50)', marker: buildMarkers.buildA, n: 5, value: 1200 }];
+    assert.deepEqual(await points(cards.first()), selectedA);
+    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({scope,version,marker,n}) => ({scope,version,marker,n})),
+      [{ scope: 'build', version: 'buildA', marker: buildMarkers.buildA, n: 5 }], 'selected-build shape is stable across percentiles');
+    await cards.first().locator('.build-version-chip[data-build-choice="buildB"]').click();
+    assert.deepEqual(await points(cards.first()), [{ scope: 'build', version: 'buildB', color: 'var(--percentile-p50)', marker: buildMarkers.buildB, n: 5, value: 1000 }]);
     await cards.first().locator('.build-version-all').click();
     assert.equal(await cards.first().locator('.build-version-all').getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await points(cards.first()), colors);
+    assert.deepEqual(await points(cards.first()), overallPoints);
     assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 1);
     assert.equal(await buildAChoice.evaluate(node => getComputedStyle(node).getPropertyValue('--build-color')), buildColor);
     await cards.first().getByRole('combobox').selectOption('buildA');
     assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA · P50：1\.2s（n=5/s);
     assert.doesNotMatch(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildB/);
-    assert.deepEqual(await points(cards.first()), [colors.find(row => row.version === 'buildA')]);
+    assert.deepEqual(await points(cards.first()), selectedA);
     await cards.first().locator('.build-version-all').click();
     daily.reply_ttft_daily.days.unshift({ date: '2026-12-01', metrics: {
       quick_reply: { n: 5, sum_ms: 500, mean_ms: 100, p50_ms: 100, p95_ms: 200 },
     } });
     await page.evaluate(() => refreshProductionSnapshots());
     assert.equal(reads, 2, 'refresh remains independent of the failing production history');
+    const overallPath = await cards.first().locator('.version-series[data-series-scope="overall"][data-percentile="p50"] .trend-series').getAttribute('d');
+    assert.equal((overallPath.match(/M/g) || []).length, 1);
+    assert.equal((overallPath.match(/L/g) || []).length, 1, 'adjacent overall days connect even when their build sets do not overlap');
+    assert.equal(await cards.first().locator('.version-series[data-series-scope="overall"][data-percentile="p50"] .trend-dot').count(), 2);
     await cards.first().locator('.build-version-chip[data-build-choice="unknown"]').click();
     const historicalUnknown = await points(cards.first());
     assert.deepEqual(historicalUnknown.map(({ version, n, value }) => [version, n, value]), [['unknown', 5, 100]]);
@@ -453,7 +461,7 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     await page.getByLabel('趋势分位数', { exact: true }).selectOption('p99');
     await quick.locator('svg[aria-label*="P99"]').waitFor();
     assert.equal(await quick.locator('svg').count(), 1);
-    assert.match(await quick.locator('.hover-zone').first().getAttribute('data-tip'), /1m 30s · P99/);
+    assert.match(await quick.locator('.hover-zone').first().getAttribute('data-tip'), /总体 P99：1m 30s/);
 
     await page.getByLabel('趋势分位数', { exact: true }).selectOption('p95');
     await quick.locator('svg[aria-label*="P95"]').waitFor();

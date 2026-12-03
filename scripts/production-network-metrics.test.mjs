@@ -343,7 +343,8 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     assert.doesNotMatch(await zone.getAttribute('data-tip'), /发布阶段|v0\.2\.1/);
     assert.equal(await page.locator('#env-latency .release-divider, #env-latency .release-legend').count(), 0);
     assert(await page.locator('#env-latency .build-version-band[data-build-kind="unknown"]').count() > 0);
-    assert(await page.locator('#env-latency .version-series[data-build-version="unknown"]').count() > 0);
+    assert(await page.locator('#env-latency .version-series[data-series-scope="overall"]').count() > 0);
+    assert.equal(await page.locator('#env-latency .version-series[data-build-version]').count(), 0);
     assert(await page.locator('#model-trends .release-chip').count() > 0);
     assert.equal(await page.locator('#env-latency [aria-label="异常请求分析"]').count(), 0);
     const analysis = page.locator('#version-analysis');
