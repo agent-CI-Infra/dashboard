@@ -802,6 +802,9 @@ td.nowrap { white-space: nowrap; }
 .ue2e-grid { stroke: var(--grid); stroke-width: 1; }
 .ue2e-axis { stroke: var(--axis); stroke-width: 1; }
 .ue2e-axis-txt { fill: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.ue2e-axis-sub { fill: var(--muted); font-size: 9px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.ue2e-day-sep { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.55; }
+.ue2e-slot-active { fill: rgba(42, 120, 214, 0.08); }
 .ue2e-y-left { fill: var(--s1); }
 .ue2e-y-right { fill: var(--s3); }
 .ue2e-bar-pass { fill: var(--good); opacity: 0.24; }
@@ -820,8 +823,8 @@ td.nowrap { white-space: nowrap; }
 .ue2e-val-lbl { fill: var(--ink-2); font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ue2e-val-lbl.regressed { fill: var(--critical); }
 .ue2e-single-note { fill: var(--muted); font-size: 10.5px; }
-.ue2e-hit { fill: transparent; cursor: crosshair; }
-.ue2e-hit:hover { fill: rgba(42, 120, 214, 0.06); }
+.ue2e-hit { fill: transparent; cursor: pointer; }
+.ue2e-hit:hover { fill: rgba(42, 120, 214, 0.08); }
 .ue2e-legend { margin-top: 8px; }
 .ue2e-dims {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 12px;
@@ -903,6 +906,7 @@ td.nowrap { white-space: nowrap; }
 .ue2e-day-col.current { background: var(--surface-2); }
 .ue2e-day-col > span, .ue2e-day-col > small { display: block; }
 .ue2e-day-col > small { color: var(--muted); font-size: 10px; font-weight: 400; }
+.ue2e-day-col > .ue2e-day-time { font-size: 9.5px; opacity: 0.85; font-variant-numeric: tabular-nums; }
 .ue2e-cell { text-align: center; vertical-align: middle; padding: 6px 4px; min-width: 68px; }
 .ue2e-cell-link {
   display: inline-flex; flex-direction: column; align-items: center; gap: 2px;

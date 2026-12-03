@@ -64,7 +64,7 @@ function loadUiE2eModule(stateOverrides = {}) {
     document: { querySelector: () => null, activeElement: null },
   })
   vm.runInContext(
-    `${app.slice(start, end)}\nglobalThis.exports = { uiE2eDailySeries, uiE2eAnalyzeDiff, uiE2ePassTrendChart, uiE2eScoreTrendChart, uiE2eFullSection };`,
+    `${app.slice(start, end)}\nglobalThis.exports = { uiE2eRunSeries, uiE2eDailySeries, uiE2eAnalyzeDiff, uiE2ePassTrendChart, uiE2eScoreTrendChart, uiE2eFullSection };`,
     context,
   )
   return { ...context.exports, STATE }
@@ -157,13 +157,13 @@ test('uiE2eFullSection detects regressions, recoveries, renders dual SVG charts,
   assert.deepEqual([...diff.recoveredIds], ['wf_chat_01'])
 
   const html = uiE2eFullSection()
-  assert.match(html, /每日 E2E 通过率与三态分布趋势/)
+  assert.match(html, /E2E 通过率与三态分布趋势（按次）/)
   assert.match(html, /关键质量分数趋势/)
   assert.match(html, /ue2e-dot-reg-halo/, 'pass rate drop >= 5pp draws a regression halo marker')
   assert.match(html, /回答质量/)
   assert.match(html, /产品失败 · FAIL/)
   assert.match(html, /环境 \/ 平台阻塞 · BLOCKED/)
-  assert.match(html, /今日新增退化/)
+  assert.match(html, /本次新增退化/)
   assert.match(html, /重试覆盖成功/)
   assert.match(html, /Gateway 503/)
   assert.match(html, /https:\/\/dm-eval\.llmbots\.co\/runs\?pool_job_id=pjob-20261202-222752-64684b/, 'top bar and daily table link directly to Control Plane batch history & logs')
@@ -227,9 +227,107 @@ test('same-day smoke run does not displace full ui_e2e_full.json run as headline
     counts: { expected: 1, executed: 1, pass: 0, fail: 1, blocked: 0, stepOk: 0, passRate: 0 },
     cases: [history.runs[0].cases[1]],
   })
-  const { uiE2eFullSection, uiE2eDailySeries } = loadUiE2eModule({ uiE2eFull: history })
+  const { uiE2eFullSection, uiE2eDailySeries, uiE2eRunSeries } = loadUiE2eModule({ uiE2eFull: history })
   const daily = uiE2eDailySeries(history.runs)
   assert.equal(daily.desc[0].runId, 202, 'daily representative prefers full suite over same-day smoke run')
+  const series = uiE2eRunSeries(history.runs)
+  assert.deepEqual(series.asc.map((r) => r.runId), [201, 202], 'per-run full trend excludes 1-case smoke runs when full runs exist')
   const html = uiE2eFullSection()
   assert.match(html, /pjob-20261202-222752-64684b/, 'default headline shows full run')
+})
+
+test('same-day multiple full runs plot individually in chronological order without daily averaging', () => {
+  const history = makeHistory()
+  // Four full runs across two Beijing days: two on 2026-12-02 and two on 2026-12-03
+  history.runs = [
+    {
+      ...history.runs[0],
+      runId: 304,
+      runNumber: 4,
+      suite: 'ui_e2e_full.json',
+      createdAt: '2026-12-03T12:55:00Z', // 2026-12-03 20:55 CST
+      day: '2026-12-03',
+      counts: { expected: 35, executed: 35, pass: 16, fail: 16, blocked: 3, stepOk: 23, passRate: 45.7 },
+      ai: { avgScore: 6.39, scoredCount: 35, abnormalTurns: 10 },
+      checkpoints: { total: 100, passed: 70, failed: 30, passRate: 70.0 },
+    },
+    {
+      ...history.runs[0],
+      runId: 303,
+      runNumber: 3,
+      suite: 'ui_e2e_full.json',
+      createdAt: '2026-12-02T22:01:00Z', // 2026-12-03 06:01 CST
+      day: '2026-12-03',
+      counts: { expected: 35, executed: 35, pass: 21, fail: 12, blocked: 2, stepOk: 25, passRate: 60.0 },
+      ai: { avgScore: 7.04, scoredCount: 35, abnormalTurns: 7 },
+      checkpoints: { total: 100, passed: 78, failed: 22, passRate: 78.0 },
+    },
+    {
+      ...history.runs[1],
+      runId: 302,
+      runNumber: 2,
+      suite: 'ui_e2e_full.json',
+      createdAt: '2026-12-02T09:54:00Z', // 2026-12-02 17:54 CST
+      day: '2026-12-02',
+      counts: { expected: 35, executed: 35, pass: 28, fail: 7, blocked: 0, stepOk: 28, passRate: 80.0 },
+      ai: { avgScore: 7.55, scoredCount: 35, abnormalTurns: 3 },
+      checkpoints: { total: 100, passed: 88, failed: 12, passRate: 88.0 },
+    },
+    {
+      ...history.runs[1],
+      runId: 301,
+      runNumber: 1,
+      suite: 'ui_e2e_full.json',
+      createdAt: '2026-12-02T08:26:00Z', // 2026-12-02 16:26 CST
+      day: '2026-12-02',
+      counts: { expected: 35, executed: 35, pass: 19, fail: 16, blocked: 0, stepOk: 20, passRate: 54.3 },
+      ai: { avgScore: 5.69, scoredCount: 35, abnormalTurns: 9 },
+      checkpoints: { total: 100, passed: 65, failed: 35, passRate: 65.0 },
+    },
+  ]
+
+  const { uiE2eRunSeries, uiE2ePassTrendChart, uiE2eScoreTrendChart, uiE2eFullSection } = loadUiE2eModule({ uiE2eFull: history })
+  const series = uiE2eRunSeries(history.runs)
+  assert.deepEqual(
+    series.asc.map((r) => `${r.runId}@${r.day} ${r.time} (${r.daySeq}/${r.dayRuns})`),
+    [
+      '301@2026-12-02 16:26 (1/2)',
+      '302@2026-12-02 17:54 (2/2)',
+      '303@2026-12-03 06:01 (1/2)',
+      '304@2026-12-03 20:55 (2/2)',
+    ],
+  )
+
+  const passSvg = uiE2ePassTrendChart(series.asc, 304)
+  const hitIds = [...passSvg.matchAll(/data-ue2e-pick-run="(\d+)"/g)].map((m) => Number(m[1]))
+  assert.deepEqual(hitIds, [301, 302, 303, 304], 'pass chart plots all 4 runs chronologically left-to-right')
+  assert.match(passSvg, /16:26/)
+  assert.match(passSvg, /17:54/)
+  assert.match(passSvg, /06:01/)
+  assert.match(passSvg, /20:55/)
+  assert.match(passSvg, /当日第 1\/2 次/)
+  assert.match(passSvg, /当日第 2\/2 次/)
+  assert.match(passSvg, /54\.3%/)
+  assert.match(passSvg, /80\.0%/)
+  assert.match(passSvg, /60\.0%/)
+  assert.match(passSvg, /45\.7%/)
+  assert.match(passSvg, /ue2e-day-sep/, 'day separator line divides adjacent days when same-day runs exist')
+  assert.match(passSvg, /ue2e-slot-active/, 'active run slot is highlighted')
+
+  const scoreSvg = uiE2eScoreTrendChart(series.asc, 304)
+  const scoreHits = [...scoreSvg.matchAll(/data-ue2e-pick-run="(\d+)"/g)].map((m) => Number(m[1]))
+  assert.deepEqual(scoreHits, [301, 302, 303, 304], 'score chart plots all 4 runs chronologically left-to-right')
+  assert.match(scoreSvg, /5\.69/)
+  assert.match(scoreSvg, /7\.55/)
+  assert.match(scoreSvg, /7\.04/)
+  assert.match(scoreSvg, /6\.39/)
+
+  const html = uiE2eFullSection()
+  // Delta on KPI compares 20:55 (45.7%) against same-day 06:01 (60.0%) = -14.3%
+  assert.match(html, /-14\.3%/, 'KPI delta compares against immediately previous same-day run, not prior calendar day')
+  const dailyTable = html.slice(html.indexOf('id="t-ue2e-daily"'))
+  assert.match(dailyTable, /20:55/)
+  assert.match(dailyTable, /06:01/)
+  assert.match(dailyTable, /17:54/)
+  assert.match(dailyTable, /16:26/)
 })
