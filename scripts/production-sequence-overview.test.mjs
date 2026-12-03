@@ -280,6 +280,27 @@ test('an unobserved version subset never borrows the overall day percentile', ()
   assert.match(html, /版本未关联 · P50：分位数未上报（n=10）/);
 });
 
+test('a sole full-day unknown cohort keeps the same observed percentiles when selected and can be cleared', () => {
+  const ctx = loadHelpers();
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [{
+    date: '2026-12-02', metrics: { quick_reply: { n: 10, mean_ms: 1500, p50_ms: 1000, p95_ms: 2000 } },
+    metrics_by_version: { unknown: { quick_reply: { n: 10, mean_ms: 1500 } } },
+  }] } };
+  const render = () => ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02')
+    .match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  const points = html => [...html.matchAll(/data-date="([^"]+)" data-value="([^"]+)" data-sample-n="([^"]+)"/g)]
+    .map(([, date, value, n]) => [date, Number(value), Number(n)]);
+  const before = points(render());
+  assert.deepEqual(before, [['2026-12-02', 1000, 10], ['2026-12-02', 2000, 10]]);
+  vm.runInContext('state.chartVersions.quick = "unknown";', ctx);
+  const selected = render();
+  assert.deepEqual(points(selected), before, 'the whole-day unknown cohort is the same measured population');
+  assert.match(selected, /class="build-version-all"/);
+  assert.match(selected, /data-build-choice=""/);
+  vm.runInContext('state.chartVersions.quick = "";', ctx);
+  assert.deepEqual(points(render()), before);
+});
+
 test('a selected build without the requested percentile keeps controls to recover from the empty chart', () => {
   const ctx = loadHelpers();
   const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [{

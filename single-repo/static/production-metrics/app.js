@@ -753,9 +753,11 @@ function cloudBuildRow(row) {
   const n = row.timing?.n;
   const counted = Object.values(cohorts).reduce((sum, metric) => sum + metric.n, 0);
   if (Number.isSafeInteger(n) && n > 0) {
-    if (!counted) {
-      cohorts.unknown = { n, mean_ms: row.timing.mean, p50_ms: row.timing.p50,
-        p95_ms: row.timing.p95, p99_ms: row.timing.p99 };
+    if (!counted || (Object.keys(cohorts).length === 1 && cohorts.unknown?.n === n)) {
+      const unknown = cohorts.unknown;
+      cohorts.unknown = { n, mean_ms: unknown?.mean_ms ?? row.timing.mean,
+        p50_ms: unknown?.p50_ms ?? row.timing.p50, p95_ms: unknown?.p95_ms ?? row.timing.p95,
+        p99_ms: unknown?.p99_ms ?? row.timing.p99 };
     } else if (n > counted && !cohorts.unknown) {
       cohorts.unknown = { n: n - counted };
     }
@@ -830,7 +832,7 @@ function envTrendChart(doc, opts) {
       item.marker = opts.versionKey ? buildMarker(item.version) : item.marker;
     }
   }
-  const versionChips = opts.versionKey && versions.length ? `<div class="build-version-legend" role="group" aria-label="观测构建（背景色；点形辅助）"><span>观测构建</span>${versions.length > 1 ? `<button type="button" class="build-version-all" data-build-choice="" data-chart-version-key="${esc(opts.versionKey)}" aria-pressed="${!selectedVersion}">全部版本</button>` : ''}${versions.map(version => `<button type="button" class="build-version-chip" data-build-choice="${esc(version)}" data-chart-version-key="${esc(opts.versionKey)}" data-build-version="${esc(version)}" data-build-marker="${buildMarker(version)}" data-marker-label="${markerSymbol[buildMarker(version)]}" style="--build-color:${buildColor(version)}" aria-pressed="${selectedVersion === version}" title="${esc(versionDetail(version))}">${esc(versionName(version))}</button>`).join('')}</div>` : '';
+  const versionChips = opts.versionKey && versions.length ? `<div class="build-version-legend" role="group" aria-label="观测构建（背景色；点形辅助）"><span>观测构建</span>${versions.length > 1 || selectedVersion ? `<button type="button" class="build-version-all" data-build-choice="" data-chart-version-key="${esc(opts.versionKey)}" aria-pressed="${!selectedVersion}">全部版本</button>` : ''}${versions.map(version => `<button type="button" class="build-version-chip" data-build-choice="${esc(version)}" data-chart-version-key="${esc(opts.versionKey)}" data-build-version="${esc(version)}" data-build-marker="${buildMarker(version)}" data-marker-label="${markerSymbol[buildMarker(version)]}" style="--build-color:${buildColor(version)}" aria-pressed="${selectedVersion === version}" title="${esc(versionDetail(version))}">${esc(versionName(version))}</button>`).join('')}</div>` : '';
   const usable = series.flatMap(item => item.values).filter(value => value !== null);
   if (!usable.length) return selectedVersion && versionChips
     ? `<div class="trend-card wide env-trend empty-trend"><h3>${opts.title}</h3>${versionChips}<p class="empty">所选构建 ${esc(versionName(selectedVersion))} 的 ${esc(opts.series.map(item => item.label).join(' / '))} 分位数未上报。</p></div>`
