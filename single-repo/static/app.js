@@ -1826,12 +1826,51 @@
     if (curr == null || prev == null || !Number.isFinite(Number(curr)) || !Number.isFinite(Number(prev))) return '';
     const diff = Number(curr) - Number(prev);
     const eps = digits >= 2 ? 0.005 : 0.05;
-    if (Math.abs(diff) < eps) return `<span class="ue2e-delta flat">较前日持平</span>`;
+    if (Math.abs(diff) < eps) return `<span class="ue2e-delta flat">较上次持平</span>`;
     const up = diff > 0;
     const good = invert ? !up : up;
     const sign = up ? '+' : '';
     return `<span class="ue2e-delta ${good ? 'good' : 'bad'}">${up ? '▲' : '▼'} ${sign}${diff.toFixed(digits)}${esc(suffix)}</span>`;
   };
+  const uiE2eRunTs = (run) => {
+    const ts = Date.parse(run?.createdAt || '');
+    return Number.isFinite(ts) ? ts : 0;
+  };
+  const uiE2eBeijingParts = (run) => {
+    const ts = Date.parse(run?.createdAt || '');
+    if (Number.isFinite(ts)) {
+      const iso = new Date(ts + 8 * 3600000).toISOString();
+      return { day: run?.day || iso.slice(0, 10), hhmm: iso.slice(11, 16) };
+    }
+    return { day: run?.day || '', hhmm: '' };
+  };
+  function uiE2eRunSeries(runs) {
+    // Keep EVERY run as its own chronological point (same-day runs appear side-by-side
+    // in execution order; never average or collapse same-day metrics). When full-suite
+    // runs exist in the filtered set, exclude 1-case smoke runs so they don't inject
+    // artificial 0/1 drops into the 35-scenario trend; smoke-only branches still render.
+    const list = Array.isArray(runs) ? runs.filter(Boolean) : [];
+    const hasPrimary = list.some(uiE2eIsPrimaryRun);
+    const scoped = hasPrimary
+      ? list.filter((r) => !r.suite || r.suite === 'ui_e2e_full.json')
+      : list;
+    const asc = scoped
+      .slice()
+      .sort((a, b) => uiE2eRunTs(a) - uiE2eRunTs(b) || Number(a.runId || 0) - Number(b.runId || 0))
+      .map((r) => {
+        const { day, hhmm } = uiE2eBeijingParts(r);
+        return { ...r, day, time: hhmm };
+      });
+    const dayTotals = new Map();
+    for (const r of asc) dayTotals.set(r.day, (dayTotals.get(r.day) || 0) + 1);
+    const daySeen = new Map();
+    const annotatedAsc = asc.map((r) => {
+      const seq = (daySeen.get(r.day) || 0) + 1;
+      daySeen.set(r.day, seq);
+      return { ...r, daySeq: seq, dayRuns: dayTotals.get(r.day) || 1 };
+    });
+    return { asc: annotatedAsc, desc: annotatedAsc.slice().reverse() };
+  }
   function uiE2eDailySeries(runs) {
     const byDay = new Map();
     for (const run of runs || []) {
@@ -1850,7 +1889,7 @@
       });
     return { desc, asc: desc.slice().reverse() };
   }
-  function uiE2eAnalyzeDiff(currentRun, prevRun, dailyDesc) {
+  function uiE2eAnalyzeDiff(currentRun, prevRun, seriesDesc) {
     const curCases = new Map((currentRun?.cases || []).map((c) => [c.id, c]));
     const prevCases = new Map((prevRun?.cases || []).map((c) => [c.id, c]));
     const regressed = [];
@@ -1864,8 +1903,11 @@
       else if (p.outcome !== 'pass' && c.outcome !== 'pass') persistent.push({ curr: c, prev: p });
     }
     const streaks = new Map();
-    const currentDay = currentRun?.day || scoreDay(currentRun?.createdAt) || '';
-    const windowDesc = (dailyDesc || []).filter((r) => uiE2eIsDataRun(r) && (!currentDay || r.day <= currentDay));
+    const listDesc = Array.isArray(seriesDesc) ? seriesDesc : [];
+    const curPos = currentRun ? listDesc.findIndex((r) => String(r.runId) === String(currentRun.runId)) : -1;
+    const currentTs = uiE2eRunTs(currentRun);
+    const windowDesc = (curPos >= 0 ? listDesc.slice(curPos) : listDesc)
+      .filter((r) => uiE2eIsDataRun(r) && (!currentTs || uiE2eRunTs(r) <= currentTs));
     for (const id of curCases.keys()) {
       let streak = 0;
       for (const r of windowDesc) {
@@ -1877,7 +1919,7 @@
       if (streak > 0) streaks.set(id, streak);
     }
     const hotspots = new Map();
-    for (const r of (dailyDesc || []).filter(uiE2eIsDataRun)) {
+    for (const r of listDesc.filter(uiE2eIsDataRun)) {
       for (const c of r.cases || []) {
         const item = hotspots.get(c.id) || { id: c.id, name: c.name || c.id, category: c.category || '', runs: 0, pass: 0, fail: 0, blocked: 0, latestOutcome: c.outcome, lastReason: '' };
         item.runs += 1;
@@ -1896,23 +1938,55 @@
       .sort((a, b) => b.nonPass - a.nonPass || b.nonPassRate - a.nonPassRate || a.id.localeCompare(b.id));
     return { regressed, recovered, persistent, streaks, rankedHotspots, regressedIds: new Set(regressed.map((x) => x.curr.id)), recoveredIds: new Set(recovered.map((x) => x.curr.id)) };
   }
-  function uiE2ePassTrendChart(dailyAsc) {
-    if (!dailyAsc.length) return empty('还没有每日运行趋势数据');
-    const W = 640, H = 236, L = 44, R = 16, T = 18, B = 34;
+  function uiE2eRenderXAxis(runsAsc, xAt, H) {
+    const count = runsAsc.length;
+    const labelStep = count > 14 ? Math.ceil(count / 8) : 1;
+    const anyMultiSameDay = runsAsc.some((r) => (r.dayRuns || 1) > 1);
+    return runsAsc.map((r, i) => {
+      if (i !== 0 && i !== count - 1 && i % labelStep !== 0) return '';
+      const md = r.day ? r.day.slice(5).replace('-', '/') : `#${r.runNumber || r.runId}`;
+      const sub = (anyMultiSameDay || count <= 10) && r.time ? r.time : '';
+      const x = xAt(i).toFixed(1);
+      if (sub) {
+        return `<text class="ue2e-axis-txt" x="${x}" y="${H - 21}" text-anchor="middle">${esc(md)}<tspan class="ue2e-axis-sub" x="${x}" dy="12">${esc(sub)}</tspan></text>`;
+      }
+      return `<text class="ue2e-axis-txt" x="${x}" y="${H - 12}" text-anchor="middle">${esc(md)}</text>`;
+    }).join('');
+  }
+  function uiE2eDayDividers(runsAsc, xAt, slotW, T, plotH) {
+    if (!runsAsc.some((r) => (r.dayRuns || 1) > 1)) return '';
+    const lines = [];
+    for (let i = 1; i < runsAsc.length; i += 1) {
+      if (runsAsc[i].day && runsAsc[i - 1].day && runsAsc[i].day !== runsAsc[i - 1].day) {
+        const x = (xAt(i) - slotW / 2).toFixed(1);
+        lines.push(`<line class="ue2e-day-sep" x1="${x}" y1="${T}" x2="${x}" y2="${(T + plotH).toFixed(1)}"/>`);
+      }
+    }
+    return lines.join('');
+  }
+  function uiE2ePassTrendChart(runsAsc, activeRunId = '') {
+    if (!runsAsc.length) return empty('还没有运行趋势数据');
+    const W = 640, H = 246, L = 44, R = 16, T = 18, B = 42;
     const plotW = W - L - R, plotH = H - T - B;
-    const count = dailyAsc.length;
+    const count = runsAsc.length;
     const slotW = plotW / Math.max(count, 1);
-    const barW = Math.min(34, Math.max(10, slotW * 0.56));
+    const barW = Math.min(34, Math.max(8, slotW * 0.56));
     const xAt = (i) => L + (i + 0.5) * slotW;
     const yPct = (v) => T + ((100 - Math.max(0, Math.min(100, v))) / 100) * plotH;
-    const maxCases = Math.max(...dailyAsc.map((r) => Math.max(r.counts?.executed || 0, r.counts?.expected || 0)), 1);
+    const maxCases = Math.max(...runsAsc.map((r) => Math.max(r.counts?.executed || 0, r.counts?.expected || 0)), 1);
 
     const grid = [0, 25, 50, 75, 100].map((v) => {
       const y = yPct(v).toFixed(1);
       return `<line class="ue2e-grid" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}"/><text class="ue2e-axis-txt" x="${L - 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end">${v}%</text>`;
     }).join('');
+    const dividers = uiE2eDayDividers(runsAsc, xAt, slotW, T, plotH);
 
-    const barsSvg = dailyAsc.map((r, i) => {
+    const activeSlot = activeRunId ? runsAsc.map((r, i) => {
+      if (String(r.runId) !== String(activeRunId)) return '';
+      return `<rect class="ue2e-slot-active" x="${(xAt(i) - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"/>`;
+    }).join('') : '';
+
+    const barsSvg = runsAsc.map((r, i) => {
       const cx = xAt(i), x0 = (cx - barW / 2).toFixed(1);
       const pass = r.counts?.pass || 0, fail = r.counts?.fail || 0, blk = r.counts?.blocked || 0;
       const total = pass + fail + blk;
@@ -1934,18 +2008,19 @@
     const dots = [];
     const hits = [];
     let prevRate = null;
-    dailyAsc.forEach((r, i) => {
+    runsAsc.forEach((r, i) => {
       const cx = xAt(i);
       const rate = r.counts?.passRate;
       const deployLabel = (r.deployBuilds || []).join(', ');
-      const deltaStr = rate != null && prevRate != null ? `（较前日 ${rate - prevRate >= 0 ? '+' : ''}${(rate - prevRate).toFixed(1)}%）` : '';
+      const deltaStr = rate != null && prevRate != null ? `（较上次 ${rate - prevRate >= 0 ? '+' : ''}${(rate - prevRate).toFixed(1)}%）` : '';
       const dropped = rate != null && prevRate != null && (prevRate - rate) >= 5;
+      const when = `${r.day || ''}${r.time ? ` ${r.time}` : ''}`.trim();
       const tipText = [
-        `${r.day}${r.branch ? ` · ${r.branch}` : ''}${deployLabel ? ` · 部署 ${deployLabel}` : ''}`,
+        `${when}${r.branch ? ` · ${r.branch}` : ''}${deployLabel ? ` · 部署 ${deployLabel}` : ''}`,
         rate != null ? `严格通过率：${rate.toFixed(1)}%${deltaStr}` : '无有效用例执行数据',
         `PASS ${r.counts?.pass ?? 0} · FAIL ${r.counts?.fail ?? 0} · BLOCKED ${r.counts?.blocked ?? 0}（共 ${r.counts?.executed ?? 0}/${r.counts?.expected ?? 0}）`,
         r.ai?.avgScore != null ? `AI 均分：${r.ai.avgScore.toFixed(2)} / 10` : '',
-        `run #${r.runId}${r.dayRuns > 1 ? `（当天 ${r.dayRuns} 轮）` : ''}`,
+        `run #${r.runNumber || r.runId}${r.dayRuns > 1 ? `（当日第 ${r.daySeq}/${r.dayRuns} 次）` : ''} · 点击切换查看该次`,
       ].filter(Boolean).join('\n');
       if (rate != null) {
         const cy = yPct(rate);
@@ -1955,32 +2030,28 @@
           dots.push(`<circle class="ue2e-dot-reg-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8"/>`);
         }
         dots.push(`<circle class="ue2e-dot-rate${dropped ? ' regressed' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2"/>`);
-        if (count <= 10 || i === count - 1 || dropped) {
+        if (count <= 12 || i === count - 1 || dropped) {
           dots.push(`<text class="ue2e-val-lbl${dropped ? ' regressed' : ''}" x="${cx.toFixed(1)}" y="${Math.max(T + 10, cy - 9).toFixed(1)}" text-anchor="middle">${rate.toFixed(0)}%</text>`);
         }
         prevRate = rate;
       } else {
         started = false;
       }
-      hits.push(`<rect class="ue2e-hit" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
+      hits.push(`<rect class="ue2e-hit" data-ue2e-pick-run="${esc(r.runId)}" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
     });
 
-    const labelStep = count > 12 ? Math.ceil(count / 8) : 1;
-    const xAxis = dailyAsc.map((r, i) => {
-      if (i !== 0 && i !== count - 1 && i % labelStep !== 0) return '';
-      return `<text class="ue2e-axis-txt" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${esc(r.day.slice(5).replace('-', '/'))}</text>`;
-    }).join('');
-    const singleNote = count === 1 ? `<text class="ue2e-single-note" x="${W / 2}" y="${H - 22}" text-anchor="middle">首个执行日，累计多日后将连成趋势曲线</text>` : '';
+    const xAxis = uiE2eRenderXAxis(runsAsc, xAt, H);
+    const singleNote = count === 1 ? `<text class="ue2e-single-note" x="${W / 2}" y="${H - 30}" text-anchor="middle">首个运行记录，累计多次后将连成趋势曲线</text>` : '';
 
-    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="每日 UI E2E 严格通过率与三态结果趋势">${grid}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${barsSvg}${lineD ? `<path class="ue2e-line-rate" d="${lineD}"/>` : ''}${dots.join('')}${xAxis}${singleNote}${hits.join('')}</svg></div>
-      <div class="legend ue2e-legend"><span><i style="background:var(--good)"></i>PASS 严格通过</span><span><i style="background:var(--critical)"></i>FAIL 产品失败</span><span><i style="background:var(--warning)"></i>BLOCKED 环境阻塞</span><span><i style="background:var(--s1)"></i>严格通过率 %（红圈 = 单日回退 ≥ 5%）</span></div>`;
+    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="按次 UI E2E 严格通过率与三态结果趋势">${grid}${dividers}${activeSlot}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${barsSvg}${lineD ? `<path class="ue2e-line-rate" d="${lineD}"/>` : ''}${dots.join('')}${xAxis}${singleNote}${hits.join('')}</svg></div>
+      <div class="legend ue2e-legend"><span><i style="background:var(--good)"></i>PASS 严格通过</span><span><i style="background:var(--critical)"></i>FAIL 产品失败</span><span><i style="background:var(--warning)"></i>BLOCKED 环境阻塞</span><span><i style="background:var(--s1)"></i>严格通过率 %（红圈 = 单次较上次退化 ≥ 5%）</span></div>`;
   }
-  function uiE2eScoreTrendChart(dailyAsc) {
-    const hasScore = dailyAsc.some((r) => r.ai?.avgScore != null || r.checkpoints?.passRate != null);
-    if (!dailyAsc.length || !hasScore) return empty('还没有 AI 评分或检查点趋势数据');
-    const W = 640, H = 236, L = 42, R = 44, T = 18, B = 34;
+  function uiE2eScoreTrendChart(runsAsc, activeRunId = '') {
+    const hasScore = runsAsc.some((r) => r.ai?.avgScore != null || r.checkpoints?.passRate != null);
+    if (!runsAsc.length || !hasScore) return empty('还没有 AI 评分或检查点趋势数据');
+    const W = 640, H = 246, L = 42, R = 44, T = 18, B = 42;
     const plotW = W - L - R, plotH = H - T - B;
-    const count = dailyAsc.length;
+    const count = runsAsc.length;
     const slotW = plotW / Math.max(count, 1);
     const xAt = (i) => L + (i + 0.5) * slotW;
     const yScore = (v) => T + ((10 - Math.max(0, Math.min(10, v))) / 10) * plotH;
@@ -1993,22 +2064,29 @@
         + `<text class="ue2e-axis-txt ue2e-y-left" x="${L - 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end">${v.toFixed(v % 1 ? 1 : 0)}</text>`
         + `<text class="ue2e-axis-txt ue2e-y-right" x="${W - R + 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="start">${cpPct}%</text>`;
     }).join('');
+    const dividers = uiE2eDayDividers(runsAsc, xAt, slotW, T, plotH);
+    const activeSlot = activeRunId ? runsAsc.map((r, i) => {
+      if (String(r.runId) !== String(activeRunId)) return '';
+      return `<rect class="ue2e-slot-active" x="${(xAt(i) - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"/>`;
+    }).join('') : '';
 
     let aiLine = '', aiArea = '', aiPts = [], cpLine = '', cpStarted = false;
     const dots = [], hits = [];
     let prevAi = null, prevCp = null;
-    dailyAsc.forEach((r, i) => {
+    runsAsc.forEach((r, i) => {
       const cx = xAt(i);
       const ai = r.ai?.avgScore;
       const cp = r.checkpoints?.passRate;
       const aiDrop = ai != null && prevAi != null && (prevAi - ai) >= 0.5;
       const deployLabel = (r.deployBuilds || []).join(', ');
+      const when = `${r.day || ''}${r.time ? ` ${r.time}` : ''}`.trim();
       const tipText = [
-        `${r.day}${r.branch ? ` · ${r.branch}` : ''}${deployLabel ? ` · 部署 ${deployLabel}` : ''}`,
-        ai != null ? `AI 综合均分：${ai.toFixed(2)} / 10${prevAi != null ? `（${ai - prevAi >= 0 ? '+' : ''}${(ai - prevAi).toFixed(2)}）` : ''}` : 'AI 均分：—',
-        cp != null ? `检查点通过率：${cp.toFixed(1)}%（${r.checkpoints?.passed ?? 0}/${r.checkpoints?.total ?? 0}）${prevCp != null ? `（${cp - prevCp >= 0 ? '+' : ''}${(cp - prevCp).toFixed(1)}%）` : ''}` : '检查点：—',
+        `${when}${r.branch ? ` · ${r.branch}` : ''}${deployLabel ? ` · 部署 ${deployLabel}` : ''}`,
+        ai != null ? `AI 综合均分：${ai.toFixed(2)} / 10${prevAi != null ? `（较上次 ${ai - prevAi >= 0 ? '+' : ''}${(ai - prevAi).toFixed(2)}）` : ''}` : 'AI 均分：—',
+        cp != null ? `检查点通过率：${cp.toFixed(1)}%（${r.checkpoints?.passed ?? 0}/${r.checkpoints?.total ?? 0}）${prevCp != null ? `（较上次 ${cp - prevCp >= 0 ? '+' : ''}${(cp - prevCp).toFixed(1)}%）` : ''}` : '检查点：—',
         r.ai?.abnormalTurns != null ? `AI 异常轮次：${r.ai.abnormalTurns}` : '',
         r.latency?.e2eMedianMs != null ? `端云 E2E 中位耗时：${msText(r.latency.e2eMedianMs)}` : '',
+        `run #${r.runNumber || r.runId}${r.dayRuns > 1 ? `（当日第 ${r.daySeq}/${r.dayRuns} 次）` : ''} · 点击切换查看该次`,
       ].filter(Boolean).join('\n');
 
       if (cp != null) {
@@ -2026,24 +2104,20 @@
         aiPts.push([cx, cy]);
         if (aiDrop) dots.push(`<circle class="ue2e-dot-reg-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5"/>`);
         dots.push(`<circle class="ue2e-dot-ai${aiDrop ? ' regressed' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2"/>`);
-        if (count <= 10 || i === count - 1 || aiDrop) {
+        if (count <= 12 || i === count - 1 || aiDrop) {
           dots.push(`<text class="ue2e-val-lbl${aiDrop ? ' regressed' : ''}" x="${cx.toFixed(1)}" y="${Math.max(T + 10, cy - 9).toFixed(1)}" text-anchor="middle">${ai.toFixed(1)}</text>`);
         }
         prevAi = ai;
       }
-      hits.push(`<rect class="ue2e-hit" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
+      hits.push(`<rect class="ue2e-hit" data-ue2e-pick-run="${esc(r.runId)}" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
     });
     if (aiPts.length > 1) {
       const baseY = (T + plotH).toFixed(1);
       aiArea = `${aiPts.map(([x, y], idx) => `${idx ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} L${aiPts.at(-1)[0].toFixed(1)},${baseY} L${aiPts[0][0].toFixed(1)},${baseY} Z`;
     }
-    const labelStep = count > 12 ? Math.ceil(count / 8) : 1;
-    const xAxis = dailyAsc.map((r, i) => {
-      if (i !== 0 && i !== count - 1 && i % labelStep !== 0) return '';
-      return `<text class="ue2e-axis-txt" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${esc(r.day.slice(5).replace('-', '/'))}</text>`;
-    }).join('');
+    const xAxis = uiE2eRenderXAxis(runsAsc, xAt, H);
 
-    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI 综合均分与检查点通过率趋势">${grid}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${aiArea ? `<path class="ue2e-area-ai" d="${aiArea}"/>` : ''}${cpLine ? `<path class="ue2e-line-cp" d="${cpLine}"/>` : ''}${aiLine ? `<path class="ue2e-line-ai" d="${aiLine}"/>` : ''}${dots.join('')}${xAxis}${hits.join('')}</svg></div>
+    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="按次 AI 综合均分与检查点通过率趋势">${grid}${dividers}${activeSlot}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${aiArea ? `<path class="ue2e-area-ai" d="${aiArea}"/>` : ''}${cpLine ? `<path class="ue2e-line-cp" d="${cpLine}"/>` : ''}${aiLine ? `<path class="ue2e-line-ai" d="${aiLine}"/>` : ''}${dots.join('')}${xAxis}${hits.join('')}</svg></div>
       <div class="legend ue2e-legend"><span><i style="background:var(--s1)"></i>AI 综合均分（左轴 0–10）</span><span><i style="background:var(--s3)"></i>检查点通过率（右轴 0–100%）</span></div>`;
   }
   function uiE2eDimensionsStrip(currentRun, prevRun) {
@@ -2077,9 +2151,9 @@
 
     const changeStrip = prevRun
       ? `<div class="ue2e-changes">
-          <span class="ue2e-change-pill ${diff.regressed.length ? 'bad' : 'muted'}">较前日新增退化 <b>${diff.regressed.length}</b></span>
+          <span class="ue2e-change-pill ${diff.regressed.length ? 'bad' : 'muted'}">较上次新增退化 <b>${diff.regressed.length}</b></span>
           <span class="ue2e-change-pill ${diff.persistent.length ? 'warn' : 'muted'}">持续异常 <b>${diff.persistent.length}</b></span>
-          <span class="ue2e-change-pill ${diff.recovered.length ? 'good' : 'muted'}">今日恢复 <b>${diff.recovered.length}</b></span>
+          <span class="ue2e-change-pill ${diff.recovered.length ? 'good' : 'muted'}">本次恢复 <b>${diff.recovered.length}</b></span>
           ${diff.regressed.length ? `<span class="ue2e-change-names bad-text">退化：${diff.regressed.slice(0, 6).map((x) => esc(x.curr.name || x.curr.id)).join('、')}${diff.regressed.length > 6 ? ' 等' : ''}</span>` : ''}
           ${diff.recovered.length ? `<span class="ue2e-change-names good-text">恢复：${diff.recovered.slice(0, 6).map((x) => esc(x.curr.name || x.curr.id)).join('、')}${diff.recovered.length > 6 ? ' 等' : ''}</span>` : ''}
         </div>`
@@ -2102,7 +2176,7 @@
           <div class="ue2e-issue-top">
             <div class="ue2e-issue-title">
               ${badge(isBlocked ? 'BLOCKED' : (c.statusBadge || 'FAIL'), isBlocked ? 'warn' : 'bad')}
-              ${isReg ? badge('今日新增退化', 'bad') : (streak >= 2 ? badge(`连续 ${streak} 天异常`, 'warn') : '')}
+              ${isReg ? badge('本次新增退化', 'bad') : (streak >= 2 ? badge(`连续 ${streak} 次异常`, 'warn') : '')}
               <strong>${esc(c.name || c.id)}</strong>
               <code>${esc(c.id)}</code>
             </div>
@@ -2199,13 +2273,14 @@
     </div>`;
 
     if (!filtered.length) {
-      return `<div id="ui-e2e-matrix" class="card"><h3>场景 × 每日状态矩阵 <span class="sub">共 ${n(allItems.length)} 场景 · 最近 ${n(matrixDays.length)} 天</span></h3>${toolbar}${empty('当前筛选条件下没有匹配的场景')}</div>`;
+      return `<div id="ui-e2e-matrix" class="card"><h3>场景 × 逐次运行状态矩阵 <span class="sub">共 ${n(allItems.length)} 场景 · 最近 ${n(matrixDays.length)} 次</span></h3>${toolbar}${empty('当前筛选条件下没有匹配的场景')}</div>`;
     }
 
     const head = matrixDays.map((r) => {
       const p = r.counts?.pass ?? 0, ex = r.counts?.executed ?? 0;
       const isCur = String(r.runId) === String(currentRun?.runId);
-      return `<th class="ue2e-day-col${isCur ? ' current' : ''}"><span>${esc(r.day.slice(5).replace('-', '/'))}</span><small>${ex ? `${p}/${ex}` : '无数据'}</small></th>`;
+      const timeTag = r.time ? `<small class="ue2e-day-time">${esc(r.time)}</small>` : '';
+      return `<th class="ue2e-day-col${isCur ? ' current' : ''}"><span>${esc((r.day || '').slice(5).replace('-', '/'))}</span>${timeTag}<small>${ex ? `${p}/${ex}` : '无数据'}</small></th>`;
     }).join('');
 
     const rows = filtered.map((item) => {
@@ -2223,7 +2298,7 @@
         const sub = c.aiScore != null ? c.aiScore.toFixed(1) : (c.durationS != null ? `${Math.round(c.durationS)}s` : '');
         const href = uiE2eReportHref(r, c) || uiE2eCaseLogsHref(r, c);
         const detail = [
-          `${r.day} · ${item.name} (${item.id})`,
+          `${r.day}${r.time ? ` ${r.time}` : ''} · ${item.name} (${item.id})`,
           `结果：${c.statusBadge || c.outcome.toUpperCase()} · 步骤 ${c.stepsPassed}/${c.stepsTotal} · 检查点 ${c.cpPassed}/${c.cpTotal}`,
           c.aiScore != null ? `AI 评分：${c.aiScore.toFixed(2)} / 10` : '',
           c.durationS != null ? `耗时：${dur(c.durationS)}${c.instanceId ? ` · 节点 ${c.instanceId}` : ''}` : '',
@@ -2238,21 +2313,21 @@
           : `<span class="ue2e-cell-link" tabindex="0"${tip(detail)}>${inner}</span>`}</td>`;
       }).join('');
       const rateBadge = winRun ? `<span class="muted">${Math.round((winPass / winRun) * 100)}% (${winPass}/${winRun})</span>` : '';
-      const flags = `${isReg ? ` ${badge('退化', 'bad')}` : ''}${isRec ? ` ${badge('恢复', 'good')}` : ''}${!isReg && streak >= 2 ? ` ${badge(`连败${streak}天`, 'warn')}` : ''}`;
+      const flags = `${isReg ? ` ${badge('退化', 'bad')}` : ''}${isRec ? ` ${badge('恢复', 'good')}` : ''}${!isReg && streak >= 2 ? ` ${badge(`连败${streak}次`, 'warn')}` : ''}`;
       return `<tr><th scope="row" class="ue2e-sc-col"><div class="ue2e-sc-name">${esc(item.name || item.id)}${flags}</div><div class="ue2e-sc-meta"><code>${esc(item.id)}</code> · <span class="ue2e-tag">${esc(uiE2eCatName(item.category))}</span> · ${rateBadge}</div></th>${cells}</tr>`;
     }).join('');
 
-    return `<div id="ui-e2e-matrix" class="card ue2e-matrix-card"><h3>场景 × 每日状态矩阵 <span class="sub">显示 ${n(filtered.length)} / ${n(allItems.length)} 场景 · 失败与阻塞置顶 · 单元格数字为 AI 分数（点击可直达报告）</span></h3>${toolbar}<div class="table-wrap ue2e-matrix-wrap"><table class="ue2e-matrix-table"><thead><tr><th class="ue2e-sc-col">场景 / 分类 / 窗口通过率</th>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    return `<div id="ui-e2e-matrix" class="card ue2e-matrix-card"><h3>场景 × 逐次运行状态矩阵 <span class="sub">显示 ${n(filtered.length)} / ${n(allItems.length)} 场景 · 最近 ${n(matrixDays.length)} 次（按次倒序）· 失败与阻塞置顶 · 单元格数字为 AI 分数</span></h3>${toolbar}<div class="table-wrap ue2e-matrix-wrap"><table class="ue2e-matrix-table"><thead><tr><th class="ue2e-sc-col">场景 / 分类 / 窗口通过率</th>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
-  function uiE2eDailyTable(dailyDesc, currentRun) {
-    return `<div class="card"><h3>每日运行概览 <span class="sub">Asia/Shanghai 自然日 · 同日多轮取最新有效运行</span></h3>${table('t-ue2e-daily', [
-      { key: 'day', label: '日期', render: (r) => `<span class="nowrap">${esc(r.day)}${String(r.runId) === String(currentRun?.runId) ? ` ${badge('当前', 'info')}` : ''}</span>` },
+  function uiE2eDailyTable(runsDesc, currentRun) {
+    return `<div class="card"><h3>逐次运行概览 <span class="sub">Asia/Shanghai · 同日多次按时间倒序逐条展示，不按日平均</span></h3>${table('t-ue2e-daily', [
+      { key: 'day', label: '时间', render: (r) => `<span class="nowrap">${esc(r.day)}${r.time ? ` <span class="muted">${esc(r.time)}</span>` : ''}${String(r.runId) === String(currentRun?.runId) ? ` ${badge('当前', 'info')}` : ''}</span>` },
       { key: 'branch', label: '分支 / 提交', render: (r) => `<span class="nowrap"><code>${esc(r.branch || '—')}</code>${r.headSha ? ` <span class="muted mono">${esc(r.headSha.slice(0, 7))}</span>` : ''}</span>` },
       { key: 'deployBuilds', label: '部署构建', sortable: false, render: (r) => r.deployBuilds?.length ? `<code>${esc(r.deployBuilds.join(', '))}</code>` : '<span class="muted">—</span>' },
       { key: 'runId', label: '运行 / 平台日志', render: (r) => {
         const gha = r.url ? link(r.url, `#${esc(r.runNumber || r.runId)}`) : `#${esc(r.runId)}`;
         const poolHref = uiE2ePoolRunsHref(r);
-        return `<span class="nowrap">${gha}${r.dayRuns > 1 ? ` <span class="muted">${r.dayRuns}轮</span>` : ''}${poolHref ? ` · ${link(poolHref, '平台日志 ↗')}` : ''}</span>`;
+        return `<span class="nowrap">${gha}${poolHref ? ` · ${link(poolHref, '平台日志 ↗')}` : ''}</span>`;
       } },
       { key: 'passRate', label: '严格通过率', num: true, render: (r) => r.counts?.passRate == null ? '—' : `${ratioBar(r.counts.passRate, r.counts.passRate === 100 ? 'good' : r.counts.passRate >= 80 ? 'warn' : 'bad')}${pct(r.counts.passRate)}`, sort: (r) => r.counts?.passRate ?? -1 },
       { key: 'counts', label: 'PASS / FAIL / BLK', num: true, sortable: false, render: (r) => `<span class="nowrap"><span class="good-text">${n(r.counts?.pass)}</span> / <span class="${r.counts?.fail ? 'bad-text' : 'muted'}">${n(r.counts?.fail)}</span> / <span class="${r.counts?.blocked ? 'warn-text' : 'muted'}">${n(r.counts?.blocked)}</span></span>` },
@@ -2260,7 +2335,7 @@
       { key: 'aiScore', label: 'AI 均分', num: true, render: (r) => r.ai?.avgScore == null ? '—' : `<b>${r.ai.avgScore.toFixed(2)}</b>`, sort: (r) => r.ai?.avgScore ?? -1 },
       { key: 'wallDurationS', label: '测试耗时', num: true, render: (r) => dur(r.wallDurationS), sort: (r) => r.wallDurationS ?? Infinity },
       { key: 'startup', label: '预热耗时', num: true, render: (r) => r.startup?.elapsedS != null ? `${dur(r.startup.elapsedS)} <span class="muted">(${r.startup.ready}/${r.startup.total})</span>` : '—', sort: (r) => r.startup?.elapsedS ?? Infinity },
-    ], dailyDesc, { defaultSort: null })}</div>`;
+    ], runsDesc, { defaultSort: null })}</div>`;
   }
   function uiE2eInstancesDetails(currentRun) {
     const entries = Object.entries(currentRun?.instances || {}).map(([id, st]) => ({ id, ...st }));
@@ -2301,19 +2376,22 @@
     view.branches = Array.isArray(view.branches) ? view.branches.filter((b) => validSet.has(b)) : [];
     const selectedBranches = new Set(view.branches);
     const branchRuns = selectedBranches.size ? allRuns.filter((r) => selectedBranches.has(r.branch)) : allRuns;
-    const fullDaily = uiE2eDailySeries(branchRuns);
+    const fullSeries = uiE2eRunSeries(branchRuns);
+    const fullDays = [...new Set(fullSeries.desc.map((r) => r.day).filter(Boolean))];
     const rangeN = Number(view.range) || 0;
-    const dailyDesc = rangeN > 0 ? fullDaily.desc.slice(0, rangeN) : fullDaily.desc;
-    const dailyAsc = dailyDesc.slice().reverse();
+    const allowedDays = rangeN > 0 ? new Set(fullDays.slice(0, rangeN)) : null;
+    const runsDesc = allowedDays ? fullSeries.desc.filter((r) => allowedDays.has(r.day)) : fullSeries.desc;
+    const runsAsc = runsDesc.slice().reverse();
+    const shownDays = new Set(runsAsc.map((r) => r.day).filter(Boolean)).size;
 
     if (view.runId && !branchRuns.some((r) => String(r.runId) === String(view.runId))) view.runId = '';
     const newest = branchRuns[0];
     const currentRun = view.runId
       ? branchRuns.find((r) => String(r.runId) === String(view.runId))
-      : (branchRuns.find(uiE2eIsPrimaryRun) || branchRuns.find(uiE2eIsDataRun) || newest);
-    const curDayIdx = dailyDesc.findIndex((r) => r.day === (currentRun?.day || scoreDay(currentRun?.createdAt)));
-    const prevRun = (curDayIdx >= 0 ? dailyDesc.slice(curDayIdx + 1) : dailyDesc).find(uiE2eIsDataRun) || null;
-    const diff = uiE2eAnalyzeDiff(currentRun, prevRun, dailyDesc);
+      : (fullSeries.desc.find(uiE2eIsDataRun) || branchRuns.find(uiE2eIsPrimaryRun) || branchRuns.find(uiE2eIsDataRun) || newest);
+    const curIdx = runsDesc.findIndex((r) => String(r.runId) === String(currentRun?.runId));
+    const prevRun = (curIdx >= 0 ? runsDesc.slice(curIdx + 1) : runsDesc.filter((r) => uiE2eRunTs(r) < uiE2eRunTs(currentRun))).find(uiE2eIsDataRun) || null;
+    const diff = uiE2eAnalyzeDiff(currentRun, prevRun, runsDesc);
 
     const catMap = new Map();
     for (const c of currentRun?.cases || []) {
@@ -2372,7 +2450,10 @@
       <div class="ue2e-controls-right">
         <select data-ue2e-run aria-label="切换查看运行">
           <option value="">最新有效运行</option>
-          ${branchRuns.slice(0, 30).map((r) => `<option value="${esc(r.runId)}"${String(view.runId) === String(r.runId) ? ' selected' : ''}>${esc(`${r.day || ''} · ${r.branch || '—'} · #${r.runNumber || r.runId} · ${r.counts?.passRate != null ? `${r.counts.passRate}% (${r.counts.pass}/${r.counts.executed})` : r.conclusion}`)}</option>`).join('')}
+          ${branchRuns.slice(0, 30).map((r) => {
+            const { day, hhmm } = uiE2eBeijingParts(r);
+            return `<option value="${esc(r.runId)}"${String(view.runId) === String(r.runId) ? ' selected' : ''}>${esc(`${day}${hhmm ? ` ${hhmm}` : ''} · ${r.branch || '—'} · #${r.runNumber || r.runId} · ${r.counts?.passRate != null ? `${r.counts.passRate}% (${r.counts.pass}/${r.counts.executed})` : r.conclusion}`)}</option>`;
+          }).join('')}
         </select>
         <div class="seg" role="group" aria-label="趋势时间范围">
           ${[[7, '7天'], [14, '14天'], [30, '30天'], [0, '全部']].map(([val, lbl]) => `<button type="button" class="${Number(view.range) === val ? 'on' : ''}" data-ue2e-range="${val}">${lbl}</button>`).join('')}
@@ -2421,19 +2502,19 @@
       : '';
 
     const chartsHtml = `<div class="grid ue2e-charts-grid">
-      ${card('每日 E2E 通过率与三态分布趋势', uiE2ePassTrendChart(dailyAsc), { sub: `近 ${n(dailyAsc.length)} 个执行日 · Asia/Shanghai · 柱体为 PASS/FAIL/BLOCKED` })}
-      ${card('关键质量分数趋势（AI 均分 & 检查点）', uiE2eScoreTrendChart(dailyAsc) + uiE2eDimensionsStrip(currentRun, prevRun), { sub: 'AI 均分（0–10）+ 检查点通过率 + AI 四维得分' })}
+      ${card('E2E 通过率与三态分布趋势（按次）', uiE2ePassTrendChart(runsAsc, currentRun?.runId), { sub: `近 ${n(runsAsc.length)} 次运行 · 覆盖 ${n(shownDays)} 天 · 同日按时间顺序展示，不按日平均 · Asia/Shanghai` })}
+      ${card('关键质量分数趋势（AI 均分 & 检查点）', uiE2eScoreTrendChart(runsAsc, currentRun?.runId) + uiE2eDimensionsStrip(currentRun, prevRun), { sub: '按次顺序展示 · AI 均分（0–10）+ 检查点通过率 + AI 四维得分' })}
     </div>`;
 
     return `<div id="ui-e2e-full" data-ui-e2e-full class="ue2e-section">
-      ${sectionHead('UI E2E 全量每日质量看板（35 场景 · 端云实测）', `已采集 ${n(allRuns.length)} 次运行 · 覆盖 ${n(fullDaily.desc.length)} 个执行日 · 更新于 ${esc(shortDateTime(doc.updatedAt))}`)}
+      ${sectionHead('UI E2E 全量质量看板（35 场景 · 端云实测）', `已采集 ${n(allRuns.length)} 次运行 · 覆盖 ${n(fullDays.length)} 个执行日 · 按次展示 · 更新于 ${esc(shortDateTime(doc.updatedAt))}`)}
       ${newestBanner}
       <div class="card ue2e-hero-card">${controls}</div>
       ${kpiHtml}
       ${chartsHtml}
       ${uiE2eIssuesPanel(currentRun, prevRun, diff, catSummary)}
-      ${uiE2eScenarioMatrix(doc.catalog, currentRun, dailyDesc, diff)}
-      ${uiE2eDailyTable(dailyDesc, currentRun)}
+      ${uiE2eScenarioMatrix(doc.catalog, currentRun, runsDesc, diff)}
+      ${uiE2eDailyTable(runsDesc, currentRun)}
       ${uiE2eInstancesDetails(currentRun)}
     </div>`;
   }
@@ -2658,7 +2739,7 @@
   }
 
   // ------------------------------------------------------------ shell
-  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261203.13#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
+  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261203.14#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
   const activeTab = () => {
     const requested = location.hash.slice(1);
     const known = [...document.querySelectorAll('#tabs [data-tab]')].some(tab => (!tab.hidden || (!STATE.snap && DIGITALMATE_TABS[requested])) && tab.dataset.tab === requested);
@@ -2920,6 +3001,12 @@
     const ueJump = ev.target.closest('[data-ue2e-jump]');
     if (ueJump) {
       document.getElementById(ueJump.dataset.ue2eJump)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const uePickRun = ev.target.closest('[data-ue2e-pick-run]');
+    if (uePickRun) {
+      STATE.uiE2eView.runId = uePickRun.dataset.ue2ePickRun || '';
+      rerenderUiE2eFull();
       return;
     }
     const ueRange = ev.target.closest('[data-ue2e-range]');
