@@ -1938,40 +1938,88 @@
       .sort((a, b) => b.nonPass - a.nonPass || b.nonPassRate - a.nonPassRate || a.id.localeCompare(b.id));
     return { regressed, recovered, persistent, streaks, rankedHotspots, regressedIds: new Set(regressed.map((x) => x.curr.id)), recoveredIds: new Set(recovered.map((x) => x.curr.id)) };
   }
-  function uiE2eRenderXAxis(runsAsc, xAt, H) {
-    const count = runsAsc.length;
-    const labelStep = count > 14 ? Math.ceil(count / 8) : 1;
-    const anyMultiSameDay = runsAsc.some((r) => (r.dayRuns || 1) > 1);
-    return runsAsc.map((r, i) => {
-      if (i !== 0 && i !== count - 1 && i % labelStep !== 0) return '';
-      const md = r.day ? r.day.slice(5).replace('-', '/') : `#${r.runNumber || r.runId}`;
-      const sub = (anyMultiSameDay || count <= 10) && r.time ? r.time : '';
-      const x = xAt(i).toFixed(1);
-      if (sub) {
-        return `<text class="ue2e-axis-txt" x="${x}" y="${H - 21}" text-anchor="middle">${esc(md)}<tspan class="ue2e-axis-sub" x="${x}" dy="12">${esc(sub)}</tspan></text>`;
-      }
-      return `<text class="ue2e-axis-txt" x="${x}" y="${H - 12}" text-anchor="middle">${esc(md)}</text>`;
-    }).join('');
+  function uiE2eClusterLayout(runsAsc, L, plotW) {
+    // Group consecutive chronological runs by Beijing calendar day so same-day runs
+    // sit tightly clustered inside one day band, with much wider gaps between days.
+    const groups = [];
+    runsAsc.forEach((r, idx) => {
+      const day = r.day || `run-${idx}`;
+      const last = groups[groups.length - 1];
+      if (last && last.day === day) last.indices.push(idx);
+      else groups.push({ day, indices: [idx] });
+    });
+    const numDays = Math.max(groups.length, 1);
+    const totalRuns = runsAsc.length;
+    const intraSteps = Math.max(0, totalRuns - numDays);
+    const interGaps = Math.max(0, numDays - 1);
+
+    const maxIntraStep = 34;
+    const rawUnit = plotW / Math.max(1, intraSteps + interGaps * 3.2 + 2.4);
+    const intraStep = Math.max(12, Math.min(maxIntraStep, rawUnit));
+    const barW = Math.min(24, Math.max(7, intraStep * 0.68));
+    const padHalf = Math.max(barW * 0.65, intraStep * 0.55);
+
+    const groupWidths = groups.map((g) => (g.indices.length - 1) * intraStep + padHalf * 2);
+    const sumGroupW = groupWidths.reduce((s, w) => s + w, 0);
+    const availInter = Math.max(0, plotW - sumGroupW);
+    const outerMargin = numDays === 1
+      ? availInter / 2
+      : Math.min(Math.max(18, availInter / (numDays * 2)), availInter * 0.34);
+    const interGap = interGaps > 0
+      ? Math.max(6, (availInter - outerMargin * 2) / interGaps)
+      : 0;
+
+    const rawTotal = sumGroupW + outerMargin * 2 + interGap * interGaps;
+    const scale = rawTotal > plotW && rawTotal > 0 ? plotW / rawTotal : 1;
+
+    const xs = new Array(totalRuns).fill(L + plotW / 2);
+    const hitRanges = new Array(totalRuns);
+    const dayBands = [];
+    let cursor = L + outerMargin * scale;
+    groups.forEach((g) => {
+      const gw = ((g.indices.length - 1) * intraStep + padHalf * 2) * scale;
+      const xStart = cursor;
+      const xEnd = cursor + gw;
+      const xCenter = (xStart + xEnd) / 2;
+      const stepPx = intraStep * scale;
+      const firstX = xStart + padHalf * scale;
+      g.indices.forEach((idx, j) => {
+        const cx = firstX + j * stepPx;
+        xs[idx] = cx;
+        const leftEdge = j === 0 ? xStart : cx - stepPx / 2;
+        const rightEdge = j === g.indices.length - 1 ? xEnd : cx + stepPx / 2;
+        hitRanges[idx] = [leftEdge, Math.max(4, rightEdge - leftEdge)];
+      });
+      dayBands.push({ day: g.day, indices: g.indices, xStart, xEnd, xCenter, width: gw, count: g.indices.length });
+      cursor = xEnd + interGap * scale;
+    });
+    return { xs, hitRanges, dayBands, barW: barW * scale, intraStep: intraStep * scale };
   }
-  function uiE2eDayDividers(runsAsc, xAt, slotW, T, plotH) {
-    if (!runsAsc.some((r) => (r.dayRuns || 1) > 1)) return '';
-    const lines = [];
-    for (let i = 1; i < runsAsc.length; i += 1) {
-      if (runsAsc[i].day && runsAsc[i - 1].day && runsAsc[i].day !== runsAsc[i - 1].day) {
-        const x = (xAt(i) - slotW / 2).toFixed(1);
-        lines.push(`<line class="ue2e-day-sep" x1="${x}" y1="${T}" x2="${x}" y2="${(T + plotH).toFixed(1)}"/>`);
+  function uiE2eRenderDayBands(dayBands, T, plotH) {
+    return dayBands
+      .filter((b) => b.count > 1)
+      .map((b) => `<rect class="ue2e-day-band" x="${b.xStart.toFixed(1)}" y="${T}" width="${b.width.toFixed(1)}" height="${plotH}" rx="6"/><line class="ue2e-day-bracket" x1="${(b.xStart + 3).toFixed(1)}" y1="${(T + plotH + 4).toFixed(1)}" x2="${(b.xEnd - 3).toFixed(1)}" y2="${(T + plotH + 4).toFixed(1)}"/>`)
+      .join('');
+  }
+  function uiE2eRenderDayXAxis(dayBands, H) {
+    const numDays = dayBands.length;
+    const labelStep = numDays > 10 ? Math.ceil(numDays / 7) : 1;
+    return dayBands.map((band, dIdx) => {
+      if (dIdx !== 0 && dIdx !== numDays - 1 && dIdx % labelStep !== 0) return '';
+      const md = band.day ? band.day.slice(5).replace('-', '/') : '';
+      const x = band.xCenter.toFixed(1);
+      if (band.count > 1) {
+        return `<text class="ue2e-axis-txt" x="${x}" y="${H - 21}" text-anchor="middle">${esc(md)}<tspan class="ue2e-axis-sub" x="${x}" dy="12">${band.count}次</tspan></text>`;
       }
-    }
-    return lines.join('');
+      return `<text class="ue2e-axis-txt" x="${x}" y="${H - 16}" text-anchor="middle">${esc(md)}</text>`;
+    }).join('');
   }
   function uiE2ePassTrendChart(runsAsc, activeRunId = '') {
     if (!runsAsc.length) return empty('还没有运行趋势数据');
     const W = 640, H = 246, L = 44, R = 16, T = 18, B = 42;
     const plotW = W - L - R, plotH = H - T - B;
     const count = runsAsc.length;
-    const slotW = plotW / Math.max(count, 1);
-    const barW = Math.min(34, Math.max(8, slotW * 0.56));
-    const xAt = (i) => L + (i + 0.5) * slotW;
+    const { xs, hitRanges, dayBands, barW, intraStep } = uiE2eClusterLayout(runsAsc, L, plotW);
     const yPct = (v) => T + ((100 - Math.max(0, Math.min(100, v))) / 100) * plotH;
     const maxCases = Math.max(...runsAsc.map((r) => Math.max(r.counts?.executed || 0, r.counts?.expected || 0)), 1);
 
@@ -1979,15 +2027,16 @@
       const y = yPct(v).toFixed(1);
       return `<line class="ue2e-grid" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}"/><text class="ue2e-axis-txt" x="${L - 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end">${v}%</text>`;
     }).join('');
-    const dividers = uiE2eDayDividers(runsAsc, xAt, slotW, T, plotH);
+    const bandsSvg = uiE2eRenderDayBands(dayBands, T, plotH);
 
     const activeSlot = activeRunId ? runsAsc.map((r, i) => {
       if (String(r.runId) !== String(activeRunId)) return '';
-      return `<rect class="ue2e-slot-active" x="${(xAt(i) - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"/>`;
+      const [hx, hw] = hitRanges[i];
+      return `<rect class="ue2e-slot-active" x="${hx.toFixed(1)}" y="${T}" width="${hw.toFixed(1)}" height="${plotH}" rx="4"/>`;
     }).join('') : '';
 
     const barsSvg = runsAsc.map((r, i) => {
-      const cx = xAt(i), x0 = (cx - barW / 2).toFixed(1);
+      const cx = xs[i], x0 = (cx - barW / 2).toFixed(1);
       const pass = r.counts?.pass || 0, fail = r.counts?.fail || 0, blk = r.counts?.blocked || 0;
       const total = pass + fail + blk;
       if (!total) {
@@ -2009,7 +2058,8 @@
     const hits = [];
     let prevRate = null;
     runsAsc.forEach((r, i) => {
-      const cx = xAt(i);
+      const cx = xs[i];
+      const [hx, hw] = hitRanges[i];
       const rate = r.counts?.passRate;
       const deployLabel = (r.deployBuilds || []).join(', ');
       const deltaStr = rate != null && prevRate != null ? `（较上次 ${rate - prevRate >= 0 ? '+' : ''}${(rate - prevRate).toFixed(1)}%）` : '';
@@ -2030,20 +2080,20 @@
           dots.push(`<circle class="ue2e-dot-reg-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8"/>`);
         }
         dots.push(`<circle class="ue2e-dot-rate${dropped ? ' regressed' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2"/>`);
-        if (count <= 12 || i === count - 1 || dropped) {
+        if ((intraStep >= 26 && count <= 12) || i === count - 1 || dropped) {
           dots.push(`<text class="ue2e-val-lbl${dropped ? ' regressed' : ''}" x="${cx.toFixed(1)}" y="${Math.max(T + 10, cy - 9).toFixed(1)}" text-anchor="middle">${rate.toFixed(0)}%</text>`);
         }
         prevRate = rate;
       } else {
         started = false;
       }
-      hits.push(`<rect class="ue2e-hit" data-ue2e-pick-run="${esc(r.runId)}" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
+      hits.push(`<rect class="ue2e-hit" data-ue2e-pick-run="${esc(r.runId)}" data-cx="${cx.toFixed(1)}" x="${hx.toFixed(1)}" y="${T}" width="${hw.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
     });
 
-    const xAxis = uiE2eRenderXAxis(runsAsc, xAt, H);
+    const xAxis = uiE2eRenderDayXAxis(dayBands, H);
     const singleNote = count === 1 ? `<text class="ue2e-single-note" x="${W / 2}" y="${H - 30}" text-anchor="middle">首个运行记录，累计多次后将连成趋势曲线</text>` : '';
 
-    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="按次 UI E2E 严格通过率与三态结果趋势">${grid}${dividers}${activeSlot}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${barsSvg}${lineD ? `<path class="ue2e-line-rate" d="${lineD}"/>` : ''}${dots.join('')}${xAxis}${singleNote}${hits.join('')}</svg></div>
+    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="按次 UI E2E 严格通过率与三态结果趋势">${grid}${bandsSvg}${activeSlot}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${barsSvg}${lineD ? `<path class="ue2e-line-rate" d="${lineD}"/>` : ''}${dots.join('')}${xAxis}${singleNote}${hits.join('')}</svg></div>
       <div class="legend ue2e-legend"><span><i style="background:var(--good)"></i>PASS 严格通过</span><span><i style="background:var(--critical)"></i>FAIL 产品失败</span><span><i style="background:var(--warning)"></i>BLOCKED 环境阻塞</span><span><i style="background:var(--s1)"></i>严格通过率 %（红圈 = 单次较上次退化 ≥ 5%）</span></div>`;
   }
   function uiE2eScoreTrendChart(runsAsc, activeRunId = '') {
@@ -2052,8 +2102,7 @@
     const W = 640, H = 246, L = 42, R = 44, T = 18, B = 42;
     const plotW = W - L - R, plotH = H - T - B;
     const count = runsAsc.length;
-    const slotW = plotW / Math.max(count, 1);
-    const xAt = (i) => L + (i + 0.5) * slotW;
+    const { xs, hitRanges, dayBands, intraStep } = uiE2eClusterLayout(runsAsc, L, plotW);
     const yScore = (v) => T + ((10 - Math.max(0, Math.min(10, v))) / 10) * plotH;
     const yCp = (v) => T + ((100 - Math.max(0, Math.min(100, v))) / 100) * plotH;
 
@@ -2064,17 +2113,19 @@
         + `<text class="ue2e-axis-txt ue2e-y-left" x="${L - 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end">${v.toFixed(v % 1 ? 1 : 0)}</text>`
         + `<text class="ue2e-axis-txt ue2e-y-right" x="${W - R + 7}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="start">${cpPct}%</text>`;
     }).join('');
-    const dividers = uiE2eDayDividers(runsAsc, xAt, slotW, T, plotH);
+    const bandsSvg = uiE2eRenderDayBands(dayBands, T, plotH);
     const activeSlot = activeRunId ? runsAsc.map((r, i) => {
       if (String(r.runId) !== String(activeRunId)) return '';
-      return `<rect class="ue2e-slot-active" x="${(xAt(i) - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"/>`;
+      const [hx, hw] = hitRanges[i];
+      return `<rect class="ue2e-slot-active" x="${hx.toFixed(1)}" y="${T}" width="${hw.toFixed(1)}" height="${plotH}" rx="4"/>`;
     }).join('') : '';
 
     let aiLine = '', aiArea = '', aiPts = [], cpLine = '', cpStarted = false;
     const dots = [], hits = [];
     let prevAi = null, prevCp = null;
     runsAsc.forEach((r, i) => {
-      const cx = xAt(i);
+      const cx = xs[i];
+      const [hx, hw] = hitRanges[i];
       const ai = r.ai?.avgScore;
       const cp = r.checkpoints?.passRate;
       const aiDrop = ai != null && prevAi != null && (prevAi - ai) >= 0.5;
@@ -2104,20 +2155,20 @@
         aiPts.push([cx, cy]);
         if (aiDrop) dots.push(`<circle class="ue2e-dot-reg-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5"/>`);
         dots.push(`<circle class="ue2e-dot-ai${aiDrop ? ' regressed' : ''}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2"/>`);
-        if (count <= 12 || i === count - 1 || aiDrop) {
+        if ((intraStep >= 26 && count <= 12) || i === count - 1 || aiDrop) {
           dots.push(`<text class="ue2e-val-lbl${aiDrop ? ' regressed' : ''}" x="${cx.toFixed(1)}" y="${Math.max(T + 10, cy - 9).toFixed(1)}" text-anchor="middle">${ai.toFixed(1)}</text>`);
         }
         prevAi = ai;
       }
-      hits.push(`<rect class="ue2e-hit" data-ue2e-pick-run="${esc(r.runId)}" x="${(cx - slotW / 2).toFixed(1)}" y="${T}" width="${slotW.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
+      hits.push(`<rect class="ue2e-hit" data-ue2e-pick-run="${esc(r.runId)}" data-cx="${cx.toFixed(1)}" x="${hx.toFixed(1)}" y="${T}" width="${hw.toFixed(1)}" height="${plotH}"${tip(tipText)}><title>${esc(tipText)}</title></rect>`);
     });
     if (aiPts.length > 1) {
       const baseY = (T + plotH).toFixed(1);
       aiArea = `${aiPts.map(([x, y], idx) => `${idx ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')} L${aiPts.at(-1)[0].toFixed(1)},${baseY} L${aiPts[0][0].toFixed(1)},${baseY} Z`;
     }
-    const xAxis = uiE2eRenderXAxis(runsAsc, xAt, H);
+    const xAxis = uiE2eRenderDayXAxis(dayBands, H);
 
-    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="按次 AI 综合均分与检查点通过率趋势">${grid}${dividers}${activeSlot}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${aiArea ? `<path class="ue2e-area-ai" d="${aiArea}"/>` : ''}${cpLine ? `<path class="ue2e-line-cp" d="${cpLine}"/>` : ''}${aiLine ? `<path class="ue2e-line-ai" d="${aiLine}"/>` : ''}${dots.join('')}${xAxis}${hits.join('')}</svg></div>
+    return `<div class="ue2e-chart-wrap"><svg class="ue2e-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="按次 AI 综合均分与检查点通过率趋势">${grid}${bandsSvg}${activeSlot}<line class="ue2e-axis" x1="${L}" y1="${T + plotH}" x2="${W - R}" y2="${T + plotH}"/>${aiArea ? `<path class="ue2e-area-ai" d="${aiArea}"/>` : ''}${cpLine ? `<path class="ue2e-line-cp" d="${cpLine}"/>` : ''}${aiLine ? `<path class="ue2e-line-ai" d="${aiLine}"/>` : ''}${dots.join('')}${xAxis}${hits.join('')}</svg></div>
       <div class="legend ue2e-legend"><span><i style="background:var(--s1)"></i>AI 综合均分（左轴 0–10）</span><span><i style="background:var(--s3)"></i>检查点通过率（右轴 0–100%）</span></div>`;
   }
   function uiE2eDimensionsStrip(currentRun, prevRun) {
@@ -2739,7 +2790,7 @@
   }
 
   // ------------------------------------------------------------ shell
-  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261203.14#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
+  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261203.15#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
   const activeTab = () => {
     const requested = location.hash.slice(1);
     const known = [...document.querySelectorAll('#tabs [data-tab]')].some(tab => (!tab.hidden || (!STATE.snap && DIGITALMATE_TABS[requested])) && tab.dataset.tab === requested);

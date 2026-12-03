@@ -803,8 +803,9 @@ td.nowrap { white-space: nowrap; }
 .ue2e-axis { stroke: var(--axis); stroke-width: 1; }
 .ue2e-axis-txt { fill: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .ue2e-axis-sub { fill: var(--muted); font-size: 9px; opacity: 0.85; font-variant-numeric: tabular-nums; }
-.ue2e-day-sep { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.55; }
-.ue2e-slot-active { fill: rgba(42, 120, 214, 0.08); }
+.ue2e-day-band { fill: var(--surface-2); opacity: 0.65; }
+.ue2e-day-bracket { stroke: var(--axis); stroke-width: 1.4; stroke-linecap: round; opacity: 0.7; }
+.ue2e-slot-active { fill: rgba(42, 120, 214, 0.11); }
 .ue2e-y-left { fill: var(--s1); }
 .ue2e-y-right { fill: var(--s3); }
 .ue2e-bar-pass { fill: var(--good); opacity: 0.24; }
