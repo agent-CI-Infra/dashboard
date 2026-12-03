@@ -100,7 +100,7 @@ test('default test-7 works without production history and can switch explicitly 
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.3#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.6#models');
     await page.locator('#env-latency .timeline-stage').first().waitFor();
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
@@ -139,12 +139,12 @@ test('default test-7 works without production history and can switch explicitly 
       assert(boxes[i].y >= boxes[i - 1].bottom, 'each chart has its own row');
     }
     for (const i of [0, 2, 4, 6]) {
-      assert.equal(await cards.nth(i).locator('.legend-toggle').count(), 1);
+      assert.equal(await cards.nth(i).locator('.legend-toggle').count(), i === 0 ? 2 : 1);
       const hover = await cards.nth(i).locator('.hover-zone').first().getAttribute('data-tip');
-      assert.match(hover, /1\.0s.*P50/s);
+      assert.match(hover, i === 0 ? /buildB · P50：1\.0s（n=5/ : /1\.0s.*P50/s);
       assert.doesNotMatch(hover, /4\.0s.*P95/s);
       const tail = await cards.nth(i + 1).locator('.hover-zone').first().getAttribute('data-tip');
-      assert.match(tail, /4\.0s.*P95/s);
+      assert.match(tail, i === 0 ? /P95：4\.0s（n=5/ : /4\.0s.*P95/s);
       assert.match(tail, /P99：分位数未上报/);
     }
     assert.equal(await page.locator('#cloud-daily-brief .daily-trend-summary p').count(), 2);
@@ -154,10 +154,26 @@ test('default test-7 works without production history and can switch explicitly 
     assert.match(await cards.nth(2).innerText(), /B1 调度/);
     assert(await cards.first().locator('.legend-toggle').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 16);
     assert(await cards.first().locator('.axis-text').first().evaluate(node => parseFloat(getComputedStyle(node).fontSize)) >= 14);
-    assert.match(await cards.first().innerText(), /buildA.*buildB.*2 个版本混合/s);
+    assert.match(await cards.first().innerText(), /buildA.*buildB/s);
+    assert.equal(await cards.first().locator('.chart-build-label').count(), 0);
+    assert.equal(await cards.nth(2).locator('.chart-version-tools').count(), 0);
+    assert.match(await page.locator('[data-cloud-metric="bee_queue_wait"] .chart-version-note').innerText(), /尚未关联构建版本/);
+    const points = (card, percentile = 'p50') => card.locator(`.version-series[data-percentile="${percentile}"]`).evaluateAll(nodes => nodes.map(node => {
+      const dot = node.querySelector('.trend-dot');
+      return { version: node.dataset.buildVersion, color: node.style.getPropertyValue('--build-color'),
+        n: Number(dot?.dataset.sampleN), value: Number(dot?.dataset.value) };
+    }));
+    const colors = await points(cards.first());
+    assert.equal(colors.length, 2);
+    assert.notEqual(colors[0].color, colors[1].color);
+    assert.deepEqual(colors.map(row => [row.version, row.n, row.value]), [['buildA', 5, 1200], ['buildB', 5, 1000]]);
+    assert.deepEqual((await points(cards.nth(1), 'p95')).map(({version,color}) => ({version,color})),
+      colors.map(({version,color}) => ({version,color})), 'P50 and tail charts share build colors');
+    assert((await points(cards.nth(2))).every(row => row.version === 'unknown' && row.color === 'var(--unknown)'));
     await cards.first().getByRole('combobox').selectOption('buildA');
-    assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA.*n=5.*1\.2s/s);
+    assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA · P50：1\.2s（n=5/s);
     assert.doesNotMatch(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildB/);
+    assert.deepEqual(await points(cards.first()), [colors.find(row => row.version === 'buildA')]);
     await page.evaluate(() => refreshProductionSnapshots());
     assert.equal(reads, 2, 'refresh remains independent of the failing production history');
     assert(!requested.some(path => path.startsWith('/data/') && /trajectory-archive|request-trace-local|request-cloud-traces-local|production-request-latency|env-request-latency/.test(path)));
@@ -166,7 +182,7 @@ test('default test-7 works without production history and can switch explicitly 
     await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('现网'));
     const productionUrl = new URL(page.url());
     assert.equal(productionUrl.searchParams.get('env'), 'production');
-    assert.equal(productionUrl.searchParams.get('v'), '20261203.3');
+    assert.equal(productionUrl.searchParams.get('v'), '20261203.6');
     assert.equal(productionUrl.hash, '#models');
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'production');
     assert.match(await page.locator('#cloud-daily-brief').innerText(), /现网/);
@@ -306,7 +322,15 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     await page.locator('[data-cloud-metric="normal_reply_bee"]').waitFor();
     assert.match(await page.locator('[data-cloud-metric="normal_reply_bee"]').innerText(), /采集不完整，未取得该指标/);
 
+    await page.getByLabel('趋势指标', { exact: true }).selectOption('quick_reply');
+    await page.locator('[data-cloud-metric="quick_reply"] svg').waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => document.querySelector('[data-cloud-metric="quick_reply"] svg').viewBox.baseVal.width <= 350);
+    const axisFont = await page.locator('[data-cloud-metric="quick_reply"] .axis-text').first().evaluate(node => {
+      const svg = node.ownerSVGElement;
+      return parseFloat(getComputedStyle(node).fontSize) * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    });
+    assert(axisFont >= 12, 'responsive redraw keeps actual axis text readable');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (process.env.DASHBOARD_VISUAL_DIR) {
       await brief.screenshot({ path: path.join(process.env.DASHBOARD_VISUAL_DIR, 'test-fixture-daily-mobile.png') });

@@ -2845,6 +2845,10 @@ h1 {
 }
 .cloud-trend-controls button { cursor: pointer; }
 .cloud-trend-window { color: var(--muted); font-size: 14px; }
+.chart-version-note { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
+.cloud-version-key { margin: 6px 0 14px; color: var(--muted); font-size: 13px; }
+.latency-layer.version-series .trend-series { stroke: var(--build-color); }
+.latency-layer.version-series .trend-dot { fill: var(--build-color); }
 .cloud-latency-metric { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
 .cloud-latency-metric h4 { font-size: 18px; margin: 0 0 6px; }
 .empty-trend { min-height: 100px; }

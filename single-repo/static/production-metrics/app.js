@@ -744,18 +744,55 @@ const ENV_TPOT_SERIES = [
 // aggregated per Asia/Shanghai day; the tooltip shows the sample count used for
 // each metric so request counts and model-call counts never get mixed up.
 function envTrendChart(doc, opts) {
-  let rows = Array.isArray(doc?.days) ? doc.days.filter((row) => row && row.date) : [];
-  const versions = [...new Set(rows.flatMap(row => Object.keys(row.cohorts || row.build_versions || { unknown: 1 })))].sort();
+  let rows = Array.isArray(doc?.days) ? doc.days.filter(row => row && row.date) : [];
+  const versionCounts = row => Object.entries(row.cohorts || row.build_versions || {})
+    .map(([version, metric]) => [version, typeof metric === 'object' ? metric?.n : metric])
+    .filter(([, n]) => Number.isSafeInteger(n) && n > 0);
+  const sampleFor = (row, group = opts.series[0]?.group) => opts.sample ? opts.sample(row) : { n: row?.[group]?.n ?? row?.n };
+  const buildColor = version => {
+    if (version === 'unknown') return 'var(--unknown)';
+    const colors = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#56b4e9', '#5e4fa2', '#bc5090'];
+    let hash = 2166136261;
+    for (const char of version) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+    return colors[hash % colors.length];
+  };
+  const versions = [...new Set(rows.flatMap(row => versionCounts(row).map(([version]) => version)))].sort();
+  const hasKnownVersions = versions.some(version => version !== 'unknown');
+  const splitBuilds = Boolean(opts.versionKey && hasKnownVersions);
   let selectedVersion = opts.versionKey ? state.chartVersions[opts.versionKey] || '' : '';
   if (!versions.includes(selectedVersion)) selectedVersion = '';
   if (selectedVersion) rows = rows.map(row => ({
-    ...row, timing: { mean: row.cohorts?.[selectedVersion]?.mean_ms, p50: row.cohorts?.[selectedVersion]?.p50_ms,
+    ...row, cohorts: row.cohorts?.[selectedVersion] ? { [selectedVersion]: row.cohorts[selectedVersion] } : {},
+    timing: { mean: row.cohorts?.[selectedVersion]?.mean_ms, p50: row.cohorts?.[selectedVersion]?.p50_ms,
       p95: row.cohorts?.[selectedVersion]?.p95_ms, p99: row.cohorts?.[selectedVersion]?.p99_ms, n: row.cohorts?.[selectedVersion]?.n },
     build_versions: { [selectedVersion]: row.cohorts?.[selectedVersion]?.n || 0 },
   }));
   if (!rows.length) return '';
-  const series = opts.series.map((item) => ({ ...item, values: envLatencyDailySeries(rows, item.group, item.field) }));
-  const usable = series.flatMap((item) => item.values).filter((value) => value !== null);
+  const unassignedDays = rows.some(row => sampleFor(row)?.n > 0 && !versionCounts(row).length);
+  const activeVersions = selectedVersion ? [selectedVersion]
+    : [...new Set([...versions, ...(unassignedDays && hasKnownVersions ? ['unknown'] : [])])];
+  const versionMetric = (row, version) => {
+    const metric = row.cohorts?.[version];
+    if (Number.isSafeInteger(metric?.n) && metric.n > 0) return {
+      n: metric.n, mean: metric.mean_ms, p50: metric.p50_ms, p95: metric.p95_ms, p99: metric.p99_ms,
+    };
+    // A wholly unversioned day can retain its measured aggregate. An unknown
+    // subset of a mixed day cannot borrow the day's aggregate percentiles.
+    return version === 'unknown' && !versionCounts(row).length ? row.timing : null;
+  };
+  const series = splitBuilds ? opts.series.flatMap(item => activeVersions.map(version => {
+    const metrics = rows.map(row => versionMetric(row, version));
+    return { ...item, key: `${item.key}__${encodeURIComponent(version)}`, version, color: buildColor(version),
+      metricLabel: item.label, label: `${version === 'unknown' ? '版本未关联' : version} · ${item.label}`,
+      counts: metrics.map(metric => metric?.n ?? null),
+      values: metrics.map(metric => metric?.n > 0 && Number.isFinite(metric[item.field]) && metric[item.field] >= 0 ? metric[item.field] : null),
+    };
+  })) : opts.series.map(item => ({ ...item, version: opts.versionKey ? 'unknown' : null,
+    color: opts.versionKey ? buildColor('unknown') : null,
+    counts: rows.map(row => sampleFor(row, item.group)?.n),
+    values: envLatencyDailySeries(rows, item.group, item.field),
+  }));
+  const usable = series.flatMap(item => item.values).filter(value => value !== null);
   if (!usable.length) return '';
 
   const { width, height } = chartSize(1000, opts.height || 320, { hostId: 'env-latency' });
@@ -766,101 +803,76 @@ function envTrendChart(doc, opts) {
   const formatAxis = opts.formatAxis || fmtAxis;
   const formatValue = opts.formatValue || fmtDuration;
   const gridLines = opts.gridLines || 5;
-  const x = (index) => (rows.length === 1 ? pad.left + innerWidth / 2 : pad.left + (index * innerWidth) / (rows.length - 1));
-  const y = (value) => pad.top + innerHeight - (Math.max(0, value) / max) * innerHeight;
-
+  const x = index => rows.length === 1 ? pad.left + innerWidth / 2 : pad.left + index * innerWidth / (rows.length - 1);
+  const pointX = (item, index) => {
+    const spacing = Math.min(7, innerWidth / (Math.max(2, rows.length) * (activeVersions.length + 1)));
+    const offset = splitBuilds ? (activeVersions.indexOf(item.version) - (activeVersions.length - 1) / 2) * spacing : 0;
+    return Math.min(width - pad.right, Math.max(pad.left, x(index) + offset));
+  };
+  const y = value => pad.top + innerHeight - Math.max(0, value) / max * innerHeight;
   const grid = Array.from({ length: gridLines }, (_, index) => {
-    const fraction = index / (gridLines - 1);
-    const yy = pad.top + innerHeight - fraction * innerHeight;
+    const fraction = index / (gridLines - 1), yy = pad.top + innerHeight - fraction * innerHeight;
     return `<line class="grid-line" x1="${pad.left}" y1="${yy}" x2="${width - pad.right}" y2="${yy}" /><text class="axis-text" x="${pad.left - 8}" y="${yy + 3}" text-anchor="end">${esc(formatAxis(max * fraction))}</text>`;
   }).join('');
-
-  const linePath = (values) => {
-    let path = '';
-    let open = false;
-    values.forEach((value, index) => {
-      if (value === null) {
-        open = false;
-        return;
-      }
-      if (index > 0 && rows[index].source !== rows[index - 1].source) open = false;
-      path += `${open ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`;
+  const layer = item => {
+    let path = '', open = false;
+    item.values.forEach((value, index) => {
+      if (value === null) { open = false; return; }
+      if (index && rows[index].source !== rows[index - 1].source) open = false;
+      path += `${open ? 'L' : 'M'}${pointX(item, index).toFixed(1)},${y(value).toFixed(1)}`;
       open = true;
     });
-    return path;
+    const dots = item.values.map((value, index) => {
+      if (value === null) return '';
+      const n = item.counts[index], before = rows[index - 1];
+      const sameCohort = splitBuilds ? item.version !== 'unknown'
+        : JSON.stringify(versionCounts(rows[index]).map(([version]) => version).sort())
+          === JSON.stringify(before ? versionCounts(before).map(([version]) => version).sort() : []);
+      const comparable = before && addDays(before.date, 1) === rows[index].date
+        && n >= 10 && item.counts[index - 1] >= 10 && sameCohort
+        && !rows[index].partial && !before.partial && !rows[index].retained && !before.retained
+        && rows[index].source === before.source;
+      const labelX = Math.min(Math.max(pointX(item, index), pad.left + 18), width - pad.right - 18);
+      const label = opts.pointLabels === false ? '' : pointLabel(labelX, y(value) + (item.labelOffset || 0), value,
+        comparable ? item.values[index - 1] : null,
+        { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
+      return `<circle class="trend-dot${n > 0 && n < 10 ? ' low-sample' : ''}" data-date="${esc(rows[index].date)}" data-value="${value}" data-sample-n="${esc(n)}" cx="${pointX(item, index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="${n > 0 && n < 10 ? '2.8' : '4.2'}" />${label}`;
+    }).join('');
+    return `<g class="latency-layer ${item.style}${item.color ? ' version-series' : ''}" data-env-series="${item.key}"${item.version ? ` data-build-version="${esc(item.version)}" data-percentile="${esc(item.field)}"` : ''}${item.color ? ` style="--build-color:${item.color}"` : ''}>${path ? `<path class="trend-series" d="${path}" />` : ''}${dots}</g>`;
   };
-
-  const layer = (item) => {
-    const path = linePath(item.values);
-    const dots = item.values
-      .map((value, index) => {
-        if (value === null) return '';
-        const labelX = Math.min(Math.max(x(index), pad.left + 18), width - pad.right - 18);
-        const label = opts.pointLabels === false
-          ? ''
-          : pointLabel(labelX, y(value) + (item.labelOffset || 0), value,
-            rows[index].source === rows[index - 1]?.source ? item.values[index - 1] : null,
-            { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
-        const sample = opts.sample?.(rows[index]);
-        const small = sample?.n > 0 && sample.n < 10;
-        return `<circle class="trend-dot${small ? ' low-sample' : ''}" data-sample-n="${esc(sample?.n)}" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="${small ? '2.8' : '4.2'}" />${label}`;
-      })
-      .join('');
-    return `<g class="latency-layer ${item.style}" data-env-series="${item.key}">${path ? `<path class="trend-series" d="${path}" />` : ''}${dots}</g>`;
-  };
-
-  const labelIndexes = rows.length <= 8
-    ? rows.map((_, index) => index)
-    : [...new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])].filter((index) => index >= 0);
-  const xLabels = labelIndexes
-    .map((index) => {
-      const names = Object.keys(rows[index].build_versions || { unknown: 1 });
-      const label = names.length > 1 ? `${names.length} 个版本混合` : names[0] === 'unknown' ? '版本未标注' : names[0];
-      return `<text class="axis-text" x="${x(index)}" y="${height - 32}" text-anchor="middle">${esc(String(rows[index].date).slice(5))}${rows[index].partial ? '*' : ''}</text><text class="axis-text chart-build-label" x="${x(index)}" y="${height - 8}" text-anchor="middle">${esc(label)}</text>`;
-    })
-    .join('');
-
+  const labelIndexes = rows.length <= 8 ? rows.map((_, index) => index)
+    : [...new Set([0, Math.floor((rows.length - 1) / 2), rows.length - 1])];
+  const xLabels = labelIndexes.map(index => `<text class="axis-text" x="${x(index)}" y="${height - 32}" text-anchor="middle">${esc(String(rows[index].date).slice(5))}${rows[index].partial ? '*' : ''}</text>`).join('');
   const zoneWidth = rows.length > 1 ? innerWidth / (rows.length - 1) : innerWidth;
-  const zones = rows
-    .map((row, index) => {
-      const sample = opts.sample ? opts.sample(row) : { n: row.n };
-      const lines = [`${row.date}${row.partial ? ' · 部分日' : ''} · n=${fmtCount(sample?.n)}${sample?.note ? ` · ${sample.note}` : ''}`];
-      lines.push(`云侧版本：${Object.entries(row.build_versions || { unknown: sample?.n || 0 }).map(([v,n]) => `${v === 'unknown' ? '未标注版本' : v}（n=${n}）`).join(' / ')}`);
-      series.forEach((item) => {
-        if (item.values[index] !== null) lines.push(`${formatValue(item.values[index])} · ${item.label}`);
-        else lines.push(`${item.label}：${row.missingReason || '分位数未上报'}`);
-      });
-      if (row.source) lines.push(`来源：${row.source}`);
-      if (selectedVersion) lines.push(`样本按 ${selectedVersion} 筛选`);
-      if (lines.length === 1) return '';
-      const cx = x(index);
-      const left = Math.max(pad.left, cx - zoneWidth / 2);
-      const right = Math.min(width - pad.right, cx + zoneWidth / 2);
-      return `<rect class="hover-zone" tabindex="0" aria-label="${esc(lines.join('；'))}" data-date="${esc(row.date)}" x="${left.toFixed(1)}" y="${pad.top}" width="${(right - left).toFixed(1)}" height="${innerHeight}" data-tip="${esc(lines.join('\n'))}" data-x="${cx.toFixed(1)}" />`;
-    })
-    .join('');
-
-  const legend = series
-    .map((item) => {
-      const missing = item.values.every(value => value === null);
-      return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
-    })
-    .join('');
-
+  const zones = rows.map((row, index) => {
+    const sample = sampleFor(row);
+    const lines = [`${row.date}${row.partial ? ' · 部分日' : ''} · ${splitBuilds && !selectedVersion ? '总样本 ' : ''}n=${fmtCount(sample?.n)}${!splitBuilds && sample?.note ? ` · ${sample.note}` : ''}`];
+    series.forEach(item => {
+      const n = item.counts[index], value = item.values[index];
+      if (value !== null) lines.push(splitBuilds
+        ? `${item.label}：${formatValue(value)}（n=${fmtCount(n)}${n > 0 && n < 10 ? '，小样本' : ''}）`
+        : `${formatValue(value)} · ${item.label}`);
+      else lines.push(`${item.label}：${row.missingReason || '分位数未上报'}${splitBuilds ? `（n=${fmtCount(n)}）` : ''}`);
+    });
+    if (row.source) lines.push(`来源：${row.source}`);
+    if (selectedVersion) lines.push(selectedVersion === 'unknown' ? '已筛选缺少构建版本的样本' : `样本按 ${selectedVersion} 筛选`);
+    const cx = x(index), left = Math.max(pad.left, cx - zoneWidth / 2), right = Math.min(width - pad.right, cx + zoneWidth / 2);
+    return `<rect class="hover-zone" tabindex="0" aria-label="${esc(lines.join('；'))}" data-date="${esc(row.date)}" x="${left.toFixed(1)}" y="${pad.top}" width="${(right - left).toFixed(1)}" height="${innerHeight}" data-tip="${esc(lines.join('\n'))}" data-x="${cx.toFixed(1)}" />`;
+  }).join('');
+  const legend = series.map(item => {
+    const missing = item.values.every(value => value === null);
+    return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"${item.color ? ` style="border-top-color:${item.color}"` : ''}></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
+  }).join('');
   const head = `<div class="trend-head"><h3>${opts.title}</h3><div class="trend-legend">${legend}</div></div>`;
-  const versionTools = `<div class="chart-version-tools">${opts.versionKey && (!opts.compact || versions.length > 1) ? `<label>云侧版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '未标注版本' : v)}</option>`).join('')}</select></label>` : '<span>云侧版本</span>'}<span>${versions.map(v => esc(v === 'unknown' ? '未标注版本' : v)).join(' · ')}</span></div>`;
+  const versionTools = hasKnownVersions ? `<div class="chart-version-tools">${opts.versionKey && versions.length > 1 ? `<label>云端构建 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '缺少版本的样本' : v)}</option>`).join('')}</select></label>` : ''}<span>同日各版本独立统计；总体数据见日报与指标卡片。</span></div>` : '';
   const zoom = opts.zoom ? ` data-cloud-zoom data-cloud-dates="${esc(JSON.stringify(rows.map(row => row.date)))}" data-plot-left="${pad.left}" data-plot-right="${width - pad.right}"` : '';
-  const svg = `<svg class="trend-chart"${zoom} data-axis-max="${max}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
-    ${grid}
-    <line class="axis-line" x1="${pad.left}" y1="${pad.top + innerHeight}" x2="${width - pad.right}" y2="${pad.top + innerHeight}" />
-    ${series.map(layer).join('')}
-    ${xLabels}
+  const svg = `<svg class="trend-chart"${zoom}${opts.versionKey ? ' data-sample-builds="true"' : ''} data-axis-max="${max}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
+    ${grid}<line class="axis-line" x1="${pad.left}" y1="${pad.top + innerHeight}" x2="${width - pad.right}" y2="${pad.top + innerHeight}" />
+    ${series.map(layer).join('')}${xLabels}
     <line class="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + innerHeight}" hidden />
-    ${opts.zoom ? `<rect class="zoom-selection" y="${pad.top}" height="${innerHeight}" hidden />` : ''}
-    ${zones}
+    ${opts.zoom ? `<rect class="zoom-selection" y="${pad.top}" height="${innerHeight}" hidden />` : ''}${zones}
   </svg>`;
-
-  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionTools}${svg}<p class="chart-note">${opts.note} 版本来自实际样本；未记录时标为未知，不按 Release 日期推定部署版本。</p></div>`;
+  return `<div class="trend-card${opts.wide === false ? '' : ' wide'} env-trend">${head}${versionTools}${svg}<p class="chart-note">${opts.note} 各构建使用各自上报的分位值和样本量；灰色表示版本未关联。</p></div>`;
 }
 
 function envLatencyTrend(doc) {
@@ -1402,10 +1414,8 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     const network = ['uplink_send', 'downlink_first_text', 'downlink_terminal'].includes(key);
     const rows = summaries.map(summary => {
       const item = summary.rows.find(row => row.key === key);
-      const cohorts = Object.keys(item.cohorts).length ? item.cohorts : (item.n > 0 ? { unknown: {
-        n: item.n, mean_ms: item.mean, p50_ms: item.p50, p95_ms: item.p95, p99_ms: item.p99,
-      } } : {});
-      return { date: summary.date, partial: item.coverage.partial || item.coverage.incomplete,
+      const cohorts = item.cohorts;
+      return { date: summary.date, partial: item.coverage.partial || item.coverage.incomplete, retained: item.coverage.retained,
         timing: { mean: item.mean, p50: item.p50, p95: item.p95, p99: item.p99, n: item.n },
         source: item.source, missingReason: item.missingReason, cohorts,
         build_versions: Object.fromEntries(Object.entries(cohorts).map(([version, metric]) => [version, metric.n])),
@@ -1435,13 +1445,21 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     const samples = row => selected ? row.cohorts?.[selected]?.n || 0 : row.timing.n || 0;
     const valid = rows.filter(row => samples(row) > 0).length;
     const n = rows.reduce((sum, row) => sum + samples(row), 0);
+    const allSamples = rows.reduce((sum, row) => sum + (row.timing.n || 0), 0);
+    const versionedSamples = rows.reduce((sum, row) => sum + Object.entries(row.cohorts)
+      .filter(([version]) => version !== 'unknown').reduce((count, [, metric]) => count + metric.n, 0), 0);
+    const versionNote = allSamples > versionedSamples ? `<p class="chart-version-note">${versionedSamples > 0
+      ? `构建版本覆盖 ${fmtCount(versionedSamples)}/${fmtCount(allSamples)} 个样本；其余样本缺少版本关联。`
+      : key === 'bee_queue_wait' ? 'Hive 调度数据库样本尚未关联构建版本。'
+        : network ? '网络样本尚未保留云端构建版本关联。' : '回复样本缺少构建版本关联。'}</p>` : '';
     return `<section class="cloud-latency-metric" data-cloud-metric="${key}"><h4>${label}</h4>
-      <p class="data-freshness">有效日 ${valid}/${dates.length} · n=${fmtCount(n)}${selected ? ` · 版本 ${esc(selected)}` : ''} · 最近有效上报${selected ? '（全部版本）' : ''}：${esc(lastLatencyReport(latest))}${network && daily?.env === 'adx-jiuwen-test-7' ? ' · 含香港协议探针' : ''}</p>
-      <div class="trend-grid">${charts}</div></section>`;
+      <p class="data-freshness">有效日 ${valid}/${dates.length} · n=${fmtCount(n)}${selected === 'unknown' ? ' · 缺少版本的样本' : selected ? ` · 版本 ${esc(selected)}` : ''} · 最近有效上报${selected ? '（全部版本）' : ''}：${esc(lastLatencyReport(latest))}${network && daily?.env === 'adx-jiuwen-test-7' ? ' · 含香港协议探针' : ''}</p>
+      ${versionNote}<div class="trend-grid">${charts}</div></section>`;
   }).join('');
   return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
     <div class="lifecycle-charts-head"><h3>全链路核心趋势</h3><span class="muted">按日聚合 · 悬浮查看样本 n · 横向拖动缩放</span></div>
-    ${controls}<p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>${groups}</section>`;
+    ${controls}<p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>
+    <p class="cloud-version-key">颜色对应实际构建版本；同日各版本分别绘点并独立统计，灰色表示版本未关联。</p>${groups}</section>`;
 }
 
 function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
@@ -5106,7 +5124,7 @@ function dailySummaryHtml(summary) {
   return '<section class="daily-yesterday" aria-label="昨日实际数据">'
     + '<p class="daily-freshness">北京时间 00:00–24:00 · 与下方核心指标同口径</p>'
     + (available.length ? '<div class="daily-table-scroll"><table class="daily-table daily-compact-table">'
-    + '<thead><tr><th scope="col">指标</th><th scope="col">P50</th><th scope="col">样本 n</th><th scope="col">状态</th></tr></thead>'
+    + '<thead><tr><th scope="col">指标</th><th scope="col">总体 P50</th><th scope="col">样本 n</th><th scope="col">状态</th></tr></thead>'
     + '<tbody>' + compactRows + '</tbody></table></div>' : '<p class="daily-empty" role="status">昨日核心指标暂无已采集数据。</p>')
     + '<details class="daily-details"><summary>缺样本与采集说明'
     + (available.length < summary.rows.length ? '（' + (summary.rows.length - available.length) + ' 项缺样本）' : '') + '</summary>'
@@ -5655,9 +5673,10 @@ let chartResizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(chartResizeTimer);
   chartResizeTimer = setTimeout(() => {
-    if (!state.history) return;
-    if (state.view === 'models') renderTrends();
-    else if (state.selected) renderDetail();
+    if (state.view === 'models') {
+      if (state.envDaily) renderEnv();
+      if (state.history) renderTrends();
+    } else if (state.history && state.selected) renderDetail();
   }, 160);
 });
 
