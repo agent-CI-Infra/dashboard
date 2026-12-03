@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T11:16:43Z",
+  "updatedAt": "2026-12-03T13:36:00Z",
   "source": "openJiuwen-ai/DigitalMate",
   "runners": [
     {
@@ -146,10 +146,10 @@
       "job": {
         "name": "Fast Checks / 2 · HarmonyOS UT",
         "workflow": "CI Advisory",
-        "run_number": 3513,
-        "run_id": 46865229627,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46865229627",
-        "started_at": "2026-12-02T11:11:10Z"
+        "run_number": 4165,
+        "run_id": 47100771413,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47100771413",
+        "started_at": "2026-12-03T13:26:41Z"
       }
     },
     {
@@ -157,7 +157,7 @@
       "name": "digitalmate-win-st-02",
       "os": "Windows",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "Windows",
@@ -172,22 +172,14 @@
       ],
       "machine": "winbox2 · PC-20261103SYCB",
       "emulator": "Mate 90 Pro",
-      "device": "127.0.0.1:5555",
-      "job": {
-        "name": "Fast Checks / 2 · HarmonyOS UT",
-        "workflow": "CI Advisory",
-        "run_number": 3508,
-        "run_id": 46864776034,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46864776034",
-        "started_at": "2026-12-02T11:05:38Z"
-      }
+      "device": "127.0.0.1:5555"
     },
     {
       "id": 41,
       "name": "digitalmate-win-st-03",
       "os": "Windows",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "Windows",
@@ -202,22 +194,14 @@
       ],
       "machine": "winbox2 · PC-20261103SYCB",
       "emulator": "Mate 90 Pro B",
-      "device": "127.0.0.1:10001",
-      "job": {
-        "name": "hypium-ut",
-        "workflow": "CI",
-        "run_number": 3748,
-        "run_id": 46864756722,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46864756722",
-        "started_at": "2026-12-02T11:16:12Z"
-      }
+      "device": "127.0.0.1:10001"
     },
     {
       "id": 42,
       "name": "digitalmate-win-st-04",
       "os": "Windows",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "Windows",
@@ -232,15 +216,7 @@
       ],
       "machine": "winbox · PC-20261103OHIZ",
       "emulator": "Mate 90 Pro B",
-      "device": "127.0.0.1:10002",
-      "job": {
-        "name": "Fast Checks / 2 · HarmonyOS UT",
-        "workflow": "CI Advisory",
-        "run_number": 3506,
-        "run_id": 46863797925,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46863797925",
-        "started_at": "2026-12-02T11:03:21Z"
-      }
+      "device": "127.0.0.1:10002"
     },
     {
       "id": 35,
@@ -267,7 +243,7 @@
       "name": "dm-hk-ci-04",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -280,6 +256,53 @@
         "feature-review",
         "pr-routing",
         "protected-changes"
+      ]
+    },
+    {
+      "id": 70,
+      "name": "dm-ui-e2e-01",
+      "os": "Linux",
+      "status": "online",
+      "busy": false,
+      "labels": [
+        "self-hosted",
+        "X64",
+        "Linux",
+        "dm-ui-e2e"
+      ]
+    },
+    {
+      "id": 71,
+      "name": "dm-ui-e2e-02",
+      "os": "Linux",
+      "status": "online",
+      "busy": true,
+      "labels": [
+        "self-hosted",
+        "X64",
+        "Linux",
+        "dm-ui-e2e"
+      ],
+      "job": {
+        "name": "UI E2E Nightly",
+        "workflow": "UI E2E Nightly",
+        "run_number": 6,
+        "run_id": 47110490447,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47110490447",
+        "started_at": "2026-12-03T12:56:02Z"
+      }
+    },
+    {
+      "id": 72,
+      "name": "dm-ui-e2e-03",
+      "os": "Linux",
+      "status": "online",
+      "busy": false,
+      "labels": [
+        "self-hosted",
+        "X64",
+        "Linux",
+        "dm-ui-e2e"
       ]
     },
     {
@@ -325,7 +348,7 @@
       "name": "linux-ut-03",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -435,22 +458,14 @@
       "name": "report-01",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
         "Linux",
         "dm-nodeut",
         "dm-utility"
-      ],
-      "job": {
-        "name": "Fast Checks / gate-report",
-        "workflow": "CI Advisory",
-        "run_number": 3512,
-        "run_id": 46865201495,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46865201495",
-        "started_at": "2026-12-02T11:16:13Z"
-      }
+      ]
     },
     {
       "id": 51,
@@ -535,7 +550,7 @@
       "name": "runtime-ut-05",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
@@ -557,71 +572,7 @@
       ]
     }
   ],
-  "queued": [
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3522,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46867447307",
-      "created_at": "2026-12-02T11:04:56Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3520,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46867004688",
-      "created_at": "2026-12-02T11:02:15Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3519,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46866409767",
-      "created_at": "2026-12-02T10:58:56Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3518,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46866178684",
-      "created_at": "2026-12-02T10:57:07Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3517,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46866149511",
-      "created_at": "2026-12-02T10:57:21Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3516,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46865908409",
-      "created_at": "2026-12-02T10:55:30Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3499,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46862157124",
-      "created_at": "2026-12-02T11:06:54Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3435,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46848059710",
-      "created_at": "2026-12-02T10:55:36Z"
-    },
-    {
-      "name": "Fast Checks / 2 · HarmonyOS UT",
-      "workflow": "CI Advisory",
-      "run_number": 3411,
-      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/46844502946",
-      "created_at": "2026-12-02T10:55:30Z"
-    }
-  ],
+  "queued": [],
   "history": [
     {
       "at": "2026-11-13T09:13:19Z",
@@ -2230,6 +2181,56 @@
         "digitalmate-win-st-03": "hypium-ut",
         "digitalmate-win-st-04": "Fast Checks / 2 · HarmonyOS UT",
         "report-01": "Fast Checks / gate-report"
+      }
+    },
+    {
+      "at": "2026-12-03T13:36:00Z",
+      "s": {
+        "HwdeMacBook-Air-2": "online",
+        "architecture-01": "online",
+        "architecture-02": "online",
+        "architecture-03": "online",
+        "architecture-04": "online",
+        "architecture-05": "online",
+        "architecture-06": "online",
+        "codecheck-01": "online",
+        "digitalmate-win-st-01": "online",
+        "digitalmate-win-st-02": "online",
+        "digitalmate-win-st-03": "online",
+        "digitalmate-win-st-04": "online",
+        "dm-hk-ci-03": "online",
+        "dm-hk-ci-04": "online",
+        "dm-ui-e2e-01": "online",
+        "dm-ui-e2e-02": "online",
+        "dm-ui-e2e-03": "online",
+        "harmonyos-ut-01": "offline",
+        "linux-ut-01": "online",
+        "linux-ut-02": "online",
+        "linux-ut-03": "online",
+        "linux-ut-04": "online",
+        "linux-ut-05": "online",
+        "linux-ut-06": "online",
+        "linux-ut-07": "online",
+        "linux-ut-08": "online",
+        "merge-01": "online",
+        "merge-gate-01": "online",
+        "report-01": "online",
+        "report-02": "online",
+        "report-03": "online",
+        "runtime-ut-01": "online",
+        "runtime-ut-02": "online",
+        "runtime-ut-03": "online",
+        "runtime-ut-04": "online",
+        "runtime-ut-05": "online",
+        "runtime-ut-06": "online"
+      },
+      "b": {
+        "digitalmate-win-st-01": true,
+        "dm-ui-e2e-02": true
+      },
+      "j": {
+        "digitalmate-win-st-01": "Fast Checks / 2 · HarmonyOS UT",
+        "dm-ui-e2e-02": "UI E2E Nightly"
       }
     }
   ]
