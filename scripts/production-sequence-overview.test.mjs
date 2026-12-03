@@ -55,20 +55,24 @@ test('mean-only history does not invent P50 or P95 samples', () => {
   const daily = { cloud_reply_daily: { schema: 'digitalmate/cloud-reply-daily@1',
     days: [{ date: '2026-12-01', quick_send: { n: 3, mean_ms: 1200 } }] } };
   const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-02', '2026-12-01');
-  assert.match(html, /1.2s · 均值/);
+  assert.match(html, /P50 未上报/);
+  assert.match(html, /P95 \/ P99 未上报/);
   assert.doesNotMatch(html, /1.2s · P50|1.2s · P95/);
 });
 
-test('equal distribution values retain readable separate point labels', () => {
+test('P50 uses an independent axis even when tail latency is much higher', () => {
   const ctx = loadHelpers();
   const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
-    { date: '2026-12-01', metrics: { quick_reply: { n: 1, mean_ms: 1000, p50_ms: 1000, p95_ms: 1000 } } },
+    { date: '2026-12-01', metrics: { quick_reply: { n: 14, mean_ms: 2000, p50_ms: 800, p95_ms: 60000, p99_ms: 90000 } } },
   ] } };
   const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-02', '2026-12-01');
-  const ys = [...html.matchAll(/class="point-label" x="[^"]+" y="([^"]+)"/g)].map(match => Number(match[1])).sort((a, b) => a - b);
-  assert.equal(ys.length, 3);
-  assert(ys[0] >= 14);
-  assert(ys[1] - ys[0] >= 18 && ys[2] - ys[1] >= 18);
+  const axes = [...html.matchAll(/data-axis-max="([^"]+)"/g)].map(match => Number(match[1]));
+  assert.equal(axes.length, 2);
+  assert(axes[0] < 2000);
+  assert(axes[1] >= 90000);
+  assert.equal((html.match(/data-cloud-metric=/g) || []).length, 7);
+  assert.match(html, /独立线性纵轴/);
+  assert.match(html, /n=14/);
 });
 
 test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations', () => {
@@ -148,11 +152,11 @@ test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations'
   assert.match(overviewHtml, /18\.50 \/ 17\.20 \/ 29\.40/);
 
   const chartsHtml = ctx.lifecycleChartsPanel(daily, scoped, 0, '2026-12-01', '2026-12-01');
-  assert.match(chartsHtml, /M1 快回（每日均值 \/ P50 \/ P95，s）/);
-  assert.match(chartsHtml, /普通回复 · B1 调度 Bee（每日均值 \/ P50 \/ P95，s）/);
+  assert.match(chartsHtml, /M1 快回 · P50（s）/);
+  assert.match(chartsHtml, /B1 调度 Bee · P50（s）/);
   assert.doesNotMatch(chartsHtml, /M1 快回 vs B1/);
-  assert.match(chartsHtml, /普通回复 · M3 首吐字/);
-  assert.match(chartsHtml, /端云网络时延：N1 请求上行 \/ N2 首字下行 \/ N3 最终答复下行/);
+  assert.match(chartsHtml, /M3 首吐字/);
+  for (const label of ['N1 请求上行', 'N2 首字下行', 'N3 最终答复下行']) assert(chartsHtml.includes(label));
   assert.doesNotMatch(chartsHtml, /M2|B2/);
 
   const ttftHtml = ctx.replyTtftPanel(daily.reply_ttft_daily, 0, '2026-12-01');
@@ -179,4 +183,26 @@ test('sequenceOverviewPanel falls back cleanly when reply_ttft_daily is absent',
   assert.match(html, /runtime-logs 墙钟/);
   assert.match(html, /等待 v0\.1\.14 reply-ttft 样本/);
   assert.match(html, /等待校时样本/);
+});
+
+test('missing days remain gaps and unknown percentiles are never replaced by means', () => {
+  const ctx = loadHelpers();
+  const metric = n => ({ n, mean_ms: 2000, p50_ms: 800, p95_ms: 40000 });
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
+    { date: '2026-11-30', metrics: { quick_reply: metric(1) } },
+    { date: '2026-12-02', metrics: { quick_reply: metric(14) } },
+  ] } };
+  const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02');
+  assert.match(html, /data-date="2026-12-01"/);
+  assert.match(html, /P50：该日未上报/);
+  assert.match(html, /P99：分位数未上报/);
+  assert.match(html, /low-sample/);
+  assert.match(html, /小样本/);
+  const path = html.match(/data-env-series="dp_quick_p50"><path class="trend-series" d="([^"]+)"/)[1];
+  assert.equal((path.match(/M/g) || []).length, 2);
+  assert(!path.includes('L'));
+  assert.deepEqual(Array.from(ctx.cloudTrendDates(['2026-12-01','2026-12-03'], 0, '2026-12-03', {})),
+    ['2026-12-01','2026-12-02','2026-12-03']);
+  assert.deepEqual(Array.from(ctx.cloudTrendDates(['2026-12-01','2026-12-03'], 0, '2026-12-03', { start:'2026-12-02', end:'2026-12-02' })),
+    ['2026-12-02']);
 });

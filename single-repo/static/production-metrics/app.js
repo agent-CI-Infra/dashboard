@@ -19,6 +19,8 @@ const state = {
   rangeDays: 0,
   granularity: 'daily',
   chartVersions: {},
+  cloudTrend: { metric: 'all', percentile: 'split', start: '', end: '' },
+  envRequestId: 0,
   tokenVisibility: {
     input_per_request: true,
     output_per_request: true,
@@ -746,10 +748,10 @@ function envTrendChart(doc, opts) {
   const versions = [...new Set(rows.flatMap(row => Object.keys(row.cohorts || row.build_versions || { unknown: 1 })))].sort();
   let selectedVersion = opts.versionKey ? state.chartVersions[opts.versionKey] || '' : '';
   if (!versions.includes(selectedVersion)) selectedVersion = '';
-  if (selectedVersion) rows = rows.filter(row => row.cohorts?.[selectedVersion]?.n > 0).map(row => ({
-    ...row, timing: { mean: row.cohorts[selectedVersion].mean_ms, p50: row.cohorts[selectedVersion].p50_ms,
-      p95: row.cohorts[selectedVersion].p95_ms, n: row.cohorts[selectedVersion].n },
-    build_versions: { [selectedVersion]: row.cohorts[selectedVersion].n },
+  if (selectedVersion) rows = rows.map(row => ({
+    ...row, timing: { mean: row.cohorts?.[selectedVersion]?.mean_ms, p50: row.cohorts?.[selectedVersion]?.p50_ms,
+      p95: row.cohorts?.[selectedVersion]?.p95_ms, p99: row.cohorts?.[selectedVersion]?.p99_ms, n: row.cohorts?.[selectedVersion]?.n },
+    build_versions: { [selectedVersion]: row.cohorts?.[selectedVersion]?.n || 0 },
   }));
   if (!rows.length) return '';
   const series = opts.series.map((item) => ({ ...item, values: envLatencyDailySeries(rows, item.group, item.field) }));
@@ -781,6 +783,7 @@ function envTrendChart(doc, opts) {
         open = false;
         return;
       }
+      if (index > 0 && rows[index].source !== rows[index - 1].source) open = false;
       path += `${open ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`;
       open = true;
     });
@@ -795,8 +798,12 @@ function envTrendChart(doc, opts) {
         const labelX = Math.min(Math.max(x(index), pad.left + 18), width - pad.right - 18);
         const label = opts.pointLabels === false
           ? ''
-          : pointLabel(labelX, y(value) + (item.labelOffset || 0), value, item.values[index - 1], { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
-        return `<circle class="trend-dot" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="3.8" />${label}`;
+          : pointLabel(labelX, y(value) + (item.labelOffset || 0), value,
+            rows[index].source === rows[index - 1]?.source ? item.values[index - 1] : null,
+            { format: opts.labelFormat || formatValue, lowerIsBetter: true, below: !!item.below });
+        const sample = opts.sample?.(rows[index]);
+        const small = sample?.n > 0 && sample.n < 10;
+        return `<circle class="trend-dot${small ? ' low-sample' : ''}" data-sample-n="${esc(sample?.n)}" cx="${x(index).toFixed(1)}" cy="${y(value).toFixed(1)}" r="${small ? '2.8' : '4.2'}" />${label}`;
       })
       .join('');
     return `<g class="latency-layer ${item.style}" data-env-series="${item.key}">${path ? `<path class="trend-series" d="${path}" />` : ''}${dots}</g>`;
@@ -821,27 +828,35 @@ function envTrendChart(doc, opts) {
       lines.push(`云侧版本：${Object.entries(row.build_versions || { unknown: sample?.n || 0 }).map(([v,n]) => `${v === 'unknown' ? '未标注版本' : v}（n=${n}）`).join(' / ')}`);
       series.forEach((item) => {
         if (item.values[index] !== null) lines.push(`${formatValue(item.values[index])} · ${item.label}`);
+        else lines.push(`${item.label}：${row.missingReason || '分位数未上报'}`);
       });
+      if (row.source) lines.push(`来源：${row.source}`);
+      if (selectedVersion) lines.push(`样本按 ${selectedVersion} 筛选`);
       if (lines.length === 1) return '';
       const cx = x(index);
       const left = Math.max(pad.left, cx - zoneWidth / 2);
       const right = Math.min(width - pad.right, cx + zoneWidth / 2);
-      return `<rect class="hover-zone" data-date="${esc(row.date)}" x="${left.toFixed(1)}" y="${pad.top}" width="${(right - left).toFixed(1)}" height="${innerHeight}" data-tip="${esc(lines.join('\n'))}" data-x="${cx.toFixed(1)}" />`;
+      return `<rect class="hover-zone" tabindex="0" aria-label="${esc(lines.join('；'))}" data-date="${esc(row.date)}" x="${left.toFixed(1)}" y="${pad.top}" width="${(right - left).toFixed(1)}" height="${innerHeight}" data-tip="${esc(lines.join('\n'))}" data-x="${cx.toFixed(1)}" />`;
     })
     .join('');
 
   const legend = series
-    .map((item) => `<button class="legend-toggle latency-toggle" type="button" data-env-layer="${item.key}" aria-pressed="true"><i class="legend-line ${item.style}"></i><span>${item.label}</span></button>`)
+    .map((item) => {
+      const missing = item.values.every(value => value === null);
+      return `<button class="legend-toggle latency-toggle${missing ? ' off' : ''}" type="button" data-env-layer="${item.key}" aria-pressed="${!missing}"${missing ? ' disabled' : ''}><i class="legend-line ${item.style}"></i><span>${item.label}${missing ? '（未上报）' : ''}</span></button>`;
+    })
     .join('');
 
   const head = `<div class="trend-head"><h3>${opts.title}</h3><div class="trend-legend">${legend}</div></div>`;
-  const versionTools = `<div class="chart-version-tools">${opts.versionKey ? `<label>云侧版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '未标注版本' : v)}</option>`).join('')}</select></label>` : '<span>云侧版本</span>'}<span>${versions.map(v => esc(v === 'unknown' ? '未标注版本' : v)).join(' · ')}</span></div>`;
-  const svg = `<svg class="trend-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
+  const versionTools = `<div class="chart-version-tools">${opts.versionKey && (!opts.compact || versions.length > 1) ? `<label>云侧版本 <select data-chart-version="${esc(opts.versionKey)}" aria-label="${esc(opts.versionKey)} 曲线版本"><option value="">全部版本</option>${versions.map(v => `<option value="${esc(v)}"${v === selectedVersion ? ' selected' : ''}>${esc(v === 'unknown' ? '未标注版本' : v)}</option>`).join('')}</select></label>` : '<span>云侧版本</span>'}<span>${versions.map(v => esc(v === 'unknown' ? '未标注版本' : v)).join(' · ')}</span></div>`;
+  const zoom = opts.zoom ? ` data-cloud-zoom data-cloud-dates="${esc(JSON.stringify(rows.map(row => row.date)))}" data-plot-left="${pad.left}" data-plot-right="${width - pad.right}"` : '';
+  const svg = `<svg class="trend-chart"${zoom} data-axis-max="${max}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(opts.ariaLabel)}">
     ${grid}
     <line class="axis-line" x1="${pad.left}" y1="${pad.top + innerHeight}" x2="${width - pad.right}" y2="${pad.top + innerHeight}" />
     ${series.map(layer).join('')}
     ${xLabels}
     <line class="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + innerHeight}" hidden />
+    ${opts.zoom ? `<rect class="zoom-selection" y="${pad.top}" height="${innerHeight}" hidden />` : ''}
     ${zones}
   </svg>`;
 
@@ -1341,114 +1356,92 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
   </details>`;
 }
 
+const CLOUD_LATENCY_METRICS = [
+  ['quick_reply', 'M1 快回', 'env-tag-m1', 'quick'],
+  ['bee_queue_wait', 'B1 调度 Bee', 'env-tag-b1', 'bee_queue'],
+  ['normal_reply_bee', 'M3 首吐字', 'env-tag-m3', 'bee_first'],
+  ['final_reply', 'M4 最终答复', 'env-tag-m4', 'bee_final'],
+  ['uplink_send', 'N1 请求上行', 'env-tag-n1', 'uplink'],
+  ['downlink_first_text', 'N2 首字下行', 'env-tag-n2', 'down_first'],
+  ['downlink_terminal', 'N3 最终答复下行', 'env-tag-n3', 'down_final'],
+];
+
+function cloudTrendDates(dates, range, today, filter) {
+  const sorted = [...new Set(dates.filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)
+    && addDays(date, 0) === date && date <= today))].sort();
+  let start = sorted[0] || (range === 1 ? today : addDays(today, -1));
+  let end = sorted.at(-1) || start;
+  if (range === 1) start = today;
+  if (filter.start) start = [start, filter.start].sort().at(-1);
+  if (filter.end) end = [end, filter.end].sort()[0];
+  const result = [];
+  for (let date = start; date <= end; date = addDays(date, 1)) result.push(date);
+  return result;
+}
+
 function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
-  const ttftDays = daily?.reply_ttft_daily?.schema === 'digitalmate/reply-ttft-daily@1'
-    ? cloudScopedDays(daily.reply_ttft_daily.days, range, today, today) : [];
-  const replyDays = daily?.cloud_reply_daily?.schema === 'digitalmate/cloud-reply-daily@1'
-    ? cloudScopedDays(daily.cloud_reply_daily.days, range, today, today) : [];
-  const hiveDays = daily?.hive_daily?.schema === 'digitalmate/hive-daily@1'
-    ? cloudScopedDays(daily.hive_daily.days, range, today, completeThrough) : [];
-  const netDays = Array.isArray(scoped?.days) ? scoped.days.filter((row) => row && row.date) : [];
-
-  const byDate = new Map();
-  const ensure = (date) => {
-    if (!byDate.has(date)) byDate.set(date, { date, partial: false });
-    return byDate.get(date);
-  };
-  for (const d of ttftDays) {
-    const row = ensure(d.date);
-    row.partial ||= Boolean(d.partial);
-    row.quick = d.metrics?.quick_reply?.n > 0 ? d.metrics.quick_reply : row.quick;
-    row.bee_first = d.metrics?.normal_reply_bee?.n > 0 ? d.metrics.normal_reply_bee : row.bee_first;
-    row.bee_final = d.metrics?.final_reply?.n > 0 ? d.metrics.final_reply : row.bee_final;
-    row.version_metrics = Object.fromEntries([['quick','quick_reply'],['bee_first','normal_reply_bee'],['bee_final','final_reply']].map(([key,metric]) =>
-      [key, Object.fromEntries(Object.entries(d.metrics_by_version || {}).filter(([,m]) => m[metric]?.n > 0).map(([version,m]) => [version,m[metric]]))]));
-  }
-  for (const d of replyDays) {
-    const row = ensure(d.date);
-    row.partial ||= Boolean(d.partial);
-    if (!row.quick && d.quick_send?.n > 0) row.quick = d.quick_send;
-    if (d.normal_response?.n > 0) row.normal = d.normal_response;
-  }
-  for (const d of hiveDays) {
-    const row = ensure(d.date);
-    row.partial ||= Boolean(d.partial);
-    if (d.metrics?.bee_queue_wait?.n > 0) row.bee_queue = d.metrics.bee_queue_wait;
-    if (d.metrics?.bee_run_natural?.n > 0) row.bee_run = d.metrics.bee_run_natural;
-    if (d.metrics?.normal_claim?.n > 0) row.normal_claim = d.metrics.normal_claim;
-  }
-  const mergedDays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-  const charts = [];
-
-  // Each non-network phase has its own distribution; never substitute a mean for a percentile.
-  for (const [key, label, style, note] of [
-    ['quick', 'M1 快回', 'env-tag-m1', '消息进入 HiveTurnStartup → 快回发送回调返回。'],
-    ['bee_queue', '普通回复 · B1 调度 Bee', 'env-tag-b1', '普通回复进入任务队列 → Bee Run 启动。'],
-    ['bee_first', '普通回复 · M3 首吐字', 'env-tag-m3', '原始用户输入 → Bee 首条非空文本增量。'],
-    ['bee_final', '普通回复 · M4 最终答复', 'env-tag-m4', '原始用户输入 → 首次提交最终答复。'],
-  ]) {
-    const rows = mergedDays.filter(row => row[key]?.n > 0).map(row => {
-      const known = row.version_metrics?.[key];
-      const cohorts = known && Object.keys(known).length ? known : { unknown: row[key] };
-      return { date: row.date, partial: row.partial, cohorts,
-      build_versions: Object.fromEntries(Object.entries(cohorts).map(([version,m]) => [version,m.n])),
-      timing: { mean: row[key].mean_ms ?? null, p50: row[key].p50_ms ?? null,
-        p95: row[key].p95_ms ?? null, n: row[key].n },
-    }; });
-    if (!rows.length) continue;
-    charts.push(envTrendChart({ days: rows }, {
-      title: `${label}（每日均值 / P50 / P95，s）`, ariaLabel: `${label} 每日均值及 P50/P95`,
-      labelTopPadding: 50,
-      versionKey: key,
-      series: [['mean', '均值'], ['p50', 'P50'], ['p95', 'P95']].map(([field, text]) =>
-        ({ key: `dp_${key}_${field}`, label: text, group: 'timing', field, style: `${style} distribution-${field}`,
-          below: field === 'mean', labelOffset: field === 'p95' ? -18 : 0 })),
-      formatAxis: fmtAxisSeconds, labelFormat: fmtAxisSeconds,
-      sample: row => ({ n: row.timing.n, note: '个样本' }), note,
-    }));
-  }
-
-  // 3. Edge-cloud network timings (same scale: 0~50ms) — N1 Uplink / N2 First Downlink / N3 Final Downlink
-  const netRows = netDays.filter((r) => r.uplink_send?.n > 0 || r.downlink_first_text?.n > 0 || r.downlink_terminal?.n > 0)
-    .map((r) => ({
-      date: r.date,
-      partial: Boolean(r.partial || r.network_partial),
-      net: {
-        uplink: r.uplink_send?.p50 ?? r.uplink_send?.mean ?? null,
-        down_first: r.downlink_first_text?.p50 ?? r.downlink_first_text?.mean ?? null,
-        down_final: r.downlink_terminal?.p50 ?? r.downlink_terminal?.mean ?? null,
-        n: (r.uplink_send?.n || 0) + (r.downlink_first_text?.n || 0) + (r.downlink_terminal?.n || 0),
-      },
-    }));
-  if (netRows.length) {
-    const netSeries = [
-      ['uplink', 'N1 请求上行', 'env-tag-n1'],
-      ['down_first', 'N2 快回 / 首字下行', 'env-tag-n2'],
-      ['down_final', '普通回复 · N3 最终答复下行', 'env-tag-n3'],
-    ].filter(([field]) => netRows.some((r) => Number.isFinite(r.net[field])))
-      .map(([field, label, style]) => ({ key: `net_${field}`, label, group: 'net', field, style }));
-    if (netSeries.length) {
-      charts.push(envTrendChart({ days: netRows }, {
-        title: '端云网络时延：N1 请求上行 / N2 首字下行 / N3 最终答复下行（每日 P50，ms）',
-        ariaLabel: '端云单向网络 N1 上行、N2 首字下行与 N3 最终答复下行每日 P50 对比',
-        wide: true,
-        series: netSeries,
-        formatAxis: (v) => `${Math.round(v)}`,
-        labelFormat: (v) => `${v.toFixed(1).replace(/\.0$/, '')}ms`,
-        sample: (row) => ({ n: row.net?.n, note: '个校时帧样本' }),
-        note: '同量级（毫秒级）展示端侧 Phone ↔ Mobile Gateway 请求上行（N1）、快回/首字下行（N2）与最终答复下行（N3）。',
-      }));
-    }
-  }
-
-  if (!charts.length) return '';
+  const filter = state.cloudTrend;
+  const dates = cloudTrendDates([
+    ...(scoped?.days || []),
+    ...cloudScopedDays(daily?.reply_ttft_daily?.days, range, today, today),
+    ...cloudScopedDays(daily?.cloud_reply_daily?.days, range, today, today),
+    ...cloudScopedDays(daily?.hive_daily?.days, range, today, completeThrough),
+  ].map(row => row.date), range, today, filter);
+  const summaries = dates.map(date => dailySummary(daily, date));
+  const choices = CLOUD_LATENCY_METRICS.map(([key, label]) => `<option value="${key}"${filter.metric === key ? ' selected' : ''}>${label}</option>`).join('');
+  const modes = [['split', 'P50 与尾延迟分图'], ['p50', '仅 P50'], ['p95', '仅 P95'], ['p99', '仅 P99']]
+    .map(([key, label]) => `<option value="${key}"${filter.percentile === key ? ' selected' : ''}>${label}</option>`).join('');
+  const controls = `<form class="cloud-trend-controls" id="cloud-trend-query">
+    <label>指标 <select name="metric" data-cloud-trend="metric" aria-label="趋势指标"><option value="all">全部核心指标</option>${choices}</select></label>
+    <label>分位数 <select name="percentile" data-cloud-trend="percentile" aria-label="趋势分位数">${modes}</select></label>
+    <label>起始日期 <input name="start" type="date" aria-label="趋势起始日期" max="${today}" value="${esc(filter.start)}" /></label>
+    <label>结束日期 <input name="end" type="date" aria-label="趋势结束日期" max="${today}" value="${esc(filter.end)}" /></label>
+    <button type="submit">查询 / 刷新</button><button type="button" data-cloud-zoom-reset>重置缩放</button>
+  </form>`;
+  const groups = CLOUD_LATENCY_METRICS.filter(([key]) => filter.metric === 'all' || filter.metric === key).map(([key, label, style, versionKey]) => {
+    const network = ['uplink_send', 'downlink_first_text', 'downlink_terminal'].includes(key);
+    const rows = summaries.map(summary => {
+      const item = summary.rows.find(row => row.key === key);
+      const cohorts = Object.keys(item.cohorts).length ? item.cohorts : (item.n > 0 ? { unknown: {
+        n: item.n, mean_ms: item.mean, p50_ms: item.p50, p95_ms: item.p95, p99_ms: item.p99,
+      } } : {});
+      return { date: summary.date, partial: item.coverage.partial || item.coverage.incomplete,
+        timing: { mean: item.mean, p50: item.p50, p95: item.p95, p99: item.p99, n: item.n },
+        source: item.source, missingReason: item.missingReason, cohorts,
+        build_versions: Object.fromEntries(Object.entries(cohorts).map(([version, metric]) => [version, metric.n])),
+      };
+    });
+    const windows = filter.percentile === 'split' ? [['p50'], ['p95', 'p99']] : [[filter.percentile]];
+    const charts = windows.map(fields => {
+      const names = fields.map(field => field.toUpperCase()).join(' / ');
+      const title = `${label} · ${names}（${network ? 'ms' : 's'}）`;
+      const missing = fields.filter(field => !rows.some(row => Number.isFinite(row.timing[field])));
+      const note = `独立线性纵轴，从 0 起。${missing.length ? `${missing.map(field => field.toUpperCase()).join(' / ')} 尚未上报；` : ''}空缺不补零；少于 10 个样本标记为小样本。`;
+      const card = envTrendChart({ days: rows }, {
+        title, ariaLabel: `${title}，独立线性纵轴`, versionKey, zoom: true, compact: true,
+        labelTopPadding: 36,
+        series: fields.map(field => ({ key: `dp_${versionKey}_${field}`, label: field.toUpperCase(), group: 'timing', field,
+          style: `${style} distribution-${field}`, labelOffset: field === 'p99' ? -18 : 0 })),
+        formatAxis: network ? value => `${Number(value.toFixed(1))}` : fmtAxisSeconds,
+        formatValue: network ? value => `${Number(value.toFixed(1))}ms` : fmtDuration,
+        sample: row => ({ n: row.timing.n, note: row.missingReason || (row.timing.n < 10 ? '小样本' : '个样本') }), note,
+      });
+      return card || `<div class="trend-card wide env-trend empty-trend"><h3>${title}</h3><p class="empty">${esc(!dates.length ? '所选时间窗暂无数据' : rows.some(row => row.timing.n > 0) ? `${names} 未上报` : rows.at(-1)?.missingReason || '该指标未上报')}</p></div>`;
+    }).join('');
+    const end = dates.at(-1) || filter.end || addDays(today, -1);
+    const latest = dailySummary(daily, end).rows.find(row => row.key === key);
+    const version = state.chartVersions[versionKey];
+    const selected = version && rows.some(row => row.cohorts?.[version]?.n > 0) ? version : '';
+    const samples = row => selected ? row.cohorts?.[selected]?.n || 0 : row.timing.n || 0;
+    const valid = rows.filter(row => samples(row) > 0).length;
+    const n = rows.reduce((sum, row) => sum + samples(row), 0);
+    return `<section class="cloud-latency-metric" data-cloud-metric="${key}"><h4>${label}</h4>
+      <p class="data-freshness">有效日 ${valid}/${dates.length} · n=${fmtCount(n)}${selected ? ` · 版本 ${esc(selected)}` : ''} · 最近有效上报${selected ? '（全部版本）' : ''}：${esc(lastLatencyReport(latest))}${network && daily?.env === 'adx-jiuwen-test-7' ? ' · 含香港协议探针' : ''}</p>
+      <div class="trend-grid">${charts}</div></section>`;
+  }).join('');
   return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
-    <div class="lifecycle-charts-head">
-      <h3>全链路核心趋势</h3>
-      <span class="muted">颜色与编号对应上方时序图；非端云耗时分别展示均值、P50 和 P95</span>
-    </div>
-    <div class="trend-grid">${charts.join('')}</div>
-  </section>`;
+    <div class="lifecycle-charts-head"><h3>全链路核心趋势</h3><span class="muted">按日聚合 · 悬浮查看样本 n · 横向拖动缩放</span></div>
+    ${controls}<p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>${groups}</section>`;
 }
 
 function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
@@ -4730,6 +4723,7 @@ async function loadProductionMetrics() {
 async function loadEnvLatency() {
   const target = $('env-latency');
   if (!target) return;
+  const requestId = ++state.envRequestId;
   const environment = cloudEnvironment(location.search);
   // Two producers can publish this file. An old per-environment export has
   // the same schema but no anomaly block, and it can linger after the pooled
@@ -4744,6 +4738,7 @@ async function loadEnvLatency() {
       // A missing file simply leaves this candidate out.
     }
   }
+  if (requestId !== state.envRequestId) return;
   const freshDaily = newestEnvDaily(candidates, environment);
   state.envRefreshFailed = !freshDaily;
   // The freshest latency producer may not carry the independent SFS cache sample.
@@ -4990,16 +4985,19 @@ function cloudRequestSampleStatus(doc, today) {
   return { latest, lagDays, historical: lagDays > 1 };
 }
 
-// The report always uses the current Shanghai date, independently of chart ranges.
-function todayDailySummary(doc, today) {
-  const at = stream => (Array.isArray(stream?.days) ? stream.days : []).find(row => row?.date === today);
+// Select exactly this calendar day. Never fill a missing report with another day.
+function dailySummary(doc, date) {
+  const at = stream => (Array.isArray(stream?.days) ? stream.days : []).find(row => row?.date === date);
   const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
   const measured = value => Number.isFinite(value) && value >= 0 ? value : null;
   const stamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
   const retainedStreams = Array.isArray(doc?.retained_streams) ? doc.retained_streams : [];
-  const reply = doc?.reply_ttft_daily, legacy = doc?.cloud_reply_daily;
-  const hive = doc?.hive_daily, rpc = doc?.rpc_daily;
-  const replyDay = at(reply), legacyDay = at(legacy), hiveDay = at(hive), rpcDay = at(rpc), networkDay = at(doc);
+  const stream = (key, schema) => doc?.[key]?.schema === schema ? doc[key] : null;
+  const reply = stream('reply_ttft_daily', 'digitalmate/reply-ttft-daily@1');
+  const legacy = stream('cloud_reply_daily', 'digitalmate/cloud-reply-daily@1');
+  const hive = stream('hive_daily', 'digitalmate/hive-daily@1');
+  const replyDay = at(reply), legacyDay = at(legacy), hiveDay = at(hive);
+  const networkDay = doc?.schema === 'digitalmate/env-request-latency-daily@1' ? at(doc) : undefined;
   const meta = (stream, day, streamKey, missing) => {
     const network = streamKey === 'network';
     const coverage = network ? (doc?.network_coverage || {}) : (stream?.coverage || {});
@@ -5014,25 +5012,40 @@ function todayDailySummary(doc, today) {
     // producer must not make a retained network or reply measurement look fresh.
     const observedAt = (network ? stamp(day?.network_observed_at) : null) || stamp(day?.observed_at)
       || (network ? stamp(day?.telemetry_observed_at) : null)
-      || (!network && !day?.retained ? stamp(stream?.observed_at) : null);
+      || (day && !network && !day.retained ? stamp(stream?.observed_at) : null);
     return {
       observedAt,
       coverage: {
-        partial: Boolean(day && (day.date === today || day.partial || day.network_partial)),
+        partial: Boolean(day && (day.partial || day.network_partial)),
         retained: Boolean(day?.retained || stream?.retained || retainedStreams.includes(streamKey)),
         incomplete, missing, read, expected,
+        unit: count(coverage.read) === null && count(coverage.read_nodes) !== null ? '节点' : '工作区',
       },
     };
   };
   const rows = [];
   const timing = (key, label, value, stream, day, streamKey, source, sampleUnit, fields = ['mean_ms', 'p50_ms', 'p95_ms']) => {
     const n = count(value?.n);
+    const select = row => ['reply', 'database'].includes(streamKey) ? row?.metrics?.[key]
+      : row?.[key === 'quick_reply' ? 'quick_send' : key];
+    const lastDay = (Array.isArray(stream?.days) ? stream.days : [])
+      .filter(row => row?.date <= date && count(select(row)?.n) > 0)
+      .sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+    const lastSuccess = lastDay ? { date: lastDay.date, observedAt: meta(stream, lastDay, streamKey, false).observedAt } : null;
+    const metadata = meta(stream, day, streamKey, n === null);
+    const missingReason = n > 0 ? '' : n === 0 ? '无有效样本'
+      : metadata.coverage.incomplete || metadata.coverage.retained ? '采集不完整，未取得该指标'
+      : !day ? '该日未上报' : '该指标未上报';
+    const cohorts = streamKey === 'reply' ? Object.fromEntries(Object.entries(day?.metrics_by_version || {})
+      .filter(([, metrics]) => count(metrics?.[key]?.n) > 0).map(([version, metrics]) => [version, metrics[key]])) : {};
     rows.push({
-      key, label, n, unit: 'ms', source, sampleUnit,
+      key, label: CLOUD_LATENCY_METRICS.find(([metric]) => metric === key)?.[1] || label,
+      n, unit: 'ms', source, sampleUnit, lastSuccess, missingReason, cohorts,
       mean: n > 0 ? measured(value[fields[0]]) : null,
       p50: n > 0 ? measured(value[fields[1]]) : null,
       p95: n > 0 ? measured(value[fields[2]]) : null,
-      ...meta(stream, day, streamKey, n === null),
+      p99: n > 0 ? measured(value[fields[2].replace('95', '99')]) : null,
+      ...metadata,
     });
   };
   const quick = replyDay?.metrics?.quick_reply;
@@ -5042,8 +5055,6 @@ function todayDailySummary(doc, today) {
   } else {
     timing('quick_reply', 'BeeBou 快回复', quick, reply, replyDay, 'reply', '回复时序', '条用户输入');
   }
-  timing('normal_response', 'BeeBou 普通回复准备', legacyDay?.normal_response,
-    legacy, legacyDay, 'cloud_reply', '普通回复准备日志', '次普通回复');
   timing('normal_reply_bee', 'Bee 首字', replyDay?.metrics?.normal_reply_bee,
     reply, replyDay, 'reply', '回复时序', '个 Bee Run');
   timing('final_reply', 'Bee 最终答复', replyDay?.metrics?.final_reply,
@@ -5059,41 +5070,10 @@ function todayDailySummary(doc, today) {
       doc?.env === 'adx-jiuwen-test-7' ? '网络观测（含协议探针）' : '端云网络观测',
       '个校时帧', ['mean', 'p50', 'p95']);
   }
-  const counts = [];
-  for (const [key, label, field] of [
-    ['rpc_succeeded', 'RPC 成功尝试', 'succeeded'],
-    ['rpc_failed', 'RPC 失败尝试', 'failed'],
-    ['rpc_cancelled', 'RPC 取消尝试', 'cancelled'],
-  ]) {
-    const value = count(rpcDay?.[field]);
-    counts.push({ key, label, value, source: '应用 RPC', ...meta(rpc, rpcDay, 'rpc', value === null) });
-  }
-  const succeeded = count(rpcDay?.succeeded), failed = count(rpcDay?.failed);
-  const ended = succeeded !== null && failed !== null ? count(succeeded + failed) : null;
-  counts.push({
-    key: 'rpc_success_rate', label: 'RPC 已结束尝试成功率', n: ended,
-    value: ended > 0 ? succeeded / ended * 100 : null, unit: '%', source: '应用 RPC',
-    ...meta(rpc, rpcDay, 'rpc', ended === null),
-  });
-  for (const [key, label, field] of [
-    ['hive_user_inputs', 'Hive 用户输入', 'user_inputs'],
-    ['hive_runs_started', 'Hive 启动 Run', 'runs_started'],
-    ['hive_failure_attempts', 'Hive 失败尝试', 'failure_attempts'],
-  ]) {
-    const value = count(hiveDay?.counts?.[field]);
-    counts.push({ key, label, value, source: 'Hive', ...meta(hive, hiveDay, 'database', value === null) });
-  }
-  const observations = [stamp(doc?.generated_at), stamp(doc?.updated_at),
-    ...[reply, legacy, hive, rpc].map(stream => stamp(stream?.observed_at)),
-    ...rows.map(row => row.observedAt), ...counts.map(row => row.observedAt)].filter(Boolean);
-  observations.sort((a, b) => Date.parse(a) - Date.parse(b));
-  return {
-    date: today, environment: doc?.env, observedAt: observations.at(-1) || null, rows, counts,
-    hasData: rows.some(row => row.n > 0) || counts.some(row => row.value !== null),
-  };
+  return { date, environment: doc?.env, rows, hasData: rows.some(row => row.n > 0) };
 }
 
-function todayDailySummaryHtml(summary) {
+function dailySummaryHtml(summary) {
   const duration = value => value === null ? '—'
     : value >= 1000 ? (value / 1000).toFixed(2) + ' s' : Number(value.toFixed(1)) + ' ms';
   const coverage = item => {
@@ -5104,97 +5084,87 @@ function todayDailySummaryHtml(summary) {
     if (item.coverage.retained) flags.push('保留样本');
     if (item.coverage.incomplete) flags.push('采集覆盖不完整');
     if (item.coverage.read !== null && item.coverage.expected !== null) {
-      flags.push('读取 ' + item.coverage.read + ' / ' + item.coverage.expected + ' 工作区');
+      flags.push('读取 ' + item.coverage.read + ' / ' + item.coverage.expected + ' ' + item.coverage.unit
+        + (item.coverage.expected > 0 ? '（' + Math.round(item.coverage.read / item.coverage.expected * 100) + '%）' : ''));
     }
     return flags.join(' · ');
   };
   const time = item => item.observedAt
     ? '<time datetime="' + esc(item.observedAt) + '">' + esc(fmtDateTime(item.observedAt)) + '</time>'
     : '采集时间未知';
-  const rows = summary.rows.map(item => '<tr data-daily-metric="' + esc(item.key) + '">'
+  const available = summary.rows.filter(item => item.n > 0);
+  const compactRows = available.map(item => '<tr data-daily-metric="' + esc(item.key) + '">'
+    + '<th scope="row">' + esc(item.label) + '</th><td class="daily-primary">' + duration(item.p50) + '</td>'
+    + '<td>' + fmtCount(item.n) + '</td><td>' + esc(latencyStatus(item))
+    + '</td></tr>').join('');
+  const rows = summary.rows.map(item => '<tr data-daily-detail="' + esc(item.key) + '">'
     + '<th scope="row">' + esc(item.label) + '<small>' + esc(item.source) + ' · ' + esc(item.sampleUnit)
-    + '</small><small class="daily-coverage">' + esc(coverage(item)) + '</small></th>'
-    + '<td>' + duration(item.mean) + '</td><td>' + duration(item.p50) + '</td><td>' + duration(item.p95) + '</td>'
+    + '</small><small class="daily-coverage">' + esc(coverage(item)) + '</small>'
+    + (!(item.n > 0) ? '<small>' + esc(item.missingReason) + ' · 最近上报：' + esc(lastLatencyReport(item)) + '</small>' : '') + '</th>'
+    + '<td>' + duration(item.mean) + '</td><td>' + duration(item.p50) + '</td><td>' + duration(item.p95) + '</td><td>' + duration(item.p99) + '</td>'
     + '<td>' + fmtCount(item.n) + '</td><td class="daily-observed">' + time(item) + '</td></tr>').join('');
-  const counts = summary.counts.map(item => '<div class="daily-count" data-daily-count="' + esc(item.key) + '">'
-    + '<dt>' + esc(item.label) + '</dt><dd>' + (item.value === null ? '—'
-      : item.unit === '%' ? item.value.toFixed(1) + '%' : fmtCount(item.value)) + '</dd>'
-    + '<small>' + esc(coverage(item)) + '</small><small>' + time(item) + '</small></div>').join('');
-  const lastRead = summary.observedAt ? '最近采集 ' + fmtDateTime(summary.observedAt) : '采集时间未知';
-  return '<section class="daily-today" aria-label="当天实际数据">'
-    + '<p class="daily-freshness">' + esc(summary.date) + ' 00:00 起 · 北京时间 · ' + esc(lastRead)
-    + '。当天仍在累计，各指标按各自采集时间展示。</p>'
-    + (summary.hasData ? '' : '<p class="daily-empty" role="status">当天暂无已采集数据；历史数据不会填入当天总览。</p>')
-    + '<div class="daily-table-scroll" role="region" aria-label="当天时延指标表，可横向滚动" tabindex="0">'
-    + '<table class="daily-today-table"><caption>当天时延与有效样本</caption>'
+  return '<section class="daily-yesterday" aria-label="昨日实际数据">'
+    + '<p class="daily-freshness">北京时间 00:00–24:00 · 与下方核心指标同口径</p>'
+    + (available.length ? '<div class="daily-table-scroll"><table class="daily-table daily-compact-table">'
+    + '<thead><tr><th scope="col">指标</th><th scope="col">P50</th><th scope="col">样本 n</th><th scope="col">状态</th></tr></thead>'
+    + '<tbody>' + compactRows + '</tbody></table></div>' : '<p class="daily-empty" role="status">昨日核心指标暂无已采集数据。</p>')
+    + '<details class="daily-details"><summary>缺样本与采集说明'
+    + (available.length < summary.rows.length ? '（' + (summary.rows.length - available.length) + ' 项缺样本）' : '') + '</summary>'
+    + '<div class="daily-table-scroll" role="region" aria-label="昨日详细时延指标表，可横向滚动" tabindex="0">'
+    + '<table class="daily-table daily-detail-table"><caption>昨日时延与采集覆盖</caption>'
     + '<thead><tr><th scope="col">指标 / 覆盖情况</th><th scope="col">均值</th><th scope="col">P50</th>'
-    + '<th scope="col">P95</th><th scope="col">样本 n</th><th scope="col">采集时间（北京时间）</th></tr></thead>'
+    + '<th scope="col">P95</th><th scope="col">P99</th><th scope="col">样本 n</th><th scope="col">采集时间（北京时间）</th></tr></thead>'
     + '<tbody>' + rows + '</tbody></table></div>'
-    + '<dl class="daily-counts" aria-label="当天调用与失败计数">' + counts + '</dl>'
-    + '<p class="daily-note">— 表示暂无有效数据，不计为 0。RPC 成功率 = 成功 /（成功 + 失败），取消另列；'
-    + 'RPC 按已观测尝试计数，不代表 Bee 任务成功率。Hive 失败尝试可含重试。各项样本量不可相加。</p>'
-    + (summary.environment === 'adx-jiuwen-test-7'
-      ? '<p class="daily-note">test-7 网络观测包含香港协议探针，不代表手机用户网络耗时。模型侧现网网关统计不计入本日报。</p>' : '')
-    + '</section>';
+    + '<p class="daily-note">— 表示暂无有效数据，不计为 0。各项样本量不可相加。'
+    + (summary.environment === 'adx-jiuwen-test-7' ? '网络含香港协议探针，不代表手机用户网络耗时。' : '') + '</p>'
+    + '</details></section>';
+}
+
+function latencyStatus(item) {
+  if (!(item.n > 0)) return item.missingReason;
+  const flags = [];
+  if (item.p50 === null) flags.push('缺 P50');
+  if (item.n < 10) flags.push('小样本');
+  if (item.coverage.partial || item.coverage.incomplete) flags.push('覆盖不完整');
+  if (item.coverage.retained) flags.push('保留样本');
+  return flags.join(' · ') || '已上报';
+}
+
+function lastLatencyReport(item) {
+  const last = item.lastSuccess;
+  return last ? last.date + ' · ' + (last.observedAt ? fmtDateTime(last.observedAt) : '采集时间未知') : '暂无记录';
 }
 
 function dailyBrief(doc, today) {
-  const rows = key => Array.isArray(doc?.[key]?.days) ? doc[key].days : [];
-  const reply = rows('reply_ttft_daily'), legacy = rows('cloud_reply_daily'), hive = rows('hive_daily');
-  const network = Array.isArray(doc?.days) ? doc.days : [], rpc = rows('rpc_daily');
-  const dates = [...new Set([...reply, ...legacy, ...hive, ...network, ...rpc].map(row => row?.date)
-    .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today))].sort();
-  const date = dates.at(-1);
-  if (!date) return { date: '', sentences: ['响应耗时尚无可读样本，暂不能判断变化。', '调度与端云时延尚无可比数据，等待采集。', '失败情况尚无当日覆盖，缺失不代表零失败。'] };
-  const previous = new Date(Date.parse(date + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
-  const at = (items, day) => items.find(row => row.date === day);
-  const metric = (items, day, key) => ({ row: at(items, day), value: at(items, day)?.metrics?.[key] });
-  const quick = day => {
-    const current = metric(reply, day, 'quick_reply');
-    return current.value?.n > 0 ? { ...current, source: 'reply_ttft' }
-      : { row: at(legacy, day), value: at(legacy, day)?.quick_send, source: 'quick_send_wall' };
-  };
-  const describe = (label, current, before, unit = 's', field = 'p50_ms') => {
-    const value = current.value, baseline = before.value;
-    if (!(value?.n > 0) || !Number.isFinite(value[field])) return `${label} P50 尚缺样本`;
-    const formatted = (value[field] / (unit === 's' ? 1000 : 1)).toFixed(unit === 's' ? 2 : 1);
-    const lead = `${label} P50 ${formatted}${unit}（n=${value.n}）`;
-    if (date === today || current.row?.partial || before.row?.partial || current.row?.network_partial || before.row?.network_partial)
-      return `${lead}，当日或覆盖不完整，暂不判趋势`;
-    if (!(baseline?.n >= 10 && value.n >= 10) || !Number.isFinite(baseline[field]) || baseline[field] <= 0 || current.source !== before.source)
+  const date = addDays(today, -1);
+  const current = dailySummary(doc, date), previous = dailySummary(doc, addDays(date, -1));
+  const describe = (key, label, unit = 's') => {
+    const item = current.rows.find(row => row.key === key);
+    const before = previous.rows.find(row => row.key === key);
+    if (!(item.n > 0) || item.p50 === null) return `${label} P50 尚缺样本`;
+    const formatted = (item.p50 / (unit === 's' ? 1000 : 1)).toFixed(unit === 's' ? 2 : 1);
+    const lead = `${label} P50 ${formatted}${unit}（n=${item.n}）`;
+    if ([item, before].some(row => row.coverage.partial || row.coverage.incomplete || row.coverage.retained))
+      return `${lead}，覆盖不完整，暂不判趋势`;
+    if (!(item.n >= 10 && before.n >= 10 && before.p50 > 0) || item.source !== before.source)
       return `${lead}，相邻日同口径样本不足，暂不判趋势`;
-    const delta = (value[field] / baseline[field] - 1) * 100;
+    const delta = (item.p50 / before.p50 - 1) * 100;
     return `${lead}，较前日${Math.abs(delta) < .05 ? '持平' : `${delta > 0 ? '上升' : '下降'} ${Math.abs(delta).toFixed(1)}%`}`;
   };
-  const quickText = describe('快回', quick(date), quick(previous));
-  const finalText = describe('最终答复', metric(reply, date, 'final_reply'), metric(reply, previous, 'final_reply'));
-  const queueText = describe('Bee 调度', metric(hive, date, 'bee_queue_wait'), metric(hive, previous, 'bee_queue_wait'));
-  const net = day => ({ row: at(network, day), value: at(network, day)?.uplink_send, source: at(network, day)?.source });
-  const networkText = describe('上行', net(date), net(previous), 'ms', 'p50');
-  const currentRpc = at(rpc, date), currentHive = at(hive, date);
-  const valid = value => Number.isSafeInteger(value) && value >= 0;
-  let failureText = '应用 RPC 结果尚无当日覆盖，缺失不代表零失败';
-  if (valid(currentRpc?.failed) && valid(currentRpc?.succeeded) && valid(currentRpc?.cancelled)) {
-    const total = currentRpc.failed + currentRpc.succeeded;
-    const old = at(rpc, previous);
-    failureText = `已观测应用 RPC 失败 ${currentRpc.failed} / ${total} 次、取消 ${currentRpc.cancelled} 次`;
-    if (date !== today && !currentRpc.partial && !old?.partial && valid(old?.failed))
-      failureText += `，失败次数较前日${currentRpc.failed === old.failed ? '持平' : `${currentRpc.failed > old.failed ? '增加' : '减少'} ${Math.abs(currentRpc.failed - old.failed)} 次`}`;
-    else failureText += '，覆盖尚不足以判断失败趋势';
-  }
-  if (valid(currentHive?.counts?.failure_attempts)) failureText += `；Hive 另有 ${currentHive.counts.failure_attempts} 次失败尝试`;
-  return { date, sentences: [`${date === today ? '当日截至采集时' : date}：${quickText}；${finalText}。`, `${queueText}；${networkText}。`, `${failureText}。`] };
+  return { date, sentences: [
+    `${date}：${describe('quick_reply', '快回')}；${describe('final_reply', '最终答复')}。`,
+    `${describe('bee_queue_wait', 'Bee 调度')}；${describe('uplink_send', '上行', 'ms')}。`,
+  ] };
 }
 
 function dailyBriefHtml(doc, today) {
-  const summary = todayDailySummary(doc, today);
+  const summary = dailySummary(doc, addDays(today, -1));
   const brief = dailyBrief(doc, today);
   const environment = doc?.env === 'adx-jiuwen-test-7' ? 'test-7' : '现网';
-  const trendDate = brief.date ? '最新样本日 ' + brief.date + (brief.date === today ? '' : ' · 历史数据') : '暂无样本日';
-  return '<h3>Daily 日报 <span class="daily-date">' + environment + ' · ' + esc(today) + ' · 当天数据</span></h3>'
-    + todayDailySummaryHtml(summary)
-    + '<section class="daily-trend-summary" aria-label="趋势摘要"><h4>观察与趋势 <span>' + esc(trendDate) + '</span></h4>'
-    + brief.sentences.map(sentence => '<p>' + esc(sentence) + '</p>').join('') + '</section>';
+  return '<h3>日报 <span class="daily-date">' + environment + ' · ' + esc(summary.date) + ' · 昨日</span></h3>'
+    + dailySummaryHtml(summary)
+    + '<details class="daily-trend-summary"><summary>较前日变化</summary>'
+    + brief.sentences.map(sentence => '<p>' + esc(sentence) + '</p>').join('') + '</details>';
 }
 
 function renderEnv() {
@@ -5357,6 +5327,8 @@ function handleRangeClick(event) {
   if (!button || button.disabled) return;
   const value = Number(button.dataset.range);
   state.rangeDays = Number.isFinite(value) && value > 0 ? value : 0;
+  state.cloudTrend.start = '';
+  state.cloudTrend.end = '';
   renderHeader();
   renderModels();
 }
@@ -5402,6 +5374,13 @@ $('model-trends').addEventListener('click', (event) => {
 });
 
 function handleCloudMetricClick(event) {
+  if (event.target.closest('[data-cloud-zoom-reset]')) {
+    state.cloudTrend.start = '';
+    state.cloudTrend.end = '';
+    hideChartHover();
+    renderEnv();
+    return;
+  }
   const traceButton = event.target.closest('[data-trace-id]');
   if (traceButton) {
     const analysis = $('version-analysis');
@@ -5435,11 +5414,34 @@ function handleCloudMetricClick(event) {
 $('env-latency').addEventListener('click', handleCloudMetricClick);
 $('version-analysis')?.addEventListener('click', handleCloudMetricClick);
 $('env-latency')?.addEventListener('change', event => {
+  const query = event.target.closest('[data-cloud-trend]');
+  if (query) {
+    state.cloudTrend[query.dataset.cloudTrend] = query.value;
+    hideChartHover();
+    void loadEnvLatency();
+    return;
+  }
   const control = event.target.closest('[data-chart-version]');
   if (!control) return;
   state.chartVersions[control.dataset.chartVersion] = control.value;
   renderEnv();
 });
+$('env-latency')?.addEventListener('submit', event => {
+  const form = event.target.closest('#cloud-trend-query');
+  if (!form) return;
+  event.preventDefault();
+  const { start, end } = form.elements;
+  if (start.value && end.value && start.value > end.value) {
+    end.setCustomValidity('结束日期不能早于起始日期');
+    end.reportValidity();
+    return;
+  }
+  state.cloudTrend.start = start.value;
+  state.cloudTrend.end = end.value;
+  hideChartHover();
+  void loadEnvLatency();
+});
+$('env-latency')?.addEventListener('input', event => event.target.setCustomValidity?.(''));
 $('version-analysis')?.addEventListener('click', (event) => {
   const button = event.target.closest('[data-analysis-view]');
   if (button) setAnalysisView(button.dataset.analysisView);
@@ -5564,7 +5566,58 @@ function showChartHover(zone, clientX, clientY) {
   chartTooltip.style.top = `${Math.max(10, top)}px`;
 }
 
+let cloudZoom = null;
+function cloudZoomX(svg, clientX) {
+  const box = svg.getBoundingClientRect();
+  return Math.max(Number(svg.dataset.plotLeft), Math.min(Number(svg.dataset.plotRight),
+    (clientX - box.left) / box.width * svg.viewBox.baseVal.width));
+}
+
+document.addEventListener('pointerdown', event => {
+  const svg = event.target.closest?.('svg[data-cloud-zoom]');
+  if (!svg || event.button !== 0) return;
+  const dates = JSON.parse(svg.dataset.cloudDates);
+  if (dates.length < 2) return;
+  cloudZoom = { svg, dates, start: cloudZoomX(svg, event.clientX), clientX: event.clientX, pointerId: event.pointerId };
+  svg.setPointerCapture(event.pointerId);
+});
+document.addEventListener('pointerup', event => {
+  if (!cloudZoom || cloudZoom.pointerId !== event.pointerId) return;
+  const { svg, dates, start, clientX } = cloudZoom;
+  cloudZoom = null;
+  svg.querySelector('.zoom-selection').hidden = true;
+  if (Math.abs(clientX - event.clientX) < 8) return;
+  const end = cloudZoomX(svg, event.clientX);
+  const index = value => Math.round((value - Number(svg.dataset.plotLeft))
+    / (Number(svg.dataset.plotRight) - Number(svg.dataset.plotLeft)) * (dates.length - 1));
+  state.cloudTrend.start = dates[index(Math.min(start, end))];
+  state.cloudTrend.end = dates[index(Math.max(start, end))];
+  hideChartHover();
+  renderEnv();
+});
+document.addEventListener('pointercancel', () => {
+  if (cloudZoom) cloudZoom.svg.querySelector('.zoom-selection').hidden = true;
+  cloudZoom = null;
+});
+document.addEventListener('focusin', event => {
+  if (!event.target.matches?.('.hover-zone')) return;
+  const box = event.target.getBoundingClientRect();
+  showChartHover(event.target, box.left + box.width / 2, box.top);
+});
+document.addEventListener('focusout', event => {
+  if (event.target.matches?.('.hover-zone')) hideChartHover();
+});
+
 document.addEventListener('pointermove', (event) => {
+  if (cloudZoom) {
+    const end = cloudZoomX(cloudZoom.svg, event.clientX);
+    const selection = cloudZoom.svg.querySelector('.zoom-selection');
+    selection.setAttribute('x', Math.min(end, cloudZoom.start));
+    selection.setAttribute('width', Math.abs(end - cloudZoom.start));
+    selection.hidden = false;
+    hideChartHover();
+    return;
+  }
   const zone = event.target.closest?.('.hover-zone');
   if (!zone) {
     hideChartHover();

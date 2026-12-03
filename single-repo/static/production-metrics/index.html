@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
-    <link rel="stylesheet" href="style.css?v=20261203.2" />
+    <link rel="stylesheet" href="style.css?v=20261203.3" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -75,7 +75,7 @@
               <div><dt>BeeBou 快回复 / 普通回复</dt><dd>消息进入 HiveTurnStartup 至快回发送回调返回（<code>quick_reply</code>）或普通回复准备好返回（<code>normal_response</code>）</dd></div>
               <div><dt>Bee 首字 / 最终答复</dt><dd>原始用户输入进入 HiveTurnStartup 至 Bee 首条流式增量（<code>normal_reply_bee</code>）或最终提交答复出云（<code>final_reply</code>）</dd></div>
             </dl>
-            <p class="section-note">只展示已有样本。旧流式请求耗时、首吐字与 ReAct 保留在历史指标中；工具、网络与模型用量分别统计，详细口径见各图表说明。</p>
+            <p class="section-note">核心指标固定展示；缺样本时显示原因与最近有效上报。日报摘取相同指标的昨日数据，P50 与尾延迟分图。</p>
           </div>
         </header>
 
@@ -226,10 +226,10 @@
 
     <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
-    <script src="release-timeline.js?v=20261203.2" defer></script>
-    <script src="test7-analysis.js?v=20261203.2" defer></script>
-    <script src="app.js?v=20261203.2" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261203.2"></script>
+    <script src="release-timeline.js?v=20261203.3" defer></script>
+    <script src="test7-analysis.js?v=20261203.3" defer></script>
+    <script src="app.js?v=20261203.3" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261203.3"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>

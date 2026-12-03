@@ -11,6 +11,14 @@ collector = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(collector)
 
 class ProductionTraceTests(unittest.TestCase):
+    def test_network_p99_uses_its_own_frame_population(self):
+        usage = collector.new_usage()
+        usage['network']['uplink_send'] = list(range(1, 101))
+        day = collector.request_daily_metrics([], '2026-12-02', '2026-12-03T00:00:00Z', False, usage)
+        self.assertEqual(day['uplink_send']['p99'], 99)
+        self.assertEqual(day['uplink_send']['p95'], 95)
+        self.assertEqual(day['downlink_terminal'], {'n': 0})
+
     def test_model_timeout_never_treats_user_body_as_a_request_identifier(self):
         now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
         line = now.strftime('%Y-%m-%d %H:%M:%S') + ' | llm | default_trace_id | ERROR | ' + json.dumps({
