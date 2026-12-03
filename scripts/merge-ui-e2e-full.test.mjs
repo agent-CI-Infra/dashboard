@@ -7,7 +7,9 @@ import {
   buildErrorEntry,
   merge,
   redact,
+  safeLogsZipPath,
   safeReportPath,
+  safeUid,
 } from './merge-ui-e2e-full.mjs'
 
 function sampleJob() {
@@ -73,7 +75,12 @@ function sampleJob() {
             dimensions: { accuracy: 9.5, latency: 8.9 },
           },
           metrics: { e2e_median_ms: 4200, first_feedback_median_ms: 900 },
-          artifacts: { proxy_web_url: '/i/dm-01/runs/run_01/web/index.html' },
+          uid: 'dm-01__run_01',
+          artifacts: {
+            central_web_url: '/runs/dm-01__run_01/web/index.html',
+            central_logs_zip_url: '/api/runs/dm-01__run_01/download/logs.zip',
+            proxy_web_url: '/i/dm-01/runs/run_01/web/index.html',
+          },
         },
         {
           run_id: 'run_02',
@@ -159,12 +166,26 @@ test('beijingDay converts UTC ISO timestamps to Asia/Shanghai calendar dates', (
   assert.equal(beijingDay('not-a-date'), null)
 })
 
-test('redact scrubs secret-looking tokens and safeReportPath rejects unsafe URLs', () => {
+test('redact scrubs secret-looking tokens and path validators prefer central paths while rejecting unsafe URLs', () => {
   assert.ok(!redact('Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9').includes('eyJ'))
   assert.ok(!redact('key ghp_1234567890abcdef1234567890').includes('ghp_'))
-  assert.equal(safeReportPath('/i/dm-01/runs/run_01/web/index.html', 'dm-01', 'run_01'), '/i/dm-01/runs/run_01/web/index.html')
-  assert.equal(safeReportPath('javascript:alert(1)', 'dm-03', 'run_03'), '/i/dm-03/runs/run_03/web/index.html')
+  assert.equal(safeUid('dm-01__run_01', 'dm-01', 'run_01'), 'dm-01__run_01')
+  assert.equal(safeUid('', 'dm-02', 'run_02'), 'dm-02__run_02')
+  assert.equal(safeUid('../bad__run', '../bad', 'run'), '')
+  assert.equal(
+    safeReportPath('/i/dm-01/runs/run_01/web/index.html', 'dm-01', 'run_01', '/runs/dm-01__run_01/web/index.html'),
+    '/runs/dm-01__run_01/web/index.html',
+  )
+  assert.equal(safeReportPath('/i/dm-01/runs/run_01/web/index.html', 'dm-01', 'run_01'), '/runs/dm-01__run_01/web/index.html')
+  assert.equal(safeReportPath('/i/dm-01/runs/run_01/web/index.html', '', ''), '/i/dm-01/runs/run_01/web/index.html')
+  assert.equal(safeReportPath('javascript:alert(1)', 'dm-03', 'run_03'), '/runs/dm-03__run_03/web/index.html')
   assert.equal(safeReportPath('https://evil.example/x', '../bad', 'run'), '')
+  assert.equal(
+    safeLogsZipPath('/api/runs/dm-01__run_01/download/logs.zip', '', 'dm-01', 'run_01'),
+    '/api/runs/dm-01__run_01/download/logs.zip',
+  )
+  assert.equal(safeLogsZipPath('javascript:alert(1)', '', 'dm-03', 'run_03'), '/api/runs/dm-03__run_03/download/logs.zip')
+  assert.equal(safeLogsZipPath('https://evil.example/x', '', '../bad', 'run'), '')
 })
 
 test('buildEntry aggregates strict pass rate, checkpoints, AI scores/dimensions, latency, and startup', () => {
@@ -205,13 +226,19 @@ test('buildEntry aggregates strict pass rate, checkpoints, AI scores/dimensions,
     total: 3,
     elapsedS: 185,
   })
+  assert.equal(entry.cases[0].uid, 'dm-01__run_01')
+  assert.equal(entry.cases[0].reportPath, '/runs/dm-01__run_01/web/index.html')
+  assert.equal(entry.cases[0].logsZipPath, '/api/runs/dm-01__run_01/download/logs.zip')
   assert.equal(entry.cases[0].verdict, '')
   assert.equal(entry.cases[1].statusBadge, 'STEP_OK/CP_FAIL')
+  assert.equal(entry.cases[1].reportPath, '/runs/dm-02__run_02/web/index.html')
+  assert.equal(entry.cases[1].logsZipPath, '/api/runs/dm-02__run_02/download/logs.zip')
   assert.deepEqual(entry.cases[1].failedCheckpoints, ['文件内容完整'])
   assert.ok(!entry.cases[1].verdict.includes('sk-secret'))
   assert.equal(entry.cases[2].outcome, 'blocked')
   assert.ok(!entry.cases[2].blockedReason.includes('eyJ'))
-  assert.equal(entry.cases[2].reportPath, '/i/dm-03/runs/run_03/web/index.html')
+  assert.equal(entry.cases[2].reportPath, '/runs/dm-03__run_03/web/index.html')
+  assert.equal(entry.cases[2].logsZipPath, '/api/runs/dm-03__run_03/download/logs.zip')
 })
 
 test('merge deduplicates by runId+attempt, orders newest-first, and preserves union catalog', () => {

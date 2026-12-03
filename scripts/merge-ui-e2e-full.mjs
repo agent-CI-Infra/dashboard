@@ -24,7 +24,12 @@ export const MAX_RUNS = 90
 const TIME_ZONE = 'Asia/Shanghai'
 
 const SECRET_RE = /\b(?:gh[pousr]_[A-Za-z0-9_]{16,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,})\b/gi
-const SAFE_REPORT_PATH_RE = /^\/i\/[A-Za-z0-9._-]+\/runs\/[A-Za-z0-9._-]+\/web\/index\.html$/
+const SAFE_ID_RE = /^(?!.*\.\.)[A-Za-z0-9._-]+$/
+const SAFE_UID_RE = /^(?!.*\.\.)[A-Za-z0-9._-]+__[A-Za-z0-9._-]+$/
+const SAFE_CENTRAL_REPORT_PATH_RE = /^(?!.*\.\.)\/runs\/[A-Za-z0-9._-]+__[A-Za-z0-9._-]+\/web\/index\.html$/
+const SAFE_LEGACY_REPORT_PATH_RE = /^(?!.*\.\.)\/i\/[A-Za-z0-9._-]+\/runs\/[A-Za-z0-9._-]+\/web\/index\.html$/
+const SAFE_CENTRAL_LOGS_ZIP_PATH_RE = /^(?!.*\.\.)\/api\/runs\/[A-Za-z0-9._-]+__[A-Za-z0-9._-]+\/download\/logs\.zip$/
+const SAFE_LEGACY_LOGS_ZIP_PATH_RE = /^(?!.*\.\.)\/i\/[A-Za-z0-9._-]+\/api\/runs\/[A-Za-z0-9._-]+\/download\/logs\.zip$/
 
 function parseArgs(argv) {
   const out = {}
@@ -93,16 +98,46 @@ export function beijingDay(iso) {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
-export function safeReportPath(rawPath, instanceId, execRunId) {
-  const candidate = String(rawPath || '').trim()
-  if (SAFE_REPORT_PATH_RE.test(candidate)) return candidate
+export function safeUid(rawUid, instanceId, execRunId) {
+  const candidate = String(rawUid || '').trim()
+  if (SAFE_UID_RE.test(candidate)) return candidate
   const inst = String(instanceId || '').trim()
   const run = String(execRunId || '').trim()
-  if (inst && run) {
-    const derived = `/i/${inst}/runs/${run}/web/index.html`
-    if (SAFE_REPORT_PATH_RE.test(derived)) return derived
+  if (SAFE_ID_RE.test(inst) && SAFE_ID_RE.test(run)) {
+    const derived = `${inst}__${run}`
+    if (SAFE_UID_RE.test(derived)) return derived
   }
   return ''
+}
+
+export function safeReportPath(rawPath, instanceId, execRunId, centralPath = '') {
+  const central = String(centralPath || '').trim()
+  if (SAFE_CENTRAL_REPORT_PATH_RE.test(central)) return central
+  const candidate = String(rawPath || '').trim()
+  if (SAFE_CENTRAL_REPORT_PATH_RE.test(candidate)) return candidate
+  const uid = safeUid('', instanceId, execRunId)
+  if (SAFE_LEGACY_REPORT_PATH_RE.test(candidate)) {
+    // Prefer centralized Control Plane archive path when instanceId + execRunId are valid;
+    // keep validated legacy proxy path otherwise.
+    return uid ? `/runs/${uid}/web/index.html` : candidate
+  }
+  if (uid) return `/runs/${uid}/web/index.html`
+  return ''
+}
+
+export function safeLogsZipPath(centralPath, legacyPath, instanceId, execRunId) {
+  const central = String(centralPath || '').trim()
+  if (SAFE_CENTRAL_LOGS_ZIP_PATH_RE.test(central)) return central
+  const uid = safeUid('', instanceId, execRunId)
+  if (uid) return `/api/runs/${uid}/download/logs.zip`
+  const legacy = String(legacyPath || '').trim()
+  if (SAFE_LEGACY_LOGS_ZIP_PATH_RE.test(legacy)) return legacy
+  return ''
+}
+
+function safePoolJobId(raw) {
+  const id = String(raw || '').trim()
+  return SAFE_ID_RE.test(id) ? id : ''
 }
 
 function safeControlPlaneUrl(raw) {
@@ -269,7 +304,9 @@ export function buildEntry({ job, startup = null, run, controlPlaneUrl = DEFAULT
 
     const blockedReason = outcome === 'blocked' ? redact(item?.blocked_reason || '', 180) : ''
     const verdict = outcome === 'pass' ? '' : redact(ev.verdict || '', 180)
-    const reportPath = safeReportPath(item?.artifacts?.proxy_web_url, instanceId, execRunId)
+    const uid = safeUid(item?.uid, instanceId, execRunId)
+    const reportPath = safeReportPath(item?.artifacts?.proxy_web_url, instanceId, execRunId, item?.artifacts?.central_web_url)
+    const logsZipPath = safeLogsZipPath(item?.artifacts?.central_logs_zip_url, item?.artifacts?.proxy_logs_zip_url, instanceId, execRunId)
 
     return {
       id,
@@ -278,6 +315,7 @@ export function buildEntry({ job, startup = null, run, controlPlaneUrl = DEFAULT
       tags,
       instanceId,
       execRunId,
+      uid,
       outcome,
       statusBadge,
       stepsPassed,
@@ -293,6 +331,7 @@ export function buildEntry({ job, startup = null, run, controlPlaneUrl = DEFAULT
       failedCheckpoints,
       verdict,
       reportPath,
+      logsZipPath,
     }
   })
 
@@ -383,7 +422,7 @@ export function buildEntry({ job, startup = null, run, controlPlaneUrl = DEFAULT
     createdAt,
     day,
     url: String(run?.html_url || ''),
-    poolJobId: String(job?.id || ''),
+    poolJobId: safePoolJobId(job?.id),
     controlPlaneUrl: safeControlPlaneUrl(controlPlaneUrl),
     suite: extractSuiteFromTitle(job?.title),
     scheduling: String(job?.kind || 'dynamic_suite'),
