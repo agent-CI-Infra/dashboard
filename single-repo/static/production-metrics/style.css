@@ -2857,10 +2857,20 @@ h1 {
 .cloud-trend-filters > summary { width: fit-content; margin-left: auto; color: var(--muted); font-size: 14px; cursor: pointer; }
 .chart-version-note { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
 .build-version-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; color: var(--muted); font-size: 13px; }
-.build-version-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 4px 9px;
+.build-version-chip, .build-version-all { display: inline-flex; align-items: center; max-width: 100%; min-height: 36px; padding: 5px 10px;
   border: 1px solid var(--line); border-radius: 6px;
-  background: var(--panel); color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
+  background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; overflow-wrap: anywhere; cursor: pointer; }
+.build-version-chip { border-inline-start: 5px solid var(--build-color); }
 .build-version-chip::before { content: attr(data-marker-label); margin-right: 7px; color: var(--muted); }
+.build-version-legend button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--ink); font-weight: 650; }
+.build-version-legend button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.build-version-bands { pointer-events: none; }
+.build-version-band[data-build-kind="single"], .build-version-band[data-build-kind="unknown"] {
+  fill: var(--build-color); fill-opacity: 0.1;
+}
+.build-mixed-base { fill: var(--muted); fill-opacity: 0.04; }
+.build-mixed-hatch { fill: none; stroke: var(--muted); stroke-width: 1; stroke-opacity: 0.2; }
+.build-version-divider { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.45; }
 .cloud-version-key { margin: 6px 0 14px; color: var(--muted); font-size: 13px; }
 .latency-layer.version-series .trend-series { stroke: var(--build-color); }
 .latency-layer.version-series .trend-dot { fill: var(--build-color); }
@@ -2886,6 +2896,7 @@ h1 {
 .lifecycle-charts .env-trend .chart-note { display: block; font-size: 13px; color: var(--muted); }
 .lifecycle-charts .release-legend { font-size: 14px; }
 @media (max-width: 640px) {
+  .build-version-chip, .build-version-all { min-height: 44px; }
   .cloud-trend-controls > label { flex: 1 1 140px; min-width: 0; }
   .cloud-trend-controls input, .cloud-trend-controls select { width: 100%; min-width: 0; }
 }

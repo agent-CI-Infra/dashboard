@@ -62,5 +62,14 @@
     return id === 'unknown' ? '样本未关联构建版本' : `${label(id)}\n构建标识：${id}`;
   }
 
-  globalThis.DigitalMateBuildVersions = Object.freeze({ label, detail, register, registerReleases });
+  function color(value) {
+    const id = String(value || 'unknown');
+    if (id === 'unknown') return 'var(--unknown)';
+    const colors = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#56b4e9', '#5e4fa2', '#bc5090'];
+    let hash = 2166136261;
+    for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+    return colors[hash % colors.length];
+  }
+
+  globalThis.DigitalMateBuildVersions = Object.freeze({ label, detail, color, register, registerReleases });
 })();

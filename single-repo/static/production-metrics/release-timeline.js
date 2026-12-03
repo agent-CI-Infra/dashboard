@@ -3,6 +3,7 @@
   'use strict';
   const DAY = 86400000;
   const UNKNOWN = '发布版本未知';
+  let patternId = 0;
 
   function normalize(snapshot) {
     const sources = [snapshot?.sections?.ops?.data?.releases?.items, snapshot?.releases];
@@ -36,7 +37,77 @@
       tags, periods, events };
   }
 
-  function decorate(root, releases) {
+  // Counts describe observations on a day, never the order or time of deployments.
+  function buildPhase(entries, total) {
+    const counts = new Map();
+    for (const entry of Array.isArray(entries) ? entries : []) {
+      if (typeof entry?.version !== 'string' || !entry.version || !Number.isSafeInteger(entry.n) || entry.n <= 0) continue;
+      counts.set(entry.version, (counts.get(entry.version) || 0) + entry.n);
+    }
+    const counted = [...counts.values()].reduce((sum, n) => sum + n, 0);
+    if (Number.isSafeInteger(total) && total > counted) {
+      counts.set('unknown', (counts.get('unknown') || 0) + total - counted);
+    }
+    const versions = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([version, n]) => ({ version, n }));
+    const kind = !versions.length ? 'empty' : versions.length > 1 || versions[0].version === 'mixed'
+      ? 'mixed' : versions[0].version === 'unknown' ? 'unknown' : 'single';
+    return { kind, versions, key: JSON.stringify(versions.map(row => row.version)) };
+  }
+
+  function setTip(zone, text) {
+    zone.dataset.tip = text;
+    zone.dataset.timelineTip = text;
+    if (zone.hasAttribute('aria-label')) zone.setAttribute('aria-label', text.replace(/\n/g, '；'));
+  }
+
+  function decorateBuilds(svg, zones, svgElement) {
+    const bands = svgElement('g', { class: 'build-version-bands', 'aria-hidden': 'true' });
+    const mixedPatternId = `observed-build-mixed-${++patternId}`;
+    let hasPattern = false;
+    let previous = null;
+    for (const zone of zones) {
+      let entries;
+      try { entries = JSON.parse(zone.dataset.buildVersions || '[]'); } catch { entries = []; }
+      const current = buildPhase(entries, Number(zone.dataset.buildTotal));
+      if (current.kind === 'empty') { previous = null; continue; }
+      const names = current.versions.map(({ version, n }) => {
+        const label = globalThis.DigitalMateBuildVersions?.label(version) || (version === 'unknown' ? '版本未关联' : version);
+        return `${label}（n=${n}）`;
+      });
+      setTip(zone, `${zone.dataset.releaseBaseTip}\n当日观测构建：${current.kind === 'mixed' ? '多版本并存；' : ''}${names.join('；')}`
+        + '\n背景表示观测日区段，非切版时刻；不推定同日各构建的先后顺序');
+      const x = Number(zone.getAttribute('x')), y = Number(zone.getAttribute('y'));
+      const width = Number(zone.getAttribute('width')), height = Number(zone.getAttribute('height'));
+      const band = svgElement('rect', { x, y, width, height, class: 'build-version-band',
+        'data-date': zone.dataset.date, 'data-build-kind': current.kind });
+      if (current.kind === 'mixed') {
+        if (!hasPattern) {
+          const defs = svgElement('defs', {});
+          const pattern = svgElement('pattern', { id: mixedPatternId, patternUnits: 'userSpaceOnUse', width: 12, height: 12 });
+          pattern.append(svgElement('rect', { width: 12, height: 12, class: 'build-mixed-base' }));
+          pattern.append(svgElement('path', { d: 'M-3,3L3,-3M0,12L12,0M9,15L15,9', class: 'build-mixed-hatch' }));
+          defs.append(pattern);
+          bands.append(defs);
+          hasPattern = true;
+        }
+        band.style.fill = `url(#${mixedPatternId})`;
+      } else {
+        const version = current.versions[0].version;
+        band.setAttribute('data-build-version', version);
+        band.style.setProperty('--build-color', globalThis.DigitalMateBuildVersions?.color(version) || 'var(--unknown)');
+      }
+      bands.append(band);
+      const date = Date.parse(`${zone.dataset.date}T00:00:00+08:00`);
+      if (previous && date - previous.date === DAY && current.key !== previous.key) {
+        bands.append(svgElement('line', { x1: x, x2: x, y1: y, y2: y + height,
+          class: 'build-version-divider', 'data-date': zone.dataset.date }));
+      }
+      previous = { key: current.key, date };
+    }
+    if (bands.children.length) svg.prepend(bands);
+  }
+
+  function decorate(root, releases = []) {
     const doc = root.ownerDocument;
     const svgElement = (tag, attributes) => {
       const element = doc.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -44,25 +115,34 @@
       return element;
     };
     for (const svg of root.querySelectorAll('svg.trend-chart')) {
-      // Cohort charts opt in to publication context explicitly; it never
-      // replaces the actual build identities carried by their data points.
-      if (svg.hasAttribute('data-sample-builds') && svg.dataset.releaseContext !== 'publication') continue;
-      if (!releases.length) continue;
       const zones = [...svg.querySelectorAll('.hover-zone[data-date]')];
-      if (!zones.length) continue;
-      svg.querySelector('.release-bands')?.remove();
+      svg.querySelectorAll('.release-bands, .build-version-bands').forEach(node => node.remove());
       svg.previousElementSibling?.matches('.release-legend') && svg.previousElementSibling.remove();
+      for (const zone of zones) {
+        // A caller may replace the base readout on an existing SVG. Preserve
+        // that update while keeping repeated decoration idempotent.
+        if (zone.dataset.timelineTip !== undefined && zone.dataset.tip !== zone.dataset.timelineTip) {
+          zone.dataset.releaseBaseTip = zone.dataset.tip;
+        }
+        zone.dataset.releaseBaseTip ??= zone.dataset.tip || '';
+        setTip(zone, zone.dataset.releaseBaseTip);
+      }
+      if (!zones.length) continue;
+      if (svg.hasAttribute('data-sample-builds')) {
+        decorateBuilds(svg, zones, svgElement);
+        continue;
+      }
+      if (!releases.length) continue;
       const bands = svgElement('g', { class: 'release-bands', 'aria-hidden': 'true' });
       const segments = [];
       const tags = new Set();
       for (const zone of zones) {
         const current = phase(zone.dataset.date, releases);
         current.tags.forEach((tag) => tags.add(tag));
-        zone.dataset.releaseBaseTip ??= zone.dataset.tip;
         const events = current.events.map((release) => `${release.tag} ${new Date(release.published + 8 * 3600000).toISOString().slice(11, 16)}`).join('；');
-        zone.dataset.tip = `${zone.dataset.releaseBaseTip}\n发布阶段：${current.label}`
+        setTip(zone, `${zone.dataset.releaseBaseTip}\n发布阶段：${current.label}`
           + (events ? `\n当日发布（北京时间）：${events}\n日聚合数据无法按发布时刻拆分` : '')
-          + '\n按发布时间标记，非请求实际部署版本';
+          + '\n按发布时间标记，非请求实际部署版本');
         const x = Number(zone.getAttribute('x'));
         const width = Number(zone.getAttribute('width'));
         for (const period of current.periods) {
@@ -100,5 +180,5 @@
     }
   }
 
-  globalThis.DigitalMateReleaseTimeline = { normalize, phase, decorate };
+  globalThis.DigitalMateReleaseTimeline = { normalize, phase, buildPhase, decorate };
 })();

@@ -46,6 +46,7 @@ function loadHelpers() {
     requestAnimationFrame() {},
   });
   ctx.window.parent = ctx.window;
+  vm.runInContext(readFileSync(new URL('../single-repo/static/production-metrics/build-versions.js', import.meta.url), 'utf8'), ctx);
   vm.runInContext(trimmed, ctx);
   return ctx;
 }
@@ -103,10 +104,10 @@ test('metric charts trim unrelated empty history while retaining internal gaps a
   assert.match(html,/绘图 2026-11-27 至 2026-11-29/);
   assert.doesNotMatch(html,/data-date="2026-11-01"/);
   assert.match(html,/data-date="2026-11-28"/);
-  assert.match(html,/trend-marker-diamond/);
+  assert.match(html,/data-percentile="p99"/);
   assert.match(html,/data-value="118968"/);
   assert.match(html,/P99 1m 59s/);
-  assert.match(html,/P95 为实线圆点，P99 为虚线菱形/);
+  assert.match(html,/P95 为实线，P99 为虚线/);
   vm.runInContext('state.cloudTrend.start="2026-11-01";state.cloudTrend.end="2026-11-29";',ctx);
   const explicit = queue(ctx.lifecycleChartsPanel(daily,scoped,0,'2026-12-03','2026-12-02'));
   assert.match(explicit,/绘图 2026-11-01 至 2026-11-29/);
@@ -142,7 +143,7 @@ test('P50 uses an independent axis even when tail latency is much higher', () =>
   assert.match(html, /n=14/);
 });
 
-test('Hive timings have a source-level version gap, not an invented unknown build', () => {
+test('Hive timings expose their unassociated build identity without inventing a release', () => {
   const ctx = loadHelpers();
   const bucket = value => ({ n: 1, mean_ms: value, p50_ms: value, p95_ms: value });
   const daily = { hive_daily: { schema: 'digitalmate/hive-daily@1', days: [
@@ -153,7 +154,9 @@ test('Hive timings have a source-level version gap, not an invented unknown buil
   const queue = html.match(/data-cloud-metric="bee_queue_wait">([\s\S]*?)<\/section>/)[1];
   assert.match(queue, /Hive 调度数据库样本尚未关联构建版本/);
   assert.match(queue, /n=1.*小样本/s);
-  assert.doesNotMatch(queue, /未标注版本|版本未标注|chart-build-label|chart-version-tools|云侧版本|▲|▼/);
+  assert.match(queue, /data-sample-builds="true"/);
+  assert.match(queue, /版本未关联/);
+  assert.doesNotMatch(queue, /data-release-context="publication"|chart-build-label|▲|▼/);
 });
 
 test('known build cohorts stay selectable and partial version coverage remains explicit', () => {
@@ -173,6 +176,36 @@ test('known build cohorts stay selectable and partial version coverage remains e
   const missing = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02');
   assert.match(missing, /已筛选缺少构建版本的样本/);
   assert.doesNotMatch(missing, /版本 unknown|按 unknown/);
+});
+
+test('unknown selection retains unassociated historical days alongside explicit unknown cohorts', () => {
+  const ctx = loadHelpers();
+  const bucket = (n, p50) => ({ n, mean_ms: p50, p50_ms: p50, p95_ms: p50 * 2 });
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
+    { date: '2026-12-01', metrics: { quick_reply: bucket(5, 100) } },
+    { date: '2026-12-02', metrics: { quick_reply: bucket(20, 250) }, metrics_by_version: {
+      buildA: { quick_reply: bucket(10, 200) }, unknown: { quick_reply: bucket(10, 300) },
+    } },
+  ] } };
+  const render = () => ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02')
+    .match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  vm.runInContext('state.chartVersions.quick = "unknown";', ctx);
+  const selected = render();
+  assert.match(selected, /data-date="2026-12-01" data-value="100" data-sample-n="5"/);
+  assert.match(selected, /data-date="2026-12-02" data-value="300" data-sample-n="10"/);
+  assert.match(selected, /有效日 2\/2 · n=15/);
+  assert.doesNotMatch(selected, /data-value="250"|data-build-version="buildA" data-percentile/);
+
+  // Older days can be the only unassociated samples; they still need a choice.
+  delete daily.reply_ttft_daily.days[1].metrics_by_version.unknown;
+  daily.reply_ttft_daily.days[1].metrics.quick_reply = bucket(10, 200);
+  vm.runInContext('state.chartVersions.quick = "";', ctx);
+  assert.match(render(), /data-build-choice="unknown"/);
+  vm.runInContext('state.chartVersions.quick = "unknown";', ctx);
+  const historical = render();
+  assert.match(historical, /data-date="2026-12-01" data-value="100" data-sample-n="5"/);
+  assert.doesNotMatch(historical, /data-date="2026-12-02" data-value=/);
+  assert.match(historical, /n=5/);
 });
 
 test('trend percentage requires adjacent complete days, enough samples and matching cohorts', () => {
@@ -222,9 +255,11 @@ test('same-day builds retain independent values and stable point shapes while co
   assert.deepEqual(mixed.map(({version,n,value}) => [version,n,value]), [['buildA',10,1000], ['buildB',20,3000]]);
   assert.match(html, /buildA · P50：1.0s（n=10）/);
   assert.match(html, /buildB · P50：3.0s（n=20）/);
-  assert.doesNotMatch(html, /build-version-bands/);
-  assert.match(html, /data-release-context="publication"/);
-  assert.match(html, /样本构建（点形）/);
+  assert.match(html, /data-sample-builds="true"/);
+  assert.match(html, /data-build-versions=/);
+  assert.doesNotMatch(html, /data-release-context="publication"/);
+  assert.match(html, /观测构建/);
+  assert.match(html, /data-build-choice="buildA"/);
   vm.runInContext('state.cloudTrend.start="2026-12-02";state.cloudTrend.end="2026-12-02";', ctx);
   assert(parts(render()).filter(row => row.version === 'buildA').every(row => row.marker === markers('buildA')[0]));
   vm.runInContext('state.chartVersions.quick="buildA";', ctx);
@@ -243,6 +278,27 @@ test('an unobserved version subset never borrows the overall day percentile', ()
   assert.match(html, /data-value="1000" data-sample-n="20"/);
   assert.doesNotMatch(html, /data-value="999"/);
   assert.match(html, /版本未关联 · P50：分位数未上报（n=10）/);
+});
+
+test('a selected build without the requested percentile keeps controls to recover from the empty chart', () => {
+  const ctx = loadHelpers();
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [{
+    date: '2026-12-02', metrics: { quick_reply: { n: 20, p50_ms: 100, p99_ms: 1000 } },
+    metrics_by_version: {
+      buildA: { quick_reply: { n: 10, p50_ms: 100 } },
+      buildB: { quick_reply: { n: 10, p50_ms: 200, p99_ms: 1000 } },
+    },
+  }] } };
+  const render = () => ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02')
+    .match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  vm.runInContext('state.cloudTrend.percentile = "p99"; state.chartVersions.quick = "buildA";', ctx);
+  const empty = render();
+  assert.match(empty, /P99.*未上报/s);
+  assert.match(empty, /class="build-version-all"/);
+  assert.match(empty, /data-build-choice="buildB"/);
+  assert.doesNotMatch(empty, /data-value="1000"/);
+  vm.runInContext('state.chartVersions.quick = "buildB";', ctx);
+  assert.match(render(), /data-value="1000" data-sample-n="10"/);
 });
 
 test('readable release names keep historical test builds distinct and raw IDs in details', () => {
@@ -270,7 +326,8 @@ test('readable release names keep historical test builds distinct and raw IDs in
     },
   }] } };
   const html = ctx.lifecycleChartsPanel(daily, {days:[]}, 0, '2026-12-03', '2026-12-02');
-  const chips = [...html.matchAll(/class="build-version-chip"[^>]*>([^<]+)<\/span>/g)].map(match => match[1]);
+  const chips = [...html.matchAll(/<button\b[^>]*class="[^"]*\bbuild-version-chip\b[^"]*"[^>]*>([\s\S]*?)<\/button>/g)]
+    .map(match => match[1].replace(/<[^>]*>/g, '').trim());
   assert(chips.includes('v0.1.13（测试构建1）'));
   assert(chips.includes('v0.1.13（测试构建2）'));
   assert(chips.every(label => !/[0-9a-f]{12}/.test(label)));
