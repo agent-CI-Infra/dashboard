@@ -10,10 +10,18 @@ name: Collect DigitalMate UI E2E Full
 # with Actions: read. Without the secret the job is a no-op.
 on:
   schedule:
-    # Nightly UI E2E starts at 16:00 UTC (00:00 Asia/Shanghai) and finishes in
-    # ~30-60 min. Poll every 2 hours so scheduled and manual runs reach the board
-    # promptly without redundant deploys.
-    - cron: '30 */2 * * *'
+    # Nightly UI E2E starts at 16:00 UTC (release_v0.1.13) and 18:00 UTC
+    # (release_v0.1.14), each finishing in ~35-55 min. Use off-peak minute :17
+    # as a fallback schedule alongside the hourly `workflow_run` heartbeat below.
+    - cron: '17 */2 * * *'
+  workflow_run:
+    # GitHub Actions heavily throttles `on.schedule` on this repository.
+    # Piggyback on the hourly `Collect DigitalMate cloud request metrics`
+    # heartbeat (driven by NetMon pushes on `digitalmate`) so completed
+    # `ui-e2e-full-nightly.yml` runs land on the board within <= 1 hour without
+    # manual intervention. When no new runs exist, this job is a ~15s no-op.
+    workflows: ['Collect DigitalMate cloud request metrics']
+    types: [completed]
   workflow_dispatch:
     inputs:
       run_id:
@@ -24,6 +32,10 @@ on:
         description: 'Optional branch filter when run_id is empty (empty = all branches)'
         type: string
         default: ''
+      recollect_all:
+        description: 'Re-merge recent completed runs even if already recorded in history.json'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,6 +47,7 @@ concurrency:
 
 jobs:
   collect:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -61,8 +74,9 @@ jobs:
         if: steps.token.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.DIGITALMATE_TOKEN }}
-          INPUT_RUN_ID: ${{ inputs.run_id }}
-          INPUT_BRANCH: ${{ inputs.branch }}
+          INPUT_RUN_ID: ${{ inputs.run_id || '' }}
+          INPUT_BRANCH: ${{ inputs.branch || '' }}
+          INPUT_RECOLLECT_ALL: ${{ inputs.recollect_all || false }}
         run: |
           set -euo pipefail
           repo=openJiuwen-ai/DigitalMate
@@ -83,7 +97,7 @@ jobs:
             fi
             jq -c '[.]' /tmp/target-run.json > /tmp/target-runs.json
           else
-            query="status=completed&per_page=12"
+            query="status=completed&per_page=20"
             if [ -n "$INPUT_BRANCH" ]; then
               query="$query&branch=$INPUT_BRANCH"
             fi
@@ -106,8 +120,8 @@ jobs:
             rid=$(jq -r '.id' /tmp/one-run.json)
             attempt=$(jq -r '.run_attempt // 1' /tmp/one-run.json)
 
-            # Skip already-collected data-bearing runs unless explicitly requested via run_id.
-            if [ -z "$INPUT_RUN_ID" ] && [ -f /tmp/ui-e2e-history.json ]; then
+            # Skip already-collected data-bearing runs unless explicitly requested via run_id or recollect_all.
+            if [ -z "$INPUT_RUN_ID" ] && [ "$INPUT_RECOLLECT_ALL" != "true" ] && [ -f /tmp/ui-e2e-history.json ]; then
               already=$(jq --arg rid "$rid" --arg att "$attempt" \
                 '[.runs[]? | select((.runId | tostring) == $rid and ((.attempt // 1) | tostring) == $att and ((.counts.executed // 0) > 0 or (.issues | length) > 0))] | length' \
                 /tmp/ui-e2e-history.json)

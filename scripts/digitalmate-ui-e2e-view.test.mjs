@@ -90,6 +90,7 @@ function makeHistory() {
         createdAt: '2026-12-02T16:30:00Z',
         day: '2026-12-03',
         url: 'https://github.com/openJiuwen-ai/DigitalMate/actions/runs/202',
+        poolJobId: 'pjob-20261202-222752-64684b',
         controlPlaneUrl: 'https://dm-eval.llmbots.co',
         deployBuilds: ['release_v0.1.13@bbbb222'],
         scenarioSource: { source: 'git', branch: 'release_v0.1.13', commit: 'bbbb222', path: 'tests/e2e/lab' },
@@ -102,9 +103,9 @@ function makeHistory() {
         instances: { 'dm-01': { runs: 2, pass: 1, fail: 1, blocked: 0, durationS: 90 } },
         issues: [],
         cases: [
-          { id: 'wf_chat_01', name: '基础对话', category: 'ui_e2e/chat', outcome: 'pass', statusBadge: 'PASS', stepsPassed: 2, stepsTotal: 2, cpPassed: 2, cpTotal: 2, cpFailed: 0, durationS: 30, aiScore: 9.1, reportPath: '/i/dm-01/runs/r1/web/index.html' },
-          { id: 'wf_file_03', name: '超大产物重试', category: 'ui_e2e/files', outcome: 'fail', statusBadge: 'FAIL', stepsPassed: 2, stepsTotal: 3, cpPassed: 1, cpTotal: 2, cpFailed: 1, durationS: 60, aiScore: 5.7, failedCheckpoints: ['重试覆盖成功'], verdict: '文件未刷新', reportPath: '/i/dm-01/runs/r2/web/index.html' },
-          { id: 'wf_mem_01', name: '多轮记忆', category: 'ui_e2e/conversation', outcome: 'blocked', statusBadge: 'BLOCKED', stepsPassed: 0, stepsTotal: 2, cpPassed: 1, cpTotal: 2, cpFailed: 1, durationS: 12, aiScore: null, blockedReason: 'Gateway 503', failedCheckpoints: [], verdict: '', reportPath: '/i/dm-02/runs/r3/web/index.html' },
+          { id: 'wf_chat_01', name: '基础对话', category: 'ui_e2e/chat', instanceId: 'dm-01', execRunId: 'r1', uid: 'dm-01__r1', outcome: 'pass', statusBadge: 'PASS', stepsPassed: 2, stepsTotal: 2, cpPassed: 2, cpTotal: 2, cpFailed: 0, durationS: 30, aiScore: 9.1, reportPath: '/runs/dm-01__r1/web/index.html' },
+          { id: 'wf_file_03', name: '超大产物重试', category: 'ui_e2e/files', instanceId: 'dm-01', execRunId: 'r2', outcome: 'fail', statusBadge: 'FAIL', stepsPassed: 2, stepsTotal: 3, cpPassed: 1, cpTotal: 2, cpFailed: 1, durationS: 60, aiScore: 5.7, failedCheckpoints: ['重试覆盖成功'], verdict: '文件未刷新', reportPath: '/i/dm-01/runs/r2/web/index.html' },
+          { id: 'wf_mem_01', name: '多轮记忆', category: 'ui_e2e/conversation', instanceId: 'dm-02', execRunId: 'r3', outcome: 'blocked', statusBadge: 'BLOCKED', stepsPassed: 0, stepsTotal: 2, cpPassed: 1, cpTotal: 2, cpFailed: 1, durationS: 12, aiScore: null, blockedReason: 'Gateway 503', failedCheckpoints: [], verdict: '', reportPath: '/i/dm-02/runs/r3/web/index.html' },
         ],
       },
       {
@@ -165,7 +166,12 @@ test('uiE2eFullSection detects regressions, recoveries, renders dual SVG charts,
   assert.match(html, /今日新增退化/)
   assert.match(html, /重试覆盖成功/)
   assert.match(html, /Gateway 503/)
-  assert.match(html, /https:\/\/dm-eval\.llmbots\.co\/i\/dm-01\/runs\/r2\/web\/index\.html/)
+  assert.match(html, /https:\/\/dm-eval\.llmbots\.co\/runs\?pool_job_id=pjob-20261202-222752-64684b/, 'top bar and daily table link directly to Control Plane batch history & logs')
+  assert.match(html, /https:\/\/dm-eval\.llmbots\.co\/runs\?pool_job_id=pjob-20261202-222752-64684b&amp;q=r2&amp;view=flat/, 'issue card links to Control Plane per-case logs')
+  assert.match(html, /https:\/\/dm-eval\.llmbots\.co\/runs\/dm-01__r1\/web\/index\.html/, 'central reportPath renders directly')
+  assert.match(html, /https:\/\/dm-eval\.llmbots\.co\/runs\/dm-01__r2\/web\/index\.html/, 'legacy reportPath upgrades to centralized Control Plane archive URL')
+  assert.match(html, /平台日志与报告 ↗/)
+  assert.match(html, /平台日志 ↗/)
   assert.doesNotMatch(html, /v0\.1\.19-beta2/, 'calendar-guessed plan version badge must not appear in UI E2E Full')
   assert.match(html, /release_v0\.1\.13@bbbb222/, 'real deploy build is shown')
   assert.match(html, /data-ue2e-branch-all/)
@@ -204,4 +210,26 @@ test('branch multi-select supports selecting one, multiple, or all branches', ()
   assert.match(dailyTable, /release_v0\.1\.13@bbbb222/)
   assert.match(dailyTable, /release_v0\.1\.14@cccc333/)
   assert.doesNotMatch(dailyTable, /main@aaaa111/)
+})
+
+test('same-day smoke run does not displace full ui_e2e_full.json run as headline', () => {
+  const history = makeHistory()
+  history.runs[0].suite = 'ui_e2e_full.json'
+  history.runs.unshift({
+    ...history.runs[0],
+    runId: 299,
+    runNumber: 9,
+    branch: 'agy/smoke-check',
+    suite: 'quick_qa_smoke.json',
+    createdAt: '2026-12-03T12:11:47Z',
+    day: '2026-12-03',
+    poolJobId: 'pjob-smoke-1',
+    counts: { expected: 1, executed: 1, pass: 0, fail: 1, blocked: 0, stepOk: 0, passRate: 0 },
+    cases: [history.runs[0].cases[1]],
+  })
+  const { uiE2eFullSection, uiE2eDailySeries } = loadUiE2eModule({ uiE2eFull: history })
+  const daily = uiE2eDailySeries(history.runs)
+  assert.equal(daily.desc[0].runId, 202, 'daily representative prefers full suite over same-day smoke run')
+  const html = uiE2eFullSection()
+  assert.match(html, /pjob-20261202-222752-64684b/, 'default headline shows full run')
 })

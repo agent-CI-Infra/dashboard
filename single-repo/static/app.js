@@ -1764,10 +1764,63 @@
   const uiE2eCatName = (cat) => UI_E2E_CAT_LABEL[cat] || String(cat || '未分类').replace(/^ui_e2e\//, '');
   const uiE2eDimName = (dim) => UI_E2E_DIM_LABEL[dim] || dim;
   const uiE2eIsDataRun = (r) => Boolean(r && ((r.counts?.executed || 0) > 0 || (Array.isArray(r.cases) && r.cases.length > 0)));
+  const uiE2eIsPrimaryRun = (r) => uiE2eIsDataRun(r) && (!r.suite || r.suite === 'ui_e2e_full.json');
+  const UI_E2E_SAFE_ID_RE = /^(?!.*\.\.)[A-Za-z0-9._-]+$/;
+  const UI_E2E_SAFE_UID_RE = /^(?!.*\.\.)[A-Za-z0-9._-]+__[A-Za-z0-9._-]+$/;
+  const UI_E2E_CENTRAL_REPORT_RE = /^(?!.*\.\.)\/runs\/[A-Za-z0-9._-]+__[A-Za-z0-9._-]+\/web\/index\.html$/;
+  const UI_E2E_LEGACY_REPORT_RE = /^(?!.*\.\.)\/i\/[A-Za-z0-9._-]+\/runs\/[A-Za-z0-9._-]+\/web\/index\.html$/;
+  const uiE2eControlPlaneBase = (run) => {
+    const base = String(run?.controlPlaneUrl || 'https://dm-eval.llmbots.co').trim().replace(/\/+$/, '');
+    return /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?$/.test(base) ? base : '';
+  };
+  const uiE2eCaseUid = (item) => {
+    const rawUid = String(item?.uid || '').trim();
+    if (UI_E2E_SAFE_UID_RE.test(rawUid)) return rawUid;
+    const inst = String(item?.instanceId || '').trim();
+    const execRun = String(item?.execRunId || '').trim();
+    if (UI_E2E_SAFE_ID_RE.test(inst) && UI_E2E_SAFE_ID_RE.test(execRun)) return `${inst}__${execRun}`;
+    const p = String(item?.reportPath || '').trim();
+    const cm = p.match(/^\/runs\/([A-Za-z0-9._-]+__[A-Za-z0-9._-]+)\/web\/index\.html$/);
+    if (cm && UI_E2E_SAFE_UID_RE.test(cm[1])) return cm[1];
+    const lm = p.match(/^\/i\/([A-Za-z0-9._-]+)\/runs\/([A-Za-z0-9._-]+)\/web\/index\.html$/);
+    if (lm && UI_E2E_SAFE_ID_RE.test(lm[1]) && UI_E2E_SAFE_ID_RE.test(lm[2])) return `${lm[1]}__${lm[2]}`;
+    return '';
+  };
+  const uiE2eExecRunId = (item) => {
+    const raw = String(item?.execRunId || '').trim();
+    if (UI_E2E_SAFE_ID_RE.test(raw)) return raw;
+    const uid = uiE2eCaseUid(item);
+    if (uid) {
+      const idx = uid.indexOf('__');
+      if (idx > 0) return uid.slice(idx + 2);
+    }
+    return '';
+  };
   const uiE2eReportHref = (run, item) => {
-    const base = String(run?.controlPlaneUrl || 'https://dm-eval.llmbots.co').replace(/\/+$/, '');
-    const p = String(item?.reportPath || '');
-    return /^https:\/\//.test(base) && /^\/i\/[A-Za-z0-9._-]+\/runs\/[A-Za-z0-9._-]+\/web\/index\.html$/.test(p) ? `${base}${p}` : '';
+    const base = uiE2eControlPlaneBase(run);
+    if (!base) return '';
+    const p = String(item?.reportPath || '').trim();
+    if (UI_E2E_CENTRAL_REPORT_RE.test(p)) return `${base}${p}`;
+    const uid = uiE2eCaseUid(item);
+    if (uid) return `${base}/runs/${uid}/web/index.html`;
+    if (UI_E2E_LEGACY_REPORT_RE.test(p)) return `${base}${p}`;
+    return '';
+  };
+  const uiE2ePoolRunsHref = (run) => {
+    const base = uiE2eControlPlaneBase(run);
+    if (!base) return '';
+    const pjob = String(run?.poolJobId || '').trim();
+    return UI_E2E_SAFE_ID_RE.test(pjob) ? `${base}/runs?pool_job_id=${encodeURIComponent(pjob)}` : `${base}/runs`;
+  };
+  const uiE2eCaseLogsHref = (run, item) => {
+    const base = uiE2eControlPlaneBase(run);
+    if (!base) return '';
+    const pjob = String(run?.poolJobId || '').trim();
+    const execRun = uiE2eExecRunId(item);
+    const params = [];
+    if (UI_E2E_SAFE_ID_RE.test(pjob)) params.push(`pool_job_id=${encodeURIComponent(pjob)}`);
+    if (execRun) params.push(`q=${encodeURIComponent(execRun)}`, 'view=flat');
+    return params.length ? `${base}/runs?${params.join('&')}` : '';
   };
   const uiE2eDelta = (curr, prev, { suffix = '', digits = 1, invert = false } = {}) => {
     if (curr == null || prev == null || !Number.isFinite(Number(curr)) || !Number.isFinite(Number(prev))) return '';
@@ -1792,7 +1845,7 @@
     const desc = [...byDay.entries()]
       .sort(([a], [b]) => b.localeCompare(a))
       .map(([day, dayRuns]) => {
-        const rep = dayRuns.find(uiE2eIsDataRun) || dayRuns[0];
+        const rep = dayRuns.find(uiE2eIsPrimaryRun) || dayRuns.find(uiE2eIsDataRun) || dayRuns[0];
         return { ...rep, day, dayRuns: dayRuns.length };
       });
     return { desc, asc: desc.slice().reverse() };
@@ -2038,12 +2091,13 @@
         const streak = diff.streaks.get(c.id) || 0;
         const isReg = diff.regressedIds.has(c.id);
         const href = uiE2eReportHref(currentRun, c);
+        const logsHref = uiE2eCaseLogsHref(currentRun, c);
         const cps = (c.failedCheckpoints || []).length
           ? `<div class="ue2e-issue-cps">${c.failedCheckpoints.map((cp) => `<span class="ue2e-cp-chip">${esc(cp)}</span>`).join('')}</div>`
           : '';
         const detail = isBlocked
-          ? (c.blockedReason || c.verdict || '环境或平台前置阻塞，详见执行报告')
-          : (c.verdict || (c.failedCheckpoints?.length ? '' : '步骤或检查点未通过，详见执行报告'));
+          ? (c.blockedReason || c.verdict || '环境或平台前置阻塞，详见平台报告与日志')
+          : (c.verdict || (c.failedCheckpoints?.length ? '' : '步骤或检查点未通过，详见平台报告与日志'));
         return `<article class="ue2e-issue-card ${isBlocked ? 'blocked' : 'fail'}">
           <div class="ue2e-issue-top">
             <div class="ue2e-issue-title">
@@ -2058,6 +2112,7 @@
               <span>检查点 ${c.cpPassed}/${c.cpTotal}</span>
               ${c.aiScore != null ? `<span>AI <b>${c.aiScore.toFixed(1)}</b></span>` : ''}
               ${c.instanceId ? `<code>${esc(c.instanceId)}</code>` : ''}
+              ${logsHref ? link(logsHref, '平台日志 ↗', ' class="btn small"') : ''}
               ${href ? link(href, '查看报告 ↗', ' class="btn small"') : ''}
             </div>
           </div>
@@ -2166,7 +2221,7 @@
         const mark = c.outcome === 'pass' ? '✓' : c.outcome === 'blocked' ? '!' : '✕';
         const tone = c.outcome === 'pass' ? 'good' : c.outcome === 'blocked' ? 'warn' : 'bad';
         const sub = c.aiScore != null ? c.aiScore.toFixed(1) : (c.durationS != null ? `${Math.round(c.durationS)}s` : '');
-        const href = uiE2eReportHref(r, c);
+        const href = uiE2eReportHref(r, c) || uiE2eCaseLogsHref(r, c);
         const detail = [
           `${r.day} · ${item.name} (${item.id})`,
           `结果：${c.statusBadge || c.outcome.toUpperCase()} · 步骤 ${c.stepsPassed}/${c.stepsTotal} · 检查点 ${c.cpPassed}/${c.cpTotal}`,
@@ -2175,7 +2230,7 @@
           c.blockedReason ? `阻塞原因：${c.blockedReason}` : '',
           (c.failedCheckpoints || []).length ? `失败检查点：${c.failedCheckpoints.join('；')}` : '',
           c.verdict ? `裁判摘要：${c.verdict}` : '',
-          href ? '点击打开 Control Plane 详细报告' : '',
+          href ? '点击打开测试平台报告与日志' : '',
         ].filter(Boolean).join('\n');
         const inner = `<span class="ue2e-mark ${tone}">${mark}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`;
         return `<td class="ue2e-cell ${c.outcome}">${href
@@ -2194,7 +2249,11 @@
       { key: 'day', label: '日期', render: (r) => `<span class="nowrap">${esc(r.day)}${String(r.runId) === String(currentRun?.runId) ? ` ${badge('当前', 'info')}` : ''}</span>` },
       { key: 'branch', label: '分支 / 提交', render: (r) => `<span class="nowrap"><code>${esc(r.branch || '—')}</code>${r.headSha ? ` <span class="muted mono">${esc(r.headSha.slice(0, 7))}</span>` : ''}</span>` },
       { key: 'deployBuilds', label: '部署构建', sortable: false, render: (r) => r.deployBuilds?.length ? `<code>${esc(r.deployBuilds.join(', '))}</code>` : '<span class="muted">—</span>' },
-      { key: 'runId', label: '运行', render: (r) => `${r.url ? link(r.url, `#${esc(r.runNumber || r.runId)}`) : `#${esc(r.runId)}`}${r.dayRuns > 1 ? ` <span class="muted">${r.dayRuns}轮</span>` : ''}` },
+      { key: 'runId', label: '运行 / 平台日志', render: (r) => {
+        const gha = r.url ? link(r.url, `#${esc(r.runNumber || r.runId)}`) : `#${esc(r.runId)}`;
+        const poolHref = uiE2ePoolRunsHref(r);
+        return `<span class="nowrap">${gha}${r.dayRuns > 1 ? ` <span class="muted">${r.dayRuns}轮</span>` : ''}${poolHref ? ` · ${link(poolHref, '平台日志 ↗')}` : ''}</span>`;
+      } },
       { key: 'passRate', label: '严格通过率', num: true, render: (r) => r.counts?.passRate == null ? '—' : `${ratioBar(r.counts.passRate, r.counts.passRate === 100 ? 'good' : r.counts.passRate >= 80 ? 'warn' : 'bad')}${pct(r.counts.passRate)}`, sort: (r) => r.counts?.passRate ?? -1 },
       { key: 'counts', label: 'PASS / FAIL / BLK', num: true, sortable: false, render: (r) => `<span class="nowrap"><span class="good-text">${n(r.counts?.pass)}</span> / <span class="${r.counts?.fail ? 'bad-text' : 'muted'}">${n(r.counts?.fail)}</span> / <span class="${r.counts?.blocked ? 'warn-text' : 'muted'}">${n(r.counts?.blocked)}</span></span>` },
       { key: 'cpRate', label: '检查点', num: true, render: (r) => r.checkpoints?.total ? `${pct(r.checkpoints.passRate)} <span class="muted">(${r.checkpoints.passed}/${r.checkpoints.total})</span>` : '—', sort: (r) => r.checkpoints?.passRate ?? -1 },
@@ -2251,7 +2310,7 @@
     const newest = branchRuns[0];
     const currentRun = view.runId
       ? branchRuns.find((r) => String(r.runId) === String(view.runId))
-      : (branchRuns.find(uiE2eIsDataRun) || newest);
+      : (branchRuns.find(uiE2eIsPrimaryRun) || branchRuns.find(uiE2eIsDataRun) || newest);
     const curDayIdx = dailyDesc.findIndex((r) => r.day === (currentRun?.day || scoreDay(currentRun?.createdAt)));
     const prevRun = (curDayIdx >= 0 ? dailyDesc.slice(curDayIdx + 1) : dailyDesc).find(uiE2eIsDataRun) || null;
     const diff = uiE2eAnalyzeDiff(currentRun, prevRun, dailyDesc);
@@ -2298,6 +2357,7 @@
         </div>`
       : '';
 
+    const poolRunsHref = uiE2ePoolRunsHref(currentRun);
     const controls = `<div class="ue2e-controls">
       <div class="ue2e-controls-left">
         <div class="ue2e-meta-line">
@@ -2305,7 +2365,7 @@
           <span>分支 <code>${esc(currentRun.branch || '—')}</code></span>
           <span>运行 ${currentRun.url ? link(currentRun.url, `#${esc(currentRun.runNumber || currentRun.runId)}`) : `#${esc(currentRun.runId)}`}</span>
           <span>${esc(shortDateTime(currentRun.createdAt))}</span>
-          ${currentRun.controlPlaneUrl ? link(currentRun.controlPlaneUrl, 'Control Plane ↗') : ''}
+          ${poolRunsHref ? link(poolRunsHref, currentRun.poolJobId ? '平台日志与报告 ↗' : '测试平台历史 ↗', ' class="btn small"') : ''}
         </div>
         <div class="ue2e-meta-sub muted">部署构建 <code>${esc(deployText)}</code> · 用例来源 <code>${esc(scSrcText)}</code>${currentRun.startup ? ` · 预热 ${currentRun.startup.ready}/${currentRun.startup.total} (${dur(currentRun.startup.elapsedS)}，不计入测试耗时)` : ''}</div>
       </div>
@@ -2598,7 +2658,7 @@
   }
 
   // ------------------------------------------------------------ shell
-  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261203.11#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
+  const DIGITALMATE_TABS = { 'production-metrics': './production-metrics/index.html?v=20261203.12#models', 'test-matrix': './test-matrix/index.html', bench: './bench/index.html', runners: './runners/index.html' };
   const activeTab = () => {
     const requested = location.hash.slice(1);
     const known = [...document.querySelectorAll('#tabs [data-tab]')].some(tab => (!tab.hidden || (!STATE.snap && DIGITALMATE_TABS[requested])) && tab.dataset.tab === requested);
