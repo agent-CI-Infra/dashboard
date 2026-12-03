@@ -34,7 +34,7 @@ test('current reply cards and curves use current samples independently of legacy
       if (!/^(index\.html|[a-z.-]+\.(css|js))$/.test(asset)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(`../single-repo/static/production-metrics/${asset}`, import.meta.url)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?env=production#models');
     const overview = page.locator('.timeline-overview');
     await overview.locator('.sequence-svg').waitFor();
     assert.equal(await overview.locator('.timeline-stage').count(), 3);

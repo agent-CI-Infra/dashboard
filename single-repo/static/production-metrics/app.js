@@ -40,7 +40,7 @@ const state = {
 const $ = (id) => document.getElementById(id);
 
 function cloudEnvironment(search = '') {
-  return new URLSearchParams(search).get('env') === 'test7' ? 'adx-jiuwen-test-7' : 'adx-jiuwen';
+  return new URLSearchParams(search).get('env') === 'production' ? 'adx-jiuwen' : 'adx-jiuwen-test-7';
 }
 
 function cloudDailyFiles(environment) {
@@ -4757,7 +4757,7 @@ async function loadEnvLatency() {
     ? 'test-7 测试环境 · 实际请求与工作区聚合；网络包含香港协议探针，用于验证采集链路，不代表手机用户网络耗时。下方模型网关统计仍为现网来源。'
     : '现网 adx-jiuwen · 不包含 test-7 测试样本。';
   if (!state.envDaily) {
-    target.innerHTML = '<p class="empty">当前环境尚无可用采集快照。</p>';
+    renderEnv();
     return;
   }
   // The per-environment GateWay / WorkSwarm table is parked for now; the daily
@@ -4990,6 +4990,154 @@ function cloudRequestSampleStatus(doc, today) {
   return { latest, lagDays, historical: lagDays > 1 };
 }
 
+// The report always uses the current Shanghai date, independently of chart ranges.
+function todayDailySummary(doc, today) {
+  const at = stream => (Array.isArray(stream?.days) ? stream.days : []).find(row => row?.date === today);
+  const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+  const measured = value => Number.isFinite(value) && value >= 0 ? value : null;
+  const stamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
+  const retainedStreams = Array.isArray(doc?.retained_streams) ? doc.retained_streams : [];
+  const reply = doc?.reply_ttft_daily, legacy = doc?.cloud_reply_daily;
+  const hive = doc?.hive_daily, rpc = doc?.rpc_daily;
+  const replyDay = at(reply), legacyDay = at(legacy), hiveDay = at(hive), rpcDay = at(rpc), networkDay = at(doc);
+  const meta = (stream, day, streamKey, missing) => {
+    const network = streamKey === 'network';
+    const coverage = network ? (doc?.network_coverage || {}) : (stream?.coverage || {});
+    const read = count(coverage.read) ?? count(coverage.read_nodes)
+      ?? (network ? count(doc?.readable_streams?.network) : null);
+    const expected = count(coverage.expected) ?? count(coverage.expected_nodes)
+      ?? (network ? count(doc?.coverage?.expected) : null);
+    const incomplete = Boolean(day?.network_partial || (read !== null && expected !== null && read < expected)
+      || ['missing', 'incomplete', 'transport_incomplete', 'read_errors', 'unresolved_bindings', 'failed']
+        .some(key => Number.isFinite(coverage[key]) && coverage[key] > 0));
+    // A retained row owns its original timestamp. A newer snapshot from another
+    // producer must not make a retained network or reply measurement look fresh.
+    const observedAt = (network ? stamp(day?.network_observed_at) : null) || stamp(day?.observed_at)
+      || (network ? stamp(day?.telemetry_observed_at) : null)
+      || (!network && !day?.retained ? stamp(stream?.observed_at) : null);
+    return {
+      observedAt,
+      coverage: {
+        partial: Boolean(day && (day.date === today || day.partial || day.network_partial)),
+        retained: Boolean(day?.retained || stream?.retained || retainedStreams.includes(streamKey)),
+        incomplete, missing, read, expected,
+      },
+    };
+  };
+  const rows = [];
+  const timing = (key, label, value, stream, day, streamKey, source, sampleUnit, fields = ['mean_ms', 'p50_ms', 'p95_ms']) => {
+    const n = count(value?.n);
+    rows.push({
+      key, label, n, unit: 'ms', source, sampleUnit,
+      mean: n > 0 ? measured(value[fields[0]]) : null,
+      p50: n > 0 ? measured(value[fields[1]]) : null,
+      p95: n > 0 ? measured(value[fields[2]]) : null,
+      ...meta(stream, day, streamKey, n === null),
+    });
+  };
+  const quick = replyDay?.metrics?.quick_reply;
+  if (!(count(quick?.n) > 0) && count(legacyDay?.quick_send?.n) > 0) {
+    timing('quick_reply', 'BeeBou 快回复', legacyDay.quick_send, legacy, legacyDay, 'cloud_reply',
+      '快回复日志（旧口径）', '次快回复');
+  } else {
+    timing('quick_reply', 'BeeBou 快回复', quick, reply, replyDay, 'reply', '回复时序', '条用户输入');
+  }
+  timing('normal_response', 'BeeBou 普通回复准备', legacyDay?.normal_response,
+    legacy, legacyDay, 'cloud_reply', '普通回复准备日志', '次普通回复');
+  timing('normal_reply_bee', 'Bee 首字', replyDay?.metrics?.normal_reply_bee,
+    reply, replyDay, 'reply', '回复时序', '个 Bee Run');
+  timing('final_reply', 'Bee 最终答复', replyDay?.metrics?.final_reply,
+    reply, replyDay, 'reply', '回复时序', '个 Bee Run');
+  timing('bee_queue_wait', 'Bee 调度等待', hiveDay?.metrics?.bee_queue_wait,
+    hive, hiveDay, 'database', 'Hive 调度', '个调度样本');
+  for (const [key, label] of [
+    ['uplink_send', '端云请求上行'],
+    ['downlink_first_text', '端云首字下行'],
+    ['downlink_terminal', '端云结束帧下行'],
+  ]) {
+    timing(key, label, networkDay?.[key], doc, networkDay, 'network',
+      doc?.env === 'adx-jiuwen-test-7' ? '网络观测（含协议探针）' : '端云网络观测',
+      '个校时帧', ['mean', 'p50', 'p95']);
+  }
+  const counts = [];
+  for (const [key, label, field] of [
+    ['rpc_succeeded', 'RPC 成功尝试', 'succeeded'],
+    ['rpc_failed', 'RPC 失败尝试', 'failed'],
+    ['rpc_cancelled', 'RPC 取消尝试', 'cancelled'],
+  ]) {
+    const value = count(rpcDay?.[field]);
+    counts.push({ key, label, value, source: '应用 RPC', ...meta(rpc, rpcDay, 'rpc', value === null) });
+  }
+  const succeeded = count(rpcDay?.succeeded), failed = count(rpcDay?.failed);
+  const ended = succeeded !== null && failed !== null ? count(succeeded + failed) : null;
+  counts.push({
+    key: 'rpc_success_rate', label: 'RPC 已结束尝试成功率', n: ended,
+    value: ended > 0 ? succeeded / ended * 100 : null, unit: '%', source: '应用 RPC',
+    ...meta(rpc, rpcDay, 'rpc', ended === null),
+  });
+  for (const [key, label, field] of [
+    ['hive_user_inputs', 'Hive 用户输入', 'user_inputs'],
+    ['hive_runs_started', 'Hive 启动 Run', 'runs_started'],
+    ['hive_failure_attempts', 'Hive 失败尝试', 'failure_attempts'],
+  ]) {
+    const value = count(hiveDay?.counts?.[field]);
+    counts.push({ key, label, value, source: 'Hive', ...meta(hive, hiveDay, 'database', value === null) });
+  }
+  const observations = [stamp(doc?.generated_at), stamp(doc?.updated_at),
+    ...[reply, legacy, hive, rpc].map(stream => stamp(stream?.observed_at)),
+    ...rows.map(row => row.observedAt), ...counts.map(row => row.observedAt)].filter(Boolean);
+  observations.sort((a, b) => Date.parse(a) - Date.parse(b));
+  return {
+    date: today, environment: doc?.env, observedAt: observations.at(-1) || null, rows, counts,
+    hasData: rows.some(row => row.n > 0) || counts.some(row => row.value !== null),
+  };
+}
+
+function todayDailySummaryHtml(summary) {
+  const duration = value => value === null ? '—'
+    : value >= 1000 ? (value / 1000).toFixed(2) + ' s' : Number(value.toFixed(1)) + ' ms';
+  const coverage = item => {
+    const flags = [];
+    if (item.coverage.missing) flags.push('暂无数据');
+    else if (item.n === 0) flags.push('无有效样本');
+    if (item.coverage.partial) flags.push('部分日');
+    if (item.coverage.retained) flags.push('保留样本');
+    if (item.coverage.incomplete) flags.push('采集覆盖不完整');
+    if (item.coverage.read !== null && item.coverage.expected !== null) {
+      flags.push('读取 ' + item.coverage.read + ' / ' + item.coverage.expected + ' 工作区');
+    }
+    return flags.join(' · ');
+  };
+  const time = item => item.observedAt
+    ? '<time datetime="' + esc(item.observedAt) + '">' + esc(fmtDateTime(item.observedAt)) + '</time>'
+    : '采集时间未知';
+  const rows = summary.rows.map(item => '<tr data-daily-metric="' + esc(item.key) + '">'
+    + '<th scope="row">' + esc(item.label) + '<small>' + esc(item.source) + ' · ' + esc(item.sampleUnit)
+    + '</small><small class="daily-coverage">' + esc(coverage(item)) + '</small></th>'
+    + '<td>' + duration(item.mean) + '</td><td>' + duration(item.p50) + '</td><td>' + duration(item.p95) + '</td>'
+    + '<td>' + fmtCount(item.n) + '</td><td class="daily-observed">' + time(item) + '</td></tr>').join('');
+  const counts = summary.counts.map(item => '<div class="daily-count" data-daily-count="' + esc(item.key) + '">'
+    + '<dt>' + esc(item.label) + '</dt><dd>' + (item.value === null ? '—'
+      : item.unit === '%' ? item.value.toFixed(1) + '%' : fmtCount(item.value)) + '</dd>'
+    + '<small>' + esc(coverage(item)) + '</small><small>' + time(item) + '</small></div>').join('');
+  const lastRead = summary.observedAt ? '最近采集 ' + fmtDateTime(summary.observedAt) : '采集时间未知';
+  return '<section class="daily-today" aria-label="当天实际数据">'
+    + '<p class="daily-freshness">' + esc(summary.date) + ' 00:00 起 · 北京时间 · ' + esc(lastRead)
+    + '。当天仍在累计，各指标按各自采集时间展示。</p>'
+    + (summary.hasData ? '' : '<p class="daily-empty" role="status">当天暂无已采集数据；历史数据不会填入当天总览。</p>')
+    + '<div class="daily-table-scroll" role="region" aria-label="当天时延指标表，可横向滚动" tabindex="0">'
+    + '<table class="daily-today-table"><caption>当天时延与有效样本</caption>'
+    + '<thead><tr><th scope="col">指标 / 覆盖情况</th><th scope="col">均值</th><th scope="col">P50</th>'
+    + '<th scope="col">P95</th><th scope="col">样本 n</th><th scope="col">采集时间（北京时间）</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody></table></div>'
+    + '<dl class="daily-counts" aria-label="当天调用与失败计数">' + counts + '</dl>'
+    + '<p class="daily-note">— 表示暂无有效数据，不计为 0。RPC 成功率 = 成功 /（成功 + 失败），取消另列；'
+    + 'RPC 按已观测尝试计数，不代表 Bee 任务成功率。Hive 失败尝试可含重试。各项样本量不可相加。</p>'
+    + (summary.environment === 'adx-jiuwen-test-7'
+      ? '<p class="daily-note">test-7 网络观测包含香港协议探针，不代表手机用户网络耗时。模型侧现网网关统计不计入本日报。</p>' : '')
+    + '</section>';
+}
+
 function dailyBrief(doc, today) {
   const rows = key => Array.isArray(doc?.[key]?.days) ? doc[key].days : [];
   const reply = rows('reply_ttft_daily'), legacy = rows('cloud_reply_daily'), hive = rows('hive_daily');
@@ -5039,9 +5187,14 @@ function dailyBrief(doc, today) {
 }
 
 function dailyBriefHtml(doc, today) {
+  const summary = todayDailySummary(doc, today);
   const brief = dailyBrief(doc, today);
   const environment = doc?.env === 'adx-jiuwen-test-7' ? 'test-7' : '现网';
-  return `<h3>Daily 日报 <span class="daily-date">${environment}${brief.date ? ` · ${esc(brief.date)}` : ''} · 最新样本日</span></h3>${brief.sentences.map(sentence => `<p>${esc(sentence)}</p>`).join('')}`;
+  const trendDate = brief.date ? '最新样本日 ' + brief.date + (brief.date === today ? '' : ' · 历史数据') : '暂无样本日';
+  return '<h3>Daily 日报 <span class="daily-date">' + environment + ' · ' + esc(today) + ' · 当天数据</span></h3>'
+    + todayDailySummaryHtml(summary)
+    + '<section class="daily-trend-summary" aria-label="趋势摘要"><h4>观察与趋势 <span>' + esc(trendDate) + '</span></h4>'
+    + brief.sentences.map(sentence => '<p>' + esc(sentence) + '</p>').join('') + '</section>';
 }
 
 function renderEnv() {
@@ -5054,7 +5207,7 @@ function renderEnv() {
   const slowSummary = $('analysis-slow-summary');
   if (!daily) {
     renderAnalysisLatencyDistributions(null);
-    target.innerHTML = '';
+    target.innerHTML = '<p class="empty">当前环境尚无可用采集快照。</p>';
     if (failures) failures.innerHTML = envFailureAnalysis(null);
     if (slowSummary) slowSummary.innerHTML = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? '' : envAnomaly(null);
     renderRequestTraces(null);
@@ -5469,7 +5622,7 @@ if (environmentPicker) {
   environmentPicker.addEventListener('change', () => {
     const next = new URL(location.href);
     if (environmentPicker.value === 'test7') next.searchParams.set('env', 'test7');
-    else next.searchParams.delete('env');
+    else next.searchParams.set('env', 'production');
     location.assign(next.href);
   });
 }

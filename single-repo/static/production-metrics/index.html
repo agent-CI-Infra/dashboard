@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
-    <link rel="stylesheet" href="style.css?v=20261203.1" />
+    <link rel="stylesheet" href="style.css?v=20261203.2" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -63,8 +63,8 @@
             <h2>云侧 Agent 调用指标</h2>
             <label>端到端指标环境
               <select id="cloud-environment" aria-label="端到端指标环境">
+                <option value="test7" selected>test-7 测试环境</option>
                 <option value="production">现网 adx-jiuwen</option>
-                <option value="test7">test-7 验证环境</option>
               </select>
             </label>
             <p id="cloud-environment-source" class="section-note" role="status"></p>
@@ -226,10 +226,10 @@
 
     <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
-    <script src="release-timeline.js?v=20261203.1" defer></script>
-    <script src="test7-analysis.js?v=20261203.1" defer></script>
-    <script src="app.js?v=20261203.1" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261203.1"></script>
+    <script src="release-timeline.js?v=20261203.2" defer></script>
+    <script src="test7-analysis.js?v=20261203.2" defer></script>
+    <script src="app.js?v=20261203.2" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261203.2"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>

@@ -90,7 +90,7 @@ export function spanBar(span, total) {
 
 export async function startArchive() {
   const host = document.getElementById('trajectory-archive');
-  if (new URLSearchParams(location.search).get('env') === 'test7') {
+  if (new URLSearchParams(location.search).get('env') !== 'production') {
     // Test-7 uses its independently scoped snapshot and renderer in test7-analysis.js.
     return;
   }

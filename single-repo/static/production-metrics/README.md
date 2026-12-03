@@ -1,5 +1,27 @@
 # DigitalMate production metrics view
 
+## Default environment and daily report
+
+The cloud view defaults to test-7, including links without an environment
+parameter. Only an explicit ?env=production selects production. The picker
+writes the selected environment into the URL; the separate trajectory archive
+uses the same rule and never loads production archives into the default view.
+
+Daily starts with the current Asia/Shanghai calendar day's absolute values:
+mean/P50/P95 and independent sample counts for replies, Bee scheduling and
+network timings, plus observed RPC outcomes and Hive counts. Each metric keeps
+its own observation time and coverage/retention flags. Missing or zero-sample
+latencies are unavailable; explicitly observed zero counters remain zero.
+RPC success rate is succeeded / (succeeded + failed), excluding cancellations.
+Test-7 network samples include protocol probes and do not represent phone-user
+network latency. Production model gateway metrics are not part of this report.
+
+The current-day table is independent of chart range selection. It never fills
+today with older rows, even if the snapshot was collected today. The existing
+three-sentence trend summary follows it with its own sample date and an
+explicit historical label when applicable. Failed or missing test-7 snapshots
+still render the current-day empty state without falling back to production.
+
 ## Model prefix-cache coverage
 
 The hourly SFS collection reads Beebou's workspace
