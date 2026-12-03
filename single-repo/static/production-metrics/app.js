@@ -2967,10 +2967,15 @@ function latestModelDate(history) {
 
 function busiestModel(history, names = benchmarkModelNames(history)) {
   const anchor = historyCompleteThrough(history) || latestModelDate(history);
-  let best = names[0] || null;
+  const series = names.map(name => ({ name, days: modelSeries(history, name) }));
+  // Old physical model identifiers can retain a large seven-day volume after
+  // routing changes. Prefer models with observations on the current anchor.
+  const active = series.filter(({ days }) => days.some(day => day.date >= anchor && day.calls > 0));
+  const candidates = active.length ? active : series;
+  let best = candidates[0]?.name || null;
   let bestCalls = -1;
-  for (const name of names) {
-    const calls = recentCallsForDays(modelSeries(history, name), anchor);
+  for (const { name, days } of candidates) {
+    const calls = recentCallsForDays(days, anchor);
     if (calls > bestCalls) {
       best = name;
       bestCalls = calls;
@@ -4122,6 +4127,14 @@ function renderModels() {
   const insights = $('model-insights');
   const compare = $('model-compare');
   const compareVersion = $('compare-version');
+  const freshness = $('model-freshness');
+  if (freshness) {
+    const selectedThrough = modelSeries(history, state.model).at(-1)?.date || '';
+    const allThrough = latestModelDate(history);
+    freshness.hidden = !selectedThrough || !allThrough || selectedThrough >= allThrough;
+    freshness.textContent = freshness.hidden ? ''
+      : `当前模型最近上报 ${selectedThrough}；其他模型已有 ${allThrough} 数据，可在上方切换。`;
+  }
   if (!names.length) {
     if (compareCurrent) compareCurrent.textContent = '';
     const empty =
@@ -4402,7 +4415,7 @@ function requestMetricsHtml(m) {
 
 function lookupErrorMessage(err) {
   if (err && err.message === 'gateway-auth')
-    return '网关鉴权失败：请检查访问凭据是否为 prod / adx-jiuwen 的有效 admin key。'
+    return '网关鉴权失败：请检查访问凭据是否为现网的有效 admin key。'
   if (err && err.name === 'AbortError') return '网关查询超时，请稍后重试。'
   return `网关查询失败：${esc(err && err.message ? err.message : '未知错误')}`
 }
@@ -4780,7 +4793,7 @@ async function loadEnvLatency() {
   const source = $('cloud-environment-source');
   if (source) source.textContent = environment === 'adx-jiuwen-test-7'
     ? 'test-7 测试环境 · 实际请求与工作区聚合；网络包含香港协议探针，用于验证采集链路，不代表手机用户网络耗时。下方模型网关统计仍为现网来源。'
-    : '现网 adx-jiuwen · 不包含 test-7 测试样本。';
+    : '现网 · 不包含 test-7 测试样本。';
   if (!state.envDaily) {
     renderEnv();
     return;

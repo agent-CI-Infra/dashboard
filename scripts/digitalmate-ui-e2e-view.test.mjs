@@ -36,7 +36,7 @@ function loadUiE2eModule(stateOverrides = {}) {
   const STATE = {
     snap: { repo: 'openJiuwen-ai/DigitalMate' },
     uiE2eFull: null,
-    uiE2eView: { branch: '', range: 14, runId: '', filter: 'all', category: '', q: '' },
+    uiE2eView: { branches: [], range: 14, runId: '', filter: 'all', category: '', q: '' },
     ...stateOverrides,
   }
 
@@ -166,6 +166,10 @@ test('uiE2eFullSection detects regressions, recoveries, renders dual SVG charts,
   assert.match(html, /重试覆盖成功/)
   assert.match(html, /Gateway 503/)
   assert.match(html, /https:\/\/dm-eval\.llmbots\.co\/i\/dm-01\/runs\/r2\/web\/index\.html/)
+  assert.doesNotMatch(html, /v0\.1\.19-beta2/, 'calendar-guessed plan version badge must not appear in UI E2E Full')
+  assert.match(html, /release_v0\.1\.13@bbbb222/, 'real deploy build is shown')
+  assert.match(html, /data-ue2e-branch-all/)
+  assert.match(html, /data-ue2e-branch-toggle="release_v0\.1\.13"/)
 
   // Filtering matrix to FAIL shows only wf_file_03
   STATE.uiE2eView.filter = 'fail'
@@ -173,4 +177,31 @@ test('uiE2eFullSection detects regressions, recoveries, renders dual SVG charts,
   const matrixPart = filteredHtml.slice(filteredHtml.indexOf('id="ui-e2e-matrix"'))
   assert.match(matrixPart, /wf_file_03/)
   assert.doesNotMatch(matrixPart, /<tr><th scope="row" class="ue2e-sc-col"><div class="ue2e-sc-name">基础对话/)
+})
+
+test('branch multi-select supports selecting one, multiple, or all branches', () => {
+  const history = makeHistory()
+  history.runs.push({
+    ...history.runs[1],
+    runId: 200,
+    runNumber: 0,
+    branch: 'release_v0.1.14',
+    createdAt: '2026-11-30T16:30:00Z',
+    day: '2026-12-01',
+    deployBuilds: ['release_v0.1.14@cccc333'],
+  })
+  history.runs[1] = { ...history.runs[1], branch: 'main', deployBuilds: ['main@aaaa111'] }
+
+  const { uiE2eFullSection, STATE } = loadUiE2eModule({ uiE2eFull: history })
+
+  // Select 2 of 3 branches simultaneously
+  STATE.uiE2eView.branches = ['release_v0.1.13', 'release_v0.1.14']
+  const multiHtml = uiE2eFullSection()
+  assert.match(multiHtml, /data-ue2e-branch-toggle="release_v0\.1\.13" aria-pressed="true"/)
+  assert.match(multiHtml, /data-ue2e-branch-toggle="release_v0\.1\.14" aria-pressed="true"/)
+  assert.match(multiHtml, /data-ue2e-branch-toggle="main" aria-pressed="false"/)
+  const dailyTable = multiHtml.slice(multiHtml.indexOf('id="t-ue2e-daily"'))
+  assert.match(dailyTable, /release_v0\.1\.13@bbbb222/)
+  assert.match(dailyTable, /release_v0\.1\.14@cccc333/)
+  assert.doesNotMatch(dailyTable, /main@aaaa111/)
 })

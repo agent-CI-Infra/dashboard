@@ -100,7 +100,7 @@ test('default test-7 works without production history and can switch explicitly 
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.9#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?v=20261203.10#models');
     await page.locator('#env-latency .timeline-stage').first().waitFor();
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
@@ -186,9 +186,10 @@ test('default test-7 works without production history and can switch explicitly 
     await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('现网'));
     const productionUrl = new URL(page.url());
     assert.equal(productionUrl.searchParams.get('env'), 'production');
-    assert.equal(productionUrl.searchParams.get('v'), '20261203.9');
+    assert.equal(productionUrl.searchParams.get('v'), '20261203.10');
     assert.equal(productionUrl.hash, '#models');
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'production');
+    assert.equal(await page.locator('#cloud-environment option[value="production"]').textContent(), '现网');
     assert.match(await page.locator('#cloud-daily-brief').innerText(), /现网/);
     assert(requested.some(path => path.endsWith('/production-request-latency-daily.json')));
     const productionReads = requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length;
