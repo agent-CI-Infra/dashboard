@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-03T17:26:00.369Z",
+  "updatedAt": "2026-12-03T17:27:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -304,11 +304,15 @@
       "conclusion": "failure",
       "st": {
         "runId": "ST-1796318207968-de228d",
-        "status": "passed",
+        "status": "failed",
         "mode": "artifact-versions",
         "runner": "digitalmate-win-st-01",
         "machine": "PC-20261103OHIZ",
-        "issues": [],
+        "issues": [
+          "ST 9/13: txt download, file-to-file, reset_detached_recovery, skill_default_generation failed; structured_choice now PASS.",
+          "Remaining failures are Bee dispatch results not linked to original submission (#3786); reset has no waiting_user.",
+          "E2E device not visible (hdc [Empty]); live-wire identity/artifact failed; component 4/4 PASS."
+        ],
         "liveWire": [
           {
             "suite": "artifact",
@@ -764,7 +768,8 @@
             "detail": "Production artifact projection, catalog and downloader verified"
           }
         ]
-      }
+      },
+      "branch": "release_v0.1.13"
     },
     {
       "runId": 47046807308,
