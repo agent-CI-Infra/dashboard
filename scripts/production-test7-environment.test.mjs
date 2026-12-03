@@ -374,7 +374,11 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
           { date: '2026-12-03', partial: true, metrics: { quick_reply: timing(99, 12345) } },
         ] },
       cloud_reply_daily: { schema: 'digitalmate/cloud-reply-daily@1', observed_at: '2026-12-01T10:00:00Z',
-        days: [{ date: '2026-12-01', observed_at: '2026-12-01T10:00:00Z', normal_response: timing(10, 3000) }] },
+        days: [
+          { date: '2026-11-01', quick_send: timing(30, 44000) },
+          { date: '2026-12-01', observed_at: '2026-12-01T10:00:00Z', normal_response: timing(10, 3000), quick_send: timing(20, 33000) },
+          { date: '2026-12-02', quick_send: timing(40, 55000) },
+        ] },
     };
     let reads = 0;
     await page.route('**/*', route => {
@@ -419,6 +423,10 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     assert.equal(await brief.locator('.daily-trend-summary').evaluate(node => node.open), true);
     assert.equal(await page.locator('[data-cloud-metric]').count(), 7);
     const quick = page.locator('[data-cloud-metric="quick_reply"]');
+    assert.match(await page.locator('.cloud-trend-window').innerText(), /2026-11-30 至 2026-12-03/);
+    assert.match(await quick.locator('.data-freshness').innerText(), /有效日 3\/4 · n=114/);
+    assert.equal(await quick.locator('.trend-dot[data-date="2026-12-01"], .trend-dot[data-date="2026-11-01"]').count(), 0);
+    assert.equal(await quick.locator('.trend-dot[data-value="33000"], .trend-dot[data-value="44000"], .trend-dot[data-value="55000"]').count(), 0);
     const axes = await quick.locator('svg').evaluateAll(nodes => nodes.map(node => Number(node.dataset.axisMax)));
     // The chart intentionally includes today's 12.345s sample; even that cannot share the tail axis.
     assert(axes[0] < 20000);
@@ -474,6 +482,9 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
     await page.getByRole('button', { name: '查询 / 刷新' }).click();
     await page.waitForFunction(() => document.querySelector('.cloud-trend-window').textContent.includes('2026-11-30 至 2026-12-02'));
     assert.equal(await quick.locator('.hover-zone').count(), 3, 'a missing calendar day stays visible');
+    const gapPath = await quick.locator('.trend-series').getAttribute('d');
+    assert.equal((gapPath.match(/M/g) || []).length, 2);
+    assert(!gapPath.includes('L'), 'legacy quick_send samples cannot fill a missing current TTFT day');
     assert(Number(await quick.locator('svg').getAttribute('data-axis-max')) < 2000);
     const svg = quick.locator('svg');
     await svg.scrollIntoViewIfNeeded();

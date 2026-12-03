@@ -30,10 +30,12 @@ test('yesterday, missing previous calendar day, partial coverage and small cohor
     assert.doesNotMatch(context.brief(d, '2026-12-03').sentences[0].split('；')[0], /下降|上升/);
   }
 });
-test('legacy quick wall-clock and TTFT sources are not compared', () => {
+test('legacy quick wall-clock data cannot supply the previous day of a current TTFT trend', () => {
   const d = doc(); d.reply_ttft_daily.days.shift();
-  d.cloud_reply_daily = { days: [{ date: '2026-12-01', quick_send: metric(2000) }] };
+  d.cloud_reply_daily = { schema: 'digitalmate/cloud-reply-daily@1',
+    days: [{ date: '2026-12-01', quick_send: metric(2000) }] };
   assert.match(context.brief(d, '2026-12-03').sentences[0], /同口径样本不足/);
+  assert.equal(context.dailySummary(d, '2026-12-01').rows.find(item => item.key === 'quick_reply').n, null);
   assert.equal(context.brief(null, '2026-12-03').sentences.length, 2);
 });
 
@@ -135,15 +137,22 @@ test('zero samples do not make zero latency or borrow another response category'
   assert.equal(row(summary, 'normal_reply_bee').p50, 8000);
 });
 
-test('same-day legacy quick reply fallback remains identifiable and does not replace other metrics', () => {
-  const daily = snapshot();
-  daily.reply_ttft_daily.days[0].metrics.quick_reply = timing(0, 0, 0, 0);
-  const summary = context.dailySummary(daily, today);
-  assert.equal(row(summary, 'quick_reply').p50, 800);
-  assert.equal(row(summary, 'quick_reply').observedAt, daily.cloud_reply_daily.observed_at);
-  assert.notEqual(row(summary, 'quick_reply').source,
-    row(context.dailySummary(snapshot(), today), 'quick_reply').source);
-  assert.equal(row(summary, 'final_reply').p50, 20000);
+test('same-day legacy quick replies cannot fill a missing or zero-sample current metric', () => {
+  for (const n of [0, null]) {
+    const daily = snapshot();
+    if (n === 0) daily.reply_ttft_daily.days[0].metrics.quick_reply = timing(0, 0, 0, 0);
+    else delete daily.reply_ttft_daily.days[0].metrics.quick_reply;
+    const before = JSON.stringify(daily);
+    const summary = context.dailySummary(daily, today);
+    const quick = row(summary, 'quick_reply');
+    assert.deepEqual([quick.n, quick.mean, quick.p50, quick.p95, quick.p99], [n, null, null, null, null]);
+    assert.equal(quick.source, '回复时序');
+    assert.equal(quick.observedAt, daily.reply_ttft_daily.observed_at);
+    assert.equal(quick.lastSuccess, null);
+    assert.equal(row(summary, 'final_reply').p50, 20000);
+    assert.doesNotMatch(context.dailySummaryHtml(summary), /data-daily-metric="quick_reply"|旧口径|快回复日志|800 ms/);
+    assert.equal(JSON.stringify(daily), before, 'reading the current report leaves archived legacy data untouched');
+  }
 });
 
 test('each stream retains its own observation time and coverage even after other streams refresh', () => {
@@ -227,6 +236,8 @@ test('missing metric retains its last successful date and original timestamp wit
   d.reply_ttft_daily.days[0].date = '2026-12-01';
   d.reply_ttft_daily.days[0].retained = true;
   d.reply_ttft_daily.days[0].observed_at = '2026-12-01T10:00:00Z';
+  d.cloud_reply_daily.days.unshift({ date: '2026-12-02', observed_at: '2026-12-02T10:00:00Z',
+    quick_send: timing(99, 555000, 555000, 555000) });
   const summary = context.dailySummary(d, '2026-12-02');
   const quick = row(summary, 'quick_reply');
   assert.equal(quick.p50, null);
@@ -236,17 +247,22 @@ test('missing metric retains its last successful date and original timestamp wit
   assert.equal(quick.missingReason, '采集不完整，未取得该指标');
   const html = context.dailySummaryHtml(summary);
   assert.match(html, /最近上报：2026-12-01/);
+  assert.doesNotMatch(html, /data-daily-metric="quick_reply"|555\.00 s|最近上报：2026-12-02/);
   assert.equal((html.match(/data-daily-detail=/g) || []).length, 7);
 });
 
-test('extra RPC, Hive counters and legacy preparation data cannot create report metrics', () => {
+test('legacy quick replies, preparation data and counters cannot create current report metrics or last-success dates', () => {
   const d = snapshot();
   d.days = [];
   d.reply_ttft_daily.days = [];
   d.hive_daily.days[0].metrics = {};
-  delete d.cloud_reply_daily.days[0].quick_send;
+  const before = JSON.stringify(d);
   const summary = context.dailySummary(d, today);
   assert.equal(summary.hasData, false);
+  const quick = row(summary, 'quick_reply');
+  assert.deepEqual([quick.n, quick.mean, quick.p50, quick.p95, quick.observedAt, quick.lastSuccess],
+    [null, null, null, null, null, null]);
   const html = context.dailyBriefHtml(d, '2026-12-04');
-  assert.doesNotMatch(html, /data-daily-metric=|RPC|Hive 用户输入|普通回复准备/);
+  assert.doesNotMatch(html, /data-daily-metric=|RPC|Hive 用户输入|普通回复准备|快回复日志|800 ms/);
+  assert.equal(JSON.stringify(d), before);
 });
