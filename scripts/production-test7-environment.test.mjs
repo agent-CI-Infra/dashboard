@@ -202,7 +202,7 @@ test('explicit test-7 works without production history and can switch to product
       if (!/^(index\.html|[a-z0-9.-]+\.(css|js))$/.test(name)) return route.fulfill({ status: 404 });
       return route.fulfill({ path: fileURLToPath(new URL(name, site)) });
     });
-    await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7&v=20261203.15#models');
+    await page.goto('http://127.0.0.1:16831/production-metrics/?env=test7&v=20261203.14#models');
     await page.locator('#env-latency .timeline-stage').first().waitFor();
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
     const text = await page.locator('#env-latency .timeline-stage-grid').innerText();
@@ -270,10 +270,11 @@ test('explicit test-7 works without production history and can switch to product
     assert.equal(colors.length, 2);
     assert.equal(colors[0].color, colors[1].color);
     assert.notEqual(colors[0].marker, colors[1].marker);
-    assert(await cards.first().locator('.release-band').count() > 0);
-    assert.match(await cards.first().locator('.release-legend').innerText(), /v0\.1\.13.*v0\.1\.14/s);
-    assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /非请求实际部署版本/);
-    assert.deepEqual(await cards.first().locator('.build-version-chip').evaluateAll(nodes => nodes.map(node => node.dataset.buildMarker)),
+    assert.equal(await cards.first().locator('.release-band, .release-legend').count(), 0);
+    assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 1);
+    assert.match(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /当日观测构建.*多版本并存/s);
+    assert.doesNotMatch(await cards.first().locator('.hover-zone').getAttribute('data-tip'), /发布阶段|v0\.1\.14/);
+    assert.deepEqual(await cards.first().locator('.build-version-chip[data-build-version]').evaluateAll(nodes => nodes.map(node => node.dataset.buildMarker)),
       colors.map(row => row.marker));
     assert.deepEqual(colors.map(row => [row.version, row.n, row.value]), [['buildA', 5, 1200], ['buildB', 5, 1000]]);
     await cards.first().locator('[data-env-layer]').click();
@@ -286,19 +287,42 @@ test('explicit test-7 works without production history and can switch to product
     const lineColor = card => card.locator('.trend-series').first().evaluate(node => getComputedStyle(node).stroke);
     assert.notEqual(await lineColor(cards.first()), await lineColor(cards.nth(1)), 'line and point colors identify the percentile');
     assert((await points(cards.nth(2))).every(row => row.version === 'unknown' && row.color === 'var(--percentile-p50)'));
+    assert.equal(await cards.nth(2).locator('.build-version-band[data-build-kind="unknown"]').count(), 1);
+    const buildAChoice = cards.first().locator('.build-version-chip[data-build-choice="buildA"]');
+    const buildColor = await buildAChoice.evaluate(node => getComputedStyle(node).getPropertyValue('--build-color'));
+    await buildAChoice.click();
+    assert.equal(await buildAChoice.getAttribute('aria-pressed'), 'true');
+    assert.equal(await cards.first().locator('.build-version-band[data-build-kind="single"][data-build-version="buildA"]').count(), 1);
+    assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 0);
+    assert.deepEqual(await points(cards.first()), [colors.find(row => row.version === 'buildA')]);
+    await cards.first().locator('.build-version-all').click();
+    assert.equal(await cards.first().locator('.build-version-all').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await points(cards.first()), colors);
+    assert.equal(await cards.first().locator('.build-version-band[data-build-kind="mixed"]').count(), 1);
+    assert.equal(await buildAChoice.evaluate(node => getComputedStyle(node).getPropertyValue('--build-color')), buildColor);
     await cards.first().getByRole('combobox').selectOption('buildA');
     assert.match(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildA · P50：1\.2s（n=5/s);
     assert.doesNotMatch(await cards.first().locator('.hover-zone').first().getAttribute('data-tip'), /buildB/);
     assert.deepEqual(await points(cards.first()), [colors.find(row => row.version === 'buildA')]);
+    await cards.first().locator('.build-version-all').click();
+    daily.reply_ttft_daily.days.unshift({ date: '2026-12-01', metrics: {
+      quick_reply: { n: 5, sum_ms: 500, mean_ms: 100, p50_ms: 100, p95_ms: 200 },
+    } });
     await page.evaluate(() => refreshProductionSnapshots());
     assert.equal(reads, 2, 'refresh remains independent of the failing production history');
+    await cards.first().locator('.build-version-chip[data-build-choice="unknown"]').click();
+    const historicalUnknown = await points(cards.first());
+    assert.deepEqual(historicalUnknown.map(({ version, n, value }) => [version, n, value]), [['unknown', 5, 100]]);
+    assert.equal(await cards.first().locator('.build-version-band[data-build-kind="unknown"][data-date="2026-12-01"]').count(), 1);
+    assert.match(await page.locator('[data-cloud-metric="quick_reply"] .data-freshness').innerText(), /n=5/);
+    assert.match(await cards.first().locator('.hover-zone[data-date="2026-12-01"]').getAttribute('data-tip'), /版本未关联/);
     assert(!requested.some(path => path.startsWith('/data/') && /trajectory-archive|request-trace-local|request-cloud-traces-local|production-request-latency|env-request-latency/.test(path)));
     productionReady = true;
     await page.locator('#cloud-environment').selectOption('production');
     await page.waitForFunction(() => document.querySelector('#cloud-environment-source')?.textContent.startsWith('现网'));
     const productionUrl = new URL(page.url());
     assert.equal(productionUrl.searchParams.get('env'), 'production');
-    assert.equal(productionUrl.searchParams.get('v'), '20261203.15');
+    assert.equal(productionUrl.searchParams.get('v'), '20261203.14');
     assert.equal(productionUrl.hash, '#models');
     assert.equal(await page.locator('#cloud-environment').inputValue(), 'production');
     assert.equal(await page.locator('#cloud-environment option[value="production"]').textContent(), '现网');

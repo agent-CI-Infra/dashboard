@@ -184,7 +184,80 @@ test('release markers preserve continuous lines, data gaps and areas while disti
     assert.match(tip, /非请求实际部署版本/);
     assert.equal(tip.match(/请求数：10/g).length, 1);
     await page.evaluate(() => window.DigitalMateReleaseTimeline.decorate(document.querySelector('#charts'), []));
+    assert.equal(await page.locator('.release-bands, .release-legend').count(), 0, 'removed release metadata clears obsolete publication decoration');
+    assert.doesNotMatch(await page.locator('[data-date="2026-11-04"]').getAttribute('data-tip'), /发布阶段|v0\.2\.1/);
     assert.deepEqual(await page.locator('path.trend-series').evaluateAll((paths) => paths.map((path) => path.getAttribute('d'))), paths);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('cloud build bands mark observed single, mixed and unknown days without inventing deployment times', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const days = [
+      { date: '2026-11-03', total: 10, builds: [{ version: 'buildA', n: 10 }] },
+      { date: '2026-11-04', total: 10, builds: [{ version: 'buildA', n: 2 }, { version: 'buildB', n: 8 }] },
+      { date: '2026-11-05', total: 7, builds: [{ version: 'unknown', n: 7 }] },
+      { date: '2026-11-06', total: 0, builds: [] },
+    ];
+    const path = 'M60,70L180,55M420,60';
+    await page.setContent(`<div id="charts"><svg id="cloud" class="trend-chart" data-sample-builds="true" viewBox="0 0 480 100">
+      <path class="trend-series" d="${path}"></path>
+      ${days.map((day, index) => `<rect class="hover-zone" data-date="${day.date}"
+        data-tip="${day.date} P50=100ms" data-build-total="${day.total}"
+        data-build-versions='${JSON.stringify(day.builds)}' x="${index * 120}" y="10" width="120" height="80"></rect>`).join('')}
+      </svg><svg aria-hidden="true"><rect id="unknown-color" fill="var(--unknown)"></rect></svg></div>`);
+    const assets = new URL('../single-repo/static/production-metrics/', import.meta.url);
+    await page.addStyleTag({ path: fileURLToPath(new URL('style.css', assets)) });
+    await page.addScriptTag({ path: fileURLToPath(new URL('build-versions.js', assets)) });
+    await page.addScriptTag({ path: fileURLToPath(new URL('release-timeline.js', assets)) });
+    await page.evaluate(rows => {
+      const root = document.querySelector('#charts');
+      window.DigitalMateReleaseTimeline.decorate(root, rows);
+      window.DigitalMateReleaseTimeline.decorate(root, rows);
+    }, releases);
+    const cloud = page.locator('#cloud');
+    assert.equal(await cloud.locator('.build-version-bands').count(), 1);
+    assert.equal(await page.locator('.release-bands, .release-legend').count(), 0);
+    assert.deepEqual(await cloud.locator('.build-version-band').evaluateAll(nodes => nodes.map(node => [node.dataset.date, node.dataset.buildKind])),
+      [['2026-11-03', 'single'], ['2026-11-04', 'mixed'], ['2026-11-05', 'unknown']]);
+    assert.equal(await cloud.locator('.trend-series').getAttribute('d'), path);
+    const mixed = cloud.locator('.build-version-band[data-date="2026-11-04"]');
+    assert.equal(await mixed.count(), 1, 'mixed builds share one day band rather than a false intraday rollout split');
+    assert.equal(Number(await mixed.getAttribute('width')), 120);
+    assert.match(await mixed.evaluate(node => getComputedStyle(node).fill), /url\(/, 'mixed days use a pattern');
+    const tip = await cloud.locator('.hover-zone[data-date="2026-11-04"]').getAttribute('data-tip');
+    assert.match(tip, /当日观测构建/);
+    assert.match(tip, /多版本并存/);
+    assert.match(tip, /buildA.*2.*buildB.*8/s);
+    assert.match(tip, /(?:不代表|非).*切版/);
+    assert.doesNotMatch(tip, /发布阶段|v0\.2\.1|13:00/);
+    assert.equal(tip.match(/P50=100ms/g).length, 1);
+    assert.equal(tip.match(/当日观测构建/g).length, 1, 'repeat decoration does not duplicate tooltip context');
+    assert.match(await cloud.locator('.hover-zone[data-date="2026-11-05"]').getAttribute('data-tip'), /版本未关联/);
+    const fill = selector => page.locator(selector).evaluate(node => getComputedStyle(node).fill);
+    assert.equal(await fill('.build-version-band[data-build-kind="unknown"]'), await fill('#unknown-color'));
+    const before = await fill('.build-version-band[data-build-version="buildA"]');
+    await page.evaluate(() => {
+      document.querySelectorAll('#cloud .hover-zone:not([data-date="2026-11-03"])').forEach(node => node.remove());
+      window.DigitalMateReleaseTimeline.decorate(document.querySelector('#charts'), []);
+    });
+    assert.equal(await cloud.locator('.build-version-band').count(), 1, 'range changes remove obsolete day bands even without release data');
+    assert.equal(await fill('.build-version-band[data-build-version="buildA"]'), before, 'build color survives range and release changes');
+    assert.equal(await cloud.locator('.trend-series').getAttribute('d'), path);
+    await page.evaluate(() => {
+      const zone = document.querySelector('#cloud .hover-zone');
+      zone.dataset.buildVersions = '[]';
+      zone.dataset.buildTotal = '0';
+      window.DigitalMateReleaseTimeline.decorate(document.querySelector('#charts'), []);
+    });
+    assert.equal(await cloud.locator('.build-version-band').count(), 0, 'empty samples clear the previously observed build band');
+    assert.doesNotMatch(await cloud.locator('.hover-zone').getAttribute('data-tip'), /当日观测构建|buildA/);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -266,10 +339,10 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     assert.doesNotMatch(await page.locator('#env-latency').innerText(), /暂无打点数据/);
     assert.equal(await page.locator('#env-latency [data-env-series*="reply"]').count(), 0);
     const zone = page.locator('#env-latency .hover-zone[data-date="2026-11-04"]').first();
-    assert.match(await zone.getAttribute('data-tip'), /发布阶段：v0\.2\.0 → v0\.2\.1/);
-    assert.match(await zone.getAttribute('data-tip'), /非请求实际部署版本/);
-    assert(await page.locator('#env-latency .release-divider').count() > 0);
-    assert(await page.locator('#env-latency .release-legend').count() > 0);
+    assert.match(await zone.getAttribute('data-tip'), /当日观测构建.*版本未关联/s);
+    assert.doesNotMatch(await zone.getAttribute('data-tip'), /发布阶段|v0\.2\.1/);
+    assert.equal(await page.locator('#env-latency .release-divider, #env-latency .release-legend').count(), 0);
+    assert(await page.locator('#env-latency .build-version-band[data-build-kind="unknown"]').count() > 0);
     assert(await page.locator('#env-latency .version-series[data-build-version="unknown"]').count() > 0);
     assert(await page.locator('#model-trends .release-chip').count() > 0);
     assert.equal(await page.locator('#env-latency [aria-label="异常请求分析"]').count(), 0);
