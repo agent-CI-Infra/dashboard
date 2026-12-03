@@ -20,6 +20,7 @@
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;
+  --percentile-mean: #16806a;
   --percentile-p50: #2a78d6;
   --percentile-p95: #eb6834;
   --percentile-p99: #8e5bd9;
@@ -48,6 +49,7 @@
     --accent: #58a6ff;
     --accent-soft: #0c2d4a;
     --series-1: #3987e5;
+    --percentile-mean: #42c6a6;
     --percentile-p50: #5897f3;
     --percentile-p95: #ff935c;
     --percentile-p99: #b392f0;
@@ -2886,12 +2888,19 @@ h1 {
 .trend-chart .hover-zone:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .latency-layer.distribution-p99 .trend-series { stroke-width: 2.5; stroke-dasharray: 8 4; }
 .legend-line.distribution-p99 { border-top-style: dashed; }
+.lifecycle-charts .latency-layer.distribution-mean .trend-series { stroke: var(--percentile-mean); }
 .lifecycle-charts .latency-layer.distribution-p50 .trend-series { stroke: var(--percentile-p50); }
 .lifecycle-charts .latency-layer.distribution-p95 .trend-series { stroke: var(--percentile-p95); }
 .lifecycle-charts .latency-layer.distribution-p99 .trend-series { stroke: var(--percentile-p99); }
 .latency-layer.version-series .trend-dot.trend-marker-diamond {
-  fill: var(--panel); stroke: var(--build-color); stroke-width: 2;
+  fill: none; stroke: var(--build-color); stroke-width: 2;
 }
+.lifecycle-charts .distribution-p99 .trend-dot { fill: none; stroke: var(--percentile-p99); stroke-width: 2; }
+.lifecycle-charts .distribution-p95 .trend-dot:is([data-marker="cross"], [data-marker="diamond"]) { stroke-width: 4; }
+.percentile-coverage { margin: 8px 0 12px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.percentile-coverage p { margin: 3px 0; }
+.percentile-coverage-summary { color: var(--ink); font-weight: 600; }
+.percentile-missing, .percentile-sample-note { color: var(--muted); }
 .cloud-latency-metric .chart-window { margin: 4px 0 10px; font-size: 13px; }
 .lifecycle-charts .env-trend .chart-note { display: block; font-size: 13px; color: var(--muted); }
 .lifecycle-charts .release-legend { font-size: 14px; }
