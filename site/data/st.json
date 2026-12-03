@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-03T07:06:00.000Z",
+  "updatedAt": "2026-12-03T17:26:00.369Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,477 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47145518880,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47145518880",
+      "createdAt": "2026-12-03T16:01:03Z",
+      "headSha": "1c6b7c856f60",
+      "conclusion": "failure",
+      "st": {
+        "runId": "ST-1796318207968-de228d",
+        "status": "passed",
+        "mode": "artifact-versions",
+        "runner": "digitalmate-win-st-01",
+        "machine": "PC-20261103OHIZ",
+        "issues": [],
+        "liveWire": [
+          {
+            "suite": "artifact",
+            "caseName": "artifact_receipt_required",
+            "status": "failed",
+            "nativeStatus": "failed",
+            "issues": [
+              "Native selected case did not pass",
+              "Exact real artifact matrix and restoration required",
+              "All five current independent owned roots required",
+              "Independent actual task/submission/terminal differs",
+              "Exactly five original production submissions required"
+            ]
+          },
+          {
+            "suite": "business",
+            "caseName": "duplicate_downlink_idempotent",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "chunks",
+            "caseName": "protocol_chunk_boundary_reassembly",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "connection",
+            "caseName": "gateway_connection",
+            "status": "passed",
+            "nativeStatus": "passed",
+            "issues": []
+          },
+          {
+            "suite": "forward",
+            "caseName": "protocol_unknown_event_forward_compat",
+            "status": "blocked",
+            "nativeStatus": "blocked",
+            "issues": [
+              "Validated actual-cloud TLS connections required; only the artifact suite permits separate production file-read sockets",
+              "Live wire transport reported an error",
+              "Native selected case did not pass",
+              "Exact current live compatibility mode required",
+              "Native/current real Bee task identity differs"
+            ]
+          },
+          {
+            "suite": "identity",
+            "caseName": "protocol_invalid_task_identity",
+            "status": "failed",
+            "nativeStatus": "failed",
+            "issues": [
+              "Validated actual-cloud TLS connections required; only the artifact suite permits separate production file-read sockets",
+              "Live wire transport reported an error",
+              "Native selected case did not pass",
+              "Current owned actual Bee delta provenance required",
+              "Independent hive task must corroborate the injected task_ref/bee_id/run_id from the live hive row the case recorded while the turn was running; the deployment deletes it on completion: hive row task_ref differs from the injected task_ref; hive row bee_id differs from the injected bee_id; the injecte"
+            ]
+          }
+        ],
+        "component": [
+          {
+            "suite": "attachment-policy",
+            "title": "本地附件策略",
+            "status": "passed",
+            "runId": "ST-1796318140750-49c572",
+            "issues": [],
+            "cases": [
+              {
+                "name": "local_attachment_blocked_types",
+                "title": "拒绝的类型",
+                "status": "passed",
+                "elapsedMs": 33,
+                "detail": "Production upload policy and native files verified"
+              },
+              {
+                "name": "local_attachment_image_containers",
+                "title": "图片容器",
+                "status": "passed",
+                "elapsedMs": 102,
+                "detail": "Production upload policy and native files verified"
+              },
+              {
+                "name": "local_attachment_magic_mismatch",
+                "title": "魔数不符",
+                "status": "passed",
+                "elapsedMs": 24,
+                "detail": "Production upload policy and native files verified"
+              },
+              {
+                "name": "local_attachment_size_limits",
+                "title": "大小限制",
+                "status": "passed",
+                "elapsedMs": 1785,
+                "detail": "Production upload policy and native files verified"
+              },
+              {
+                "name": "local_attachment_supported_controls",
+                "title": "支持的控件",
+                "status": "passed",
+                "elapsedMs": 1218,
+                "detail": "Production upload policy and native files verified"
+              },
+              {
+                "name": "local_attachment_preview_decode",
+                "title": "预览解码",
+                "status": "passed",
+                "elapsedMs": 13,
+                "detail": "Production upload policy and native files verified"
+              }
+            ],
+            "fixtures": [
+              {
+                "name": "AFC-T12_native_bitmap_conversion",
+                "title": "AFC-T12_native_bitmap_conversion",
+                "status": "passed",
+                "elapsedMs": 122,
+                "detail": "Production upload policy and native files verified"
+              }
+            ]
+          },
+          {
+            "suite": "markdown",
+            "title": "Markdown 渲染",
+            "status": "passed",
+            "runId": "markdown-fad4810bbaa966d87605fc5429ad1716",
+            "issues": [],
+            "cases": [],
+            "fixtures": [
+              {
+                "name": "dash-value",
+                "title": "dash-value",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "three-dash-value",
+                "title": "three-dash-value",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "malformed-separator",
+                "title": "malformed-separator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "short-final-row",
+                "title": "short-final-row",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "open-final-pipe",
+                "title": "open-final-pipe",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "sole-operator",
+                "title": "sole-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "padded-operator",
+                "title": "padded-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "orphan-leading",
+                "title": "orphan-leading",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "orphan-trailing",
+                "title": "orphan-trailing",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "fenced-table",
+                "title": "fenced-table",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "fenced-operator",
+                "title": "fenced-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "comparison",
+                "title": "comparison",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "stream-pending",
+                "title": "stream-pending",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "stream-boundary",
+                "title": "stream-boundary",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-prose-period",
+                "title": "link-prose-period",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-markdown-period",
+                "title": "link-markdown-period",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-balanced-parens",
+                "title": "link-balanced-parens",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-brace-boundary",
+                "title": "link-brace-boundary",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-unmatched-open",
+                "title": "link-unmatched-open",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              }
+            ]
+          },
+          {
+            "suite": "session-proximity",
+            "title": "会话邻近契约",
+            "status": "passed",
+            "runId": "ST-1796318174006-52e611",
+            "issues": [],
+            "cases": [
+              {
+                "name": "native_topic_projection",
+                "title": "主题投影",
+                "status": "passed",
+                "elapsedMs": 5,
+                "detail": "Native contract verified"
+              },
+              {
+                "name": "native_capacity_draft",
+                "title": "容量与草稿",
+                "status": "passed",
+                "elapsedMs": 34,
+                "detail": "Native contract verified"
+              },
+              {
+                "name": "native_capacity_controls",
+                "title": "容量与控件",
+                "status": "passed",
+                "elapsedMs": 16,
+                "detail": "Native contract verified"
+              }
+            ],
+            "fixtures": [
+              {
+                "name": "native_bee_stop_recovery",
+                "title": "native_bee_stop_recovery",
+                "status": "passed",
+                "elapsedMs": 5,
+                "detail": "Native contract verified"
+              }
+            ]
+          },
+          {
+            "suite": "suggestions",
+            "title": "建议协议与按钮",
+            "status": "passed",
+            "runId": "suggestions-6d019f5a7f6fe0e48d276332d4fcacf3",
+            "issues": [],
+            "cases": [],
+            "fixtures": [
+              {
+                "name": "shopping-inline-tail",
+                "title": "shopping-inline-tail",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "inline-protocol-tail",
+                "title": "inline-protocol-tail",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "multiline-sources",
+                "title": "multiline-sources",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "sources-with-colon",
+                "title": "sources-with-colon",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "truncated-array",
+                "title": "truncated-array",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "fenced-example",
+                "title": "fenced-example",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "ordinary-next",
+                "title": "ordinary-next",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "inline-ordinary-next",
+                "title": "inline-ordinary-next",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "unsupported-view",
+                "title": "unsupported-view",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "malformed-suggestion",
+                "title": "malformed-suggestion",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              },
+              {
+                "name": "deduplicated-limited",
+                "title": "deduplicated-limited",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Production projection, replay, tap handler and native suggestion buttons verified"
+              }
+            ]
+          }
+        ],
+        "cases": [
+          {
+            "name": "artifact_center_version_list",
+            "key": "artifact_center_version_list",
+            "title": "artifact_center_version_list",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 33,
+            "stage": "",
+            "detail": "Production artifact projection, catalog and downloader verified"
+          },
+          {
+            "name": "artifact_center_conversation_grouping",
+            "key": "artifact_center_conversation_grouping",
+            "title": "artifact_center_conversation_grouping",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 374,
+            "stage": "",
+            "detail": "Production artifact projection, catalog and downloader verified"
+          },
+          {
+            "name": "artifact_range_download",
+            "key": "artifact_range_download",
+            "title": "artifact_range_download",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 125,
+            "stage": "",
+            "detail": "Production artifact projection, catalog and downloader verified"
+          },
+          {
+            "name": "artifact_version_mismatch",
+            "key": "artifact_version_mismatch",
+            "title": "artifact_version_mismatch",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 97,
+            "stage": "",
+            "detail": "Production artifact projection, catalog and downloader verified"
+          },
+          {
+            "name": "artifact_legacy_fallback",
+            "key": "artifact_legacy_fallback",
+            "title": "artifact_legacy_fallback",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 98,
+            "stage": "",
+            "detail": "Production artifact projection, catalog and downloader verified"
+          },
+          {
+            "name": "artifact_cancelled_download",
+            "key": "artifact_cancelled_download",
+            "title": "artifact_cancelled_download",
+            "coverageId": "",
+            "status": "passed",
+            "elapsedMs": 75,
+            "stage": "",
+            "detail": "Production artifact projection, catalog and downloader verified"
+          }
+        ]
+      }
+    },
     {
       "runId": 47046807308,
       "attempt": 1,
