@@ -20,6 +20,7 @@ const state = {
   granularity: 'daily',
   chartVersions: {},
   cloudTrend: { metric: 'all', percentile: 'split', start: '', end: '' },
+  cloudTrendFiltersOpen: false,
   envRequestId: 0,
   tokenVisibility: {
     input_per_request: true,
@@ -1466,7 +1467,8 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   }).join('');
   return `<section class="lifecycle-charts" aria-label="全链路核心趋势对比">
     <div class="lifecycle-charts-head"><h3>全链路核心趋势</h3><span class="muted">按日聚合 · 悬浮查看样本 n · 横向拖动缩放</span></div>
-    ${controls}<p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>
+    <div class="cloud-trend-toolbar"><p class="cloud-trend-window" role="status">${dates.length ? `${dates[0]} 至 ${dates.at(-1)} · 北京时间` : '所选时间窗暂无数据'}</p>
+      <details class="cloud-trend-filters"${state.cloudTrendFiltersOpen ? ' open' : ''}><summary>筛选</summary>${controls}</details></div>
     <p class="cloud-version-key">颜色对应实际构建版本；同日各版本分别绘点并独立统计，灰色表示版本未关联。</p>${groups}</section>`;
 }
 
@@ -5441,6 +5443,9 @@ function handleCloudMetricClick(event) {
 }
 $('env-latency').addEventListener('click', handleCloudMetricClick);
 $('version-analysis')?.addEventListener('click', handleCloudMetricClick);
+$('env-latency')?.addEventListener('toggle', event => {
+  if (event.target.matches?.('.cloud-trend-filters')) state.cloudTrendFiltersOpen = event.target.open;
+}, true);
 $('env-latency')?.addEventListener('change', event => {
   const query = event.target.closest('[data-cloud-trend]');
   if (query) {

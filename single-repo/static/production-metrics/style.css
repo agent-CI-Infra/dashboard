@@ -2844,7 +2844,11 @@ h1 {
   background: var(--panel); color: var(--ink); font: inherit;
 }
 .cloud-trend-controls button { cursor: pointer; }
-.cloud-trend-window { color: var(--muted); font-size: 14px; }
+.cloud-trend-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cloud-trend-window { margin: 0; color: var(--muted); font-size: 14px; }
+.cloud-trend-filters { margin-left: auto; }
+.cloud-trend-filters[open] { flex: 1 0 100%; }
+.cloud-trend-filters > summary { width: fit-content; margin-left: auto; color: var(--muted); font-size: 14px; cursor: pointer; }
 .chart-version-note { margin: 6px 0 12px; color: var(--muted); font-size: 13px; }
 .build-version-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0; }
 .build-version-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 4px 9px;
