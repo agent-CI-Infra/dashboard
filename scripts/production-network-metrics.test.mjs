@@ -310,7 +310,7 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     assert.equal(await analysis.evaluate((node) => node.open), false);
     assert.equal(await models.evaluate((node) => node.open), false);
     assert.equal(await page.locator('#env-latency [data-stage="edge-cloud"]').count(), 1);
-    assert.match(await page.locator('#env-latency [data-stage="edge-cloud"]').innerText(), /等待校时样本/);
+    assert.match(await page.locator('#env-latency [data-stage="edge-cloud"]').innerText(), /尚无有效端云测量样本/);
     assert.equal(await replies.count(), 0);
     assert.equal(await page.locator('#analysis-tab-all').getAttribute('aria-selected'), 'true');
     await analysisSummary.click();
