@@ -64,7 +64,7 @@ function loadUiE2eModule(stateOverrides = {}) {
     document: { querySelector: () => null, activeElement: null },
   })
   vm.runInContext(
-    `${app.slice(start, end)}\nglobalThis.exports = { uiE2eRunSeries, uiE2eDailySeries, uiE2eAnalyzeDiff, uiE2ePassTrendChart, uiE2eScoreTrendChart, uiE2eFullSection };`,
+    `${app.slice(start, end)}\nglobalThis.exports = { uiE2eRunSeries, uiE2eClusterLayout, uiE2eDailySeries, uiE2eAnalyzeDiff, uiE2ePassTrendChart, uiE2eScoreTrendChart, uiE2eFullSection };`,
     context,
   )
   return { ...context.exports, STATE }
@@ -286,7 +286,7 @@ test('same-day multiple full runs plot individually in chronological order witho
     },
   ]
 
-  const { uiE2eRunSeries, uiE2ePassTrendChart, uiE2eScoreTrendChart, uiE2eFullSection } = loadUiE2eModule({ uiE2eFull: history })
+  const { uiE2eRunSeries, uiE2eClusterLayout, uiE2ePassTrendChart, uiE2eScoreTrendChart, uiE2eFullSection } = loadUiE2eModule({ uiE2eFull: history })
   const series = uiE2eRunSeries(history.runs)
   assert.deepEqual(
     series.asc.map((r) => `${r.runId}@${r.day} ${r.time} (${r.daySeq}/${r.dayRuns})`),
@@ -298,9 +298,21 @@ test('same-day multiple full runs plot individually in chronological order witho
     ],
   )
 
+  const layout = uiE2eClusterLayout(series.asc, 44, 580)
+  const intraDay1 = layout.xs[1] - layout.xs[0]
+  const intraDay2 = layout.xs[3] - layout.xs[2]
+  const interDay = layout.xs[2] - layout.xs[1]
+  assert.ok(intraDay1 > 0 && intraDay1 <= 36, `same-day runs sit tightly clustered (${intraDay1}px)`)
+  assert.ok(intraDay2 > 0 && intraDay2 <= 36, `same-day runs sit tightly clustered (${intraDay2}px)`)
+  assert.ok(interDay > intraDay1 * 3, `gap between different days (${interDay}px) is much wider than intra-day gap (${intraDay1}px)`)
+  assert.equal(layout.dayBands.length, 2, 'four runs across two days form exactly two day clusters')
+
   const passSvg = uiE2ePassTrendChart(series.asc, 304)
   const hitIds = [...passSvg.matchAll(/data-ue2e-pick-run="(\d+)"/g)].map((m) => Number(m[1]))
   assert.deepEqual(hitIds, [301, 302, 303, 304], 'pass chart plots all 4 runs chronologically left-to-right')
+  assert.equal((passSvg.match(/<text class="ue2e-axis-txt"[^>]*>12\/02/g) || []).length, 1, 'one centered 12/02 label for the day cluster')
+  assert.equal((passSvg.match(/<text class="ue2e-axis-txt"[^>]*>12\/03/g) || []).length, 1, 'one centered 12/03 label for the day cluster')
+  assert.match(passSvg, /2次/)
   assert.match(passSvg, /16:26/)
   assert.match(passSvg, /17:54/)
   assert.match(passSvg, /06:01/)
@@ -311,7 +323,8 @@ test('same-day multiple full runs plot individually in chronological order witho
   assert.match(passSvg, /80\.0%/)
   assert.match(passSvg, /60\.0%/)
   assert.match(passSvg, /45\.7%/)
-  assert.match(passSvg, /ue2e-day-sep/, 'day separator line divides adjacent days when same-day runs exist')
+  assert.match(passSvg, /ue2e-day-band/, 'day cluster band visually groups same-day runs')
+  assert.match(passSvg, /ue2e-day-bracket/, 'day cluster bracket ties same-day runs under one date')
   assert.match(passSvg, /ue2e-slot-active/, 'active run slot is highlighted')
 
   const scoreSvg = uiE2eScoreTrendChart(series.asc, 304)
