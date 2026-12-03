@@ -114537,15 +114537,15 @@
  "cloud_reply_daily": {
   "schema": "digitalmate/cloud-reply-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-03T04:01:02.979303+00:00",
+  "observed_at": "2026-12-03T05:01:00.646586+00:00",
   "source": "production_runtime_profile_events",
   "coverage": {
    "expected_nodes": 6,
    "read_nodes": 6,
    "expected_bindings": 251,
-   "files": 350,
-   "bytes": 776728,
-   "read_bytes": 1491246,
+   "files": 352,
+   "bytes": 1216523,
+   "read_bytes": 1931041,
    "matched_environments": 174
   },
   "rejected": {
@@ -118181,16 +118181,17 @@
    {
     "date": "2026-12-03",
     "partial": true,
-    "received": 47,
+    "received": 53,
     "build_versions": {
-     "unknown": 47
+     "9752e38b023c": 5,
+     "unknown": 48
     },
     "normal_response": {
-     "n": 37,
-     "sum_ms": 317865.124327,
-     "mean_ms": 8590.949306135135,
-     "p50_ms": 7676,
-     "p95_ms": 16074,
+     "n": 41,
+     "sum_ms": 343996.066567,
+     "mean_ms": 8390.14796504878,
+     "p50_ms": 7091,
+     "p95_ms": 14894,
      "histogram": [
       [
        394,
@@ -118198,6 +118199,14 @@
       ],
       [
        401,
+       1
+      ],
+      [
+       403,
+       1
+      ],
+      [
+       407,
        1
       ],
       [
@@ -118239,6 +118248,10 @@
       [
        444,
        2
+      ],
+      [
+       446,
+       1
       ],
       [
        447,
@@ -118290,7 +118303,7 @@
       ],
       [
        478,
-       1
+       2
       ],
       [
        485,
@@ -118307,14 +118320,18 @@
      ]
     },
     "quick_send": {
-     "n": 24,
-     "sum_ms": 40434,
-     "mean_ms": 1684.75,
-     "p50_ms": 1470,
+     "n": 27,
+     "sum_ms": 43989.484562,
+     "mean_ms": 1629.2401689629628,
+     "p50_ms": 1339,
      "p95_ms": 2414,
      "histogram": [
       [
        350,
+       1
+      ],
+      [
+       352,
        1
       ],
       [
@@ -118323,7 +118340,7 @@
       ],
       [
        355,
-       1
+       2
       ],
       [
        357,
@@ -118343,7 +118360,7 @@
       ],
       [
        363,
-       1
+       2
       ],
       [
        368,
