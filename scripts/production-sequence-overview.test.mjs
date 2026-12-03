@@ -67,8 +67,8 @@ function chartLayers(html) {
 
 test('mean-only history does not invent P50 or P95 samples', () => {
   const ctx = loadHelpers();
-  const daily = { cloud_reply_daily: { schema: 'digitalmate/cloud-reply-daily@1',
-    days: [{ date: '2026-12-01', quick_send: { n: 3, mean_ms: 1200 } }] } };
+  const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1',
+    days: [{ date: '2026-12-01', metrics: { quick_reply: { n: 3, mean_ms: 1200 } } }] } };
   const html = ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-02', '2026-12-01');
   assert.match(html, /P50 分位数未上报/);
   assert.match(html, /P95 \/ P99 分位数未上报/);
@@ -112,7 +112,7 @@ test('metric charts trim unrelated empty history while retaining internal gaps a
     {date:'2026-11-27',metrics:{bee_queue_wait:timing}},
     {date:'2026-11-29',metrics:{bee_queue_wait:timing}},
   ]}};
-  const scoped = {days:[{date:'2026-11-01',n:1}]};
+  const scoped = {days:[{date:'2026-11-01',uplink_send:{n:0}}]};
   const queue = html => html.match(/data-cloud-metric="bee_queue_wait">([\s\S]*?)<\/section>/)[1];
   const html = queue(ctx.lifecycleChartsPanel(daily,scoped,0,'2026-12-03','2026-12-02'));
   assert.match(html,/绘图 2026-11-27 至 2026-11-29/);
@@ -563,23 +563,119 @@ test('sequenceOverviewPanel renders 3 lifecycle stages and live SVG annotations'
   assert.match(ttftHtml, /缺来源 1/);
 });
 
-test('sequenceOverviewPanel falls back cleanly when reply_ttft_daily is absent', () => {
+test('legacy-only reply and gateway history cannot create current points, counts, dates, coverage rows or overview values', () => {
   const ctx = loadHelpers();
   const daily = {
     cloud_reply_daily: {
       schema: 'digitalmate/cloud-reply-daily@1',
+      observed_at: '2026-12-01T10:00:00Z',
+      coverage: { read_nodes: 6, expected_nodes: 6, matched_environments: 9, expected_bindings: 10 },
       days: [{
         date: '2026-12-01',
         partial: true,
         normal_response: { n: 5, sum_ms: 15000, mean_ms: 3000, p50_ms: 2800, p95_ms: 4100, histogram: [[400, 5]] },
         quick_send: { n: 3, sum_ms: 4200, mean_ms: 1400, p50_ms: 1350, p95_ms: 1700, histogram: [[360, 3]] },
+        build_versions: { 'legacy-build': 3 },
       }],
     },
   };
-  const html = ctx.sequenceOverviewPanel(daily, { days: [] }, 0, '2026-12-01', '2026-11-30');
-  assert.match(html, /runtime-logs 墙钟/);
+  const before = JSON.stringify(daily);
+  const scoped = { days: [{ date: '2026-11-01', n: 500,
+    gateway: { n: 500, mean: 99000, p50: 98000, p95: 99900 },
+    first_token: { n: 500, mean: 88000, p50: 87000, p95: 89900 },
+  }] }, emptyScoped = { days: [] }, today = '2026-12-03', complete = '2026-12-02';
+  const html = ctx.sequenceOverviewPanel(daily, scoped, 0, today, complete);
+  assert.equal(html, ctx.sequenceOverviewPanel({}, emptyScoped, 0, today, complete));
+  assert.match(html, /暂无当前口径快回样本/);
+  assert.doesNotMatch(html, /runtime-logs|1\.40 \/|3 样本|legacy-build/);
   assert.match(html, /等待 v0\.1\.14 reply-ttft 样本/);
   assert.match(html, /尚无有效端云测量样本/);
+  const charts = ctx.lifecycleChartsPanel(daily, scoped, 0, today, complete);
+  assert.equal(charts, ctx.lifecycleChartsPanel({}, emptyScoped, 0, today, complete));
+  const quick = charts.match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  assert.match(quick, /有效日 0\/1 · n=0.*最近有效上报：暂无记录/s);
+  assert.doesNotMatch(quick, /data-value=|data-date=|绘图|build-version-chip/);
+  assert.equal(ctx.dailyCoverageTablePanel(daily, scoped, 0, today, complete), '');
+  assert.equal(JSON.stringify(daily), before, 'legacy documents remain available as archives');
+});
+
+test('current zero-sample network dates and B1 remain valid while Gateway history and Hive Run cannot fill N1 or M4', () => {
+  const ctx = loadHelpers();
+  const scoped = { days: [
+    { date: '2026-11-01', gateway: { n: 500, mean: 99000, p50: 98000, p95: 99900 } },
+    { date: '2026-11-26', uplink_send: { n: 0 } },
+  ] };
+  const daily = { schema: 'digitalmate/env-request-latency-daily@1', days: scoped.days,
+    hive_daily: { schema: 'digitalmate/hive-daily@1', days: [{ date: '2026-11-27', metrics: {
+      bee_queue_wait: { n: 2, mean_ms: 900, p50_ms: 800, p95_ms: 1000 },
+      bee_run_natural: { n: 3, mean_ms: 66666, p50_ms: 66666, p95_ms: 77777 },
+    } }] },
+  };
+  const args = [scoped, 0, '2026-11-29', '2026-11-28'];
+  const charts = ctx.lifecycleChartsPanel(daily, ...args);
+  assert.match(charts, /2026-11-26 至 2026-11-27 · 北京时间/);
+  assert.doesNotMatch(charts, /2026-11-01|data-value="98000"|data-value="66666"/);
+  const queue = charts.match(/data-cloud-metric="bee_queue_wait">([\s\S]*?)<\/section>/)[1];
+  assert.match(queue, /有效日 1\/2 · n=2/);
+  assert.match(queue, /data-date="2026-11-27" data-value="800" data-sample-n="2"/);
+  const zero = ctx.dailySummary(daily, '2026-11-26').rows.find(row => row.key === 'uplink_send');
+  assert.equal(zero.n, 0);
+  assert.equal(zero.p50, null);
+  const table = ctx.dailyCoverageTablePanel(daily, ...args);
+  assert.match(table, /2026-11-26/);
+  assert.match(table, /2026-11-27/);
+  assert.match(table, /0\.80 \/ 1\.00（n=2）/);
+  assert.doesNotMatch(table, /2026-11-01|66\.67|98\.00/);
+  const overview = ctx.sequenceOverviewPanel(daily, ...args);
+  assert.match(overview, /0\.90 \/ 0\.80 \/ 1\.00/);
+  assert.match(overview, /2 个调度样本/);
+  assert.match(overview, /等待当前口径最终答复样本（reply-ttft）/);
+  assert.doesNotMatch(overview, /纯 Run|66\.67|66\.66|77\.78|98\.00|500 样本/);
+});
+
+test('mixed history uses only current M1 samples while legacy dates and versions cannot alter any current summary', () => {
+  const ctx = loadHelpers();
+  const timing = (n, value) => ({ n, mean_ms: value, p50_ms: value, p95_ms: value * 2 });
+  const current = { reply_ttft_daily: {
+    schema: 'digitalmate/reply-ttft-daily@1', observed_at: '2026-12-03T10:00:00Z',
+    coverage: { read: 1, expected: 2 }, days: [
+      { date: '2026-12-01', metrics: { quick_reply: timing(10, 1000) }, build_versions: { 'current-build': 10 } },
+      { date: '2026-12-03', metrics: { quick_reply: timing(12, 2000) }, build_versions: { 'current-build': 12 } },
+    ],
+  } };
+  const mixed = { ...current, cloud_reply_daily: {
+    schema: 'digitalmate/cloud-reply-daily@1', observed_at: '2026-12-04T10:00:00Z',
+    coverage: { read_nodes: 99, expected_nodes: 99 }, days: [
+      { date: '2026-11-01', quick_send: timing(90, 411111), build_versions: { 'legacy-build': 90 } },
+      { date: '2026-12-02', quick_send: timing(91, 422222), build_versions: { 'legacy-build': 91 } },
+      { date: '2026-12-03', quick_send: timing(92, 433333), build_versions: { 'legacy-build': 92 } },
+      { date: '2026-12-04', quick_send: timing(93, 444444), build_versions: { 'legacy-build': 93 } },
+    ],
+  } };
+  const before = JSON.stringify(mixed);
+  const args = [{ days: [] }, 0, '2026-12-04', '2026-12-03'];
+  const charts = ctx.lifecycleChartsPanel(mixed, ...args);
+  assert.equal(charts, ctx.lifecycleChartsPanel(current, ...args), 'legacy prefix, gap and newest day cannot extend the current chart window');
+  assert.match(charts, /2026-12-01 至 2026-12-03 · 北京时间/);
+  const quick = charts.match(/data-cloud-metric="quick_reply">([\s\S]*?)<\/section>/)[1];
+  assert.match(quick, /有效日 2\/3 · n=22.*最近有效上报：2026-12-03/s);
+  assert.match(quick, /绘图 2026-12-01 至 2026-12-03/);
+  const p50 = chartLayers(quick).find(layer => layer.percentile === 'p50');
+  assert.deepEqual(p50.points.map(({date,n,value}) => [date,n,value]), [['2026-12-01',10,1000], ['2026-12-03',12,2000]]);
+  assert.equal((p50.path.match(/M/g) || []).length, 2);
+  assert(!p50.path.includes('L'), 'a legacy-only middle day remains a missing current measurement');
+  assert.doesNotMatch(quick, /legacy-build|411111|422222|433333|444444/);
+  for (const render of [ctx.sequenceOverviewPanel, ctx.dailyCoverageTablePanel]) {
+    const html = render(mixed, ...args);
+    assert.equal(html, render(current, ...args));
+    assert.doesNotMatch(html, /Runtime 日志|runtime-logs|legacy-build|2026-11-01|2026-12-04/);
+  }
+  assert.equal(ctx.dailyBriefHtml(mixed, '2026-12-04'), ctx.dailyBriefHtml(current, '2026-12-04'));
+  const last = ctx.dailySummary(mixed, '2026-12-04').rows.find(row => row.key === 'quick_reply');
+  assert.equal(last.n, null);
+  assert.equal(last.lastSuccess.date, '2026-12-03');
+  assert.equal(last.lastSuccess.observedAt, current.reply_ttft_daily.observed_at);
+  assert.equal(JSON.stringify(mixed), before);
 });
 
 test('missing days remain gaps and unknown percentiles are never replaced by means', () => {

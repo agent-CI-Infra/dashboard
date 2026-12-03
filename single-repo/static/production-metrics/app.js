@@ -1326,14 +1326,19 @@ function fmtCloudVersionMix(counts, limit = 3) {
     .map(([version, n]) => `${esc(label(version))} ${Math.round((n / total) * 100)}%`).join(' · ');
 }
 
+// Gateway-only history is not a network observation. A current network record
+// with an explicit zero count still owns its date and missing-sample status.
+function hasNetworkMetrics(row) {
+  return ['uplink_send', 'downlink_first_text', 'downlink_terminal']
+    .some(key => Number.isSafeInteger(row?.[key]?.n) && row[key].n >= 0);
+}
+
 function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
   const ttftDoc = daily?.reply_ttft_daily?.schema === 'digitalmate/reply-ttft-daily@1' ? daily.reply_ttft_daily : null;
-  const replyDoc = daily?.cloud_reply_daily?.schema === 'digitalmate/cloud-reply-daily@1' ? daily.cloud_reply_daily : null;
   const hiveDoc = daily?.hive_daily?.schema === 'digitalmate/hive-daily@1' ? daily.hive_daily : null;
   const ttftDays = ttftDoc ? cloudScopedDays(ttftDoc.days, range, today, today) : [];
-  const replyDays = replyDoc ? cloudScopedDays(replyDoc.days, range, today, today) : [];
   const hiveDays = hiveDoc ? cloudScopedDays(hiveDoc.days, range, today, completeThrough) : [];
-  const netDays = Array.isArray(scoped?.days) ? scoped.days.filter((r) => r && r.date) : [];
+  const netDays = Array.isArray(scoped?.days) ? scoped.days.filter((r) => r && r.date && hasNetworkMetrics(r)) : [];
 
   const byDate = new Map();
   const ensure = (date) => {
@@ -1344,13 +1349,6 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
     const r = ensure(d.date);
     r.partial ||= Boolean(d.partial || d.network_partial);
     r.uplink = d.uplink_send;
-  }
-  for (const d of replyDays) {
-    const r = ensure(d.date);
-    r.partial ||= Boolean(d.partial);
-    r.quick_log = d.quick_send;
-    r.normal = d.normal_response;
-    r.versions_log = d.build_versions;
   }
   for (const d of ttftDays) {
     const r = ensure(d.date);
@@ -1390,20 +1388,15 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
       no.invalid_clock ? `时钟异常 ${fmtCount(no.invalid_clock)}` : ''].filter(Boolean).join(' / ');
     covParts.push(`reply-ttft：读取 ${fmtCount(c.read)}/${fmtCount(c.expected)} 工作区（含样本 ${fmtCount(c.with_reply_ttft)}）${misses ? ` · 未计入 ${misses}` : ''}`);
   }
-  if (replyDoc?.coverage) {
-    const c = replyDoc.coverage;
-    covParts.push(`Runtime 日志：${fmtCount(c.read_nodes)}/${fmtCount(c.expected_nodes)} 节点 · 匹配 ${fmtCount(c.matched_environments)}/${fmtCount(c.expected_bindings)} 环境`);
-  }
   if (hiveDoc?.coverage) {
     const c = hiveDoc.coverage;
     covParts.push(`Hive DB：读取 ${fmtCount(c.read)}/${fmtCount(c.expected)} 工作区（含表 ${fmtCount(c.with_hive)}）`);
   }
 
   const hasTools = rows.some((r) => r.tool_calls?.n > 0);
-  const versionsOf = (r) => cloudVersionCounts([{ build_versions: r.versions_ttft || r.versions_log }]);
+  const versionsOf = (r) => cloudVersionCounts([{ build_versions: r.versions_ttft }]);
   const hasVersions = rows.some((r) => versionsOf(r).size > 0);
   const body = rows.map((r) => {
-    const quick = r.quick_ttft?.n > 0 ? r.quick_ttft : r.quick_log;
     const inputCell = (Number.isFinite(r.inputs) || Number.isFinite(r.workspaces))
       ? `${fmtCount(r.inputs)} / ${fmtCount(r.workspaces)}` : '—';
     const runCell = (Number.isFinite(r.runs_started) || Number.isFinite(r.runs_unended))
@@ -1417,7 +1410,7 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
       <td>${inputCell}</td>
       <td>${runCell}</td>
       <td>${fmtMsPair(r.uplink)}</td>
-      <td>${fmtSecPair(quick)}</td>
+      <td>${fmtSecPair(r.quick_ttft)}</td>
       <td>${fmtSecPair(r.bee_queue)}</td>
       <td>${fmtSecPair(r.bee_first)}</td>
       <td>${fmtSecPair(r.bee_final)}</td>
@@ -1478,9 +1471,8 @@ function cloudTrendDates(dates, range, today, filter) {
 function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
   const filter = state.cloudTrend;
   const dates = cloudTrendDates([
-    ...(scoped?.days || []),
+    ...(scoped?.days || []).filter(hasNetworkMetrics),
     ...cloudScopedDays(daily?.reply_ttft_daily?.days, range, today, today),
-    ...cloudScopedDays(daily?.cloud_reply_daily?.days, range, today, today),
     ...cloudScopedDays(daily?.hive_daily?.days, range, today, completeThrough),
   ].map(row => row.date), range, today, filter);
   const summaries = dates.map(date => dailySummary(daily, date));
@@ -1557,32 +1549,23 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
 }
 
 function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
-  const netRows = Array.isArray(scoped?.days) ? scoped.days.filter((row) => row && row.date) : [];
+  const netRows = Array.isArray(scoped?.days) ? scoped.days.filter((row) => row && row.date && hasNetworkMetrics(row)) : [];
   const netSummary = netRows.length ? summarizeCloudWindow(netRows) : {};
   const ttftDays = daily?.reply_ttft_daily?.schema === 'digitalmate/reply-ttft-daily@1'
     ? cloudScopedDays(daily.reply_ttft_daily.days, range, today, today) : [];
-  const replyDays = daily?.cloud_reply_daily?.schema === 'digitalmate/cloud-reply-daily@1'
-    ? cloudScopedDays(daily.cloud_reply_daily.days, range, today, today) : [];
   const hiveDays = daily?.hive_daily?.schema === 'digitalmate/hive-daily@1'
     ? cloudScopedDays(daily.hive_daily.days, range, today, completeThrough) : [];
 
-  const replyMetric = (key) => hiveMetric(replyDays.map((day) => ({ metrics: { [key]: day[key] } })), key);
   const ttftQuick = hiveMetric(ttftDays, 'quick_reply');
   const ttftBeeFirst = hiveMetric(ttftDays, 'normal_reply_bee');
   const ttftBeeFinal = hiveMetric(ttftDays, 'final_reply');
-  const logQuick = replyMetric('quick_send');
-  const logNormal = replyMetric('normal_response');
   const hiveQueue = hiveMetric(hiveDays, 'bee_queue_wait');
-  const hiveRun = hiveMetric(hiveDays, 'bee_run_natural');
 
-  const quickPrimary = ttftQuick.n > 0 ? { ...ttftQuick, sourceLabel: 'reply-ttft 单调时钟' } : { ...logQuick, sourceLabel: 'runtime-logs 墙钟' };
+  const quickPrimary = { ...ttftQuick, sourceLabel: 'reply-ttft 单调时钟' };
 
   const fmtMsShort = (m) => (m?.n > 0 && Number.isFinite(m.p50 ?? m.p50_ms))
     ? `P50 ${(m.p50 ?? m.p50_ms).toFixed(0)}ms` : (m?.n > 0 && Number.isFinite(m.mean ?? m.mean_ms))
       ? `均值 ${(m.mean ?? m.mean_ms).toFixed(0)}ms` : '待采集';
-  const fmtSecShort = (m) => (m?.n > 0 && Number.isFinite(m.p50_ms))
-    ? `P50 ${(m.p50_ms / 1000).toFixed(2)}s` : (m?.n > 0 && Number.isFinite(m.mean_ms))
-      ? `均值 ${(m.mean_ms / 1000).toFixed(2)}s` : '待采集';
   const fmtMsCombo = (m) => (m?.n > 0)
     ? ['mean', 'p50', 'p95'].map((k) => Number.isFinite(m[k]) ? `${m.approx && k !== 'mean' ? '≈' : ''}${m[k].toFixed(1).replace(/\.0$/, '')}` : '—').join(' / ')
     : '— / — / —';
@@ -1607,7 +1590,7 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
     .filter(([date]) => networkDates.has(date)).reduce((total, [, counts]) => total + (counts[key] || 0), 0);
   const probeOnlyDownlink = downFirst.n + downTerm.n > 0 && probeSamples('downlink_first_text') === downFirst.n
     && probeSamples('downlink_terminal') === downTerm.n;
-  const versionMix = fmtCloudVersionMix(cloudVersionCounts(ttftDays.length ? ttftDays : replyDays));
+  const versionMix = fmtCloudVersionMix(cloudVersionCounts(ttftDays));
 
   return `<section class="timeline-overview" aria-label="端到端时序总览与顶部预览">
     <div class="timeline-overview-head">
@@ -1737,7 +1720,7 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-m1">M1</i> 快回 <code>quick_reply</code></span>
           <span class="stage-metric-val">${fmtSecCombo(quickPrimary)}</span>
-          <span class="stage-metric-sub">${quickPrimary.n > 0 ? `${fmtCount(quickPrimary.n)} 样本 · ${quickPrimary.sourceLabel}${sampleNote(quickPrimary, ttftQuick.n > 0 ? daily?.reply_ttft_daily : daily?.cloud_reply_daily)}` : '暂无快回样本（空闲态 1s 内答完跳过）'}</span>
+          <span class="stage-metric-sub">${quickPrimary.n > 0 ? `${fmtCount(quickPrimary.n)} 样本 · ${quickPrimary.sourceLabel}${sampleNote(quickPrimary, daily?.reply_ttft_daily)}` : '暂无当前口径快回样本（reply-ttft）'}</span>
         </div>
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-b1">B1</i> 普通回复 · 调度 Bee <code>bee_queue_wait</code></span>
@@ -1756,7 +1739,7 @@ function sequenceOverviewPanel(daily, scoped, range, today, completeThrough) {
         <div class="stage-metric-row">
           <span class="stage-metric-name"><i class="metric-tag tag-m4">M4</i> 普通回复 · 最终答复 <code>final_reply</code></span>
           <span class="stage-metric-val">${fmtSecCombo(ttftBeeFinal)}</span>
-          <span class="stage-metric-sub">${ttftBeeFinal.n > 0 ? `${fmtCount(ttftBeeFinal.n)} 个 Bee Run · 原始输入→提交 final${sampleNote(ttftBeeFinal, daily?.reply_ttft_daily)}` : `等待 reply-ttft 样本 · 纯 Run ${fmtSecShort(hiveRun)}`}</span>
+          <span class="stage-metric-sub">${ttftBeeFinal.n > 0 ? `${fmtCount(ttftBeeFinal.n)} 个 Bee Run · 原始输入→提交 final${sampleNote(ttftBeeFinal, daily?.reply_ttft_daily)}` : '等待当前口径最终答复样本（reply-ttft）'}</span>
         </div>
       </article>
     </div>
@@ -5142,9 +5125,8 @@ function dailySummary(doc, date) {
   const retainedStreams = Array.isArray(doc?.retained_streams) ? doc.retained_streams : [];
   const stream = (key, schema) => doc?.[key]?.schema === schema ? doc[key] : null;
   const reply = stream('reply_ttft_daily', 'digitalmate/reply-ttft-daily@1');
-  const legacy = stream('cloud_reply_daily', 'digitalmate/cloud-reply-daily@1');
   const hive = stream('hive_daily', 'digitalmate/hive-daily@1');
-  const replyDay = at(reply), legacyDay = at(legacy), hiveDay = at(hive);
+  const replyDay = at(reply), hiveDay = at(hive);
   const networkDay = doc?.schema === 'digitalmate/env-request-latency-daily@1' ? at(doc) : undefined;
   const meta = (stream, day, streamKey, missing) => {
     const network = streamKey === 'network';
@@ -5174,8 +5156,7 @@ function dailySummary(doc, date) {
   const rows = [];
   const timing = (key, label, value, stream, day, streamKey, source, sampleUnit, fields = ['mean_ms', 'p50_ms', 'p95_ms']) => {
     const n = count(value?.n);
-    const select = row => ['reply', 'database'].includes(streamKey) ? row?.metrics?.[key]
-      : row?.[key === 'quick_reply' ? 'quick_send' : key];
+    const select = row => ['reply', 'database'].includes(streamKey) ? row?.metrics?.[key] : row?.[key];
     const lastDay = (Array.isArray(stream?.days) ? stream.days : [])
       .filter(row => row?.date <= date && count(select(row)?.n) > 0)
       .sort((a, b) => a.date.localeCompare(b.date)).at(-1);
@@ -5196,13 +5177,10 @@ function dailySummary(doc, date) {
       ...metadata,
     });
   };
-  const quick = replyDay?.metrics?.quick_reply;
-  if (!(count(quick?.n) > 0) && count(legacyDay?.quick_send?.n) > 0) {
-    timing('quick_reply', 'BeeBou 快回复', legacyDay.quick_send, legacy, legacyDay, 'cloud_reply',
-      '快回复日志（旧口径）', '次快回复');
-  } else {
-    timing('quick_reply', 'BeeBou 快回复', quick, reply, replyDay, 'reply', '回复时序', '条用户输入');
-  }
+  // Current latency metrics use one measurement definition. Legacy wall-clock
+  // quick_send records cannot fill missing reply-ttft days or last-success data.
+  timing('quick_reply', 'BeeBou 快回复', replyDay?.metrics?.quick_reply,
+    reply, replyDay, 'reply', '回复时序', '条用户输入');
   timing('normal_reply_bee', 'Bee 首字', replyDay?.metrics?.normal_reply_bee,
     reply, replyDay, 'reply', '回复时序', '个 Bee Run');
   timing('final_reply', 'Bee 最终答复', replyDay?.metrics?.final_reply,

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
-    <link rel="stylesheet" href="style.css?v=20261204.1" />
+    <link rel="stylesheet" href="style.css?v=20261204.2" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -72,10 +72,10 @@
             <p id="production-release-note" class="section-note">默认曲线连接每日总体分位值：P50 蓝色、P95 橙色、P99 紫色。背景色带显示当日观测构建，斜纹表示多版本并存，灰色表示版本未关联；点击版本标签查看该构建，缺样本日期断开。</p>
             <dl class="env-metric-guide" aria-label="指标口径">
               <div><dt>端云时延</dt><dd>端侧发出至 Mobile GateWay 收到（上行）及首字/结束帧回传至端侧（下行，NTP 校时误差 ≤ 50 ms）</dd></div>
-              <div><dt>BeeBou 快回复 / 普通回复</dt><dd>消息进入 HiveTurnStartup 至快回发送回调返回（<code>quick_reply</code>）或普通回复准备好返回（<code>normal_response</code>）</dd></div>
+              <div><dt>BeeBou 快回复</dt><dd>本次用户消息处理入口至首条非空快回复发送回调完成（<code>quick_reply</code>），仅使用 reply-ttft 单调时钟测量</dd></div>
               <div><dt>Bee 首字 / 最终答复</dt><dd>原始用户输入进入 HiveTurnStartup 至 Bee 首条流式增量（<code>normal_reply_bee</code>）或最终提交答复出云（<code>final_reply</code>）</dd></div>
             </dl>
-            <p class="section-note">核心指标固定展示；缺样本时显示原因与最近有效上报。日报摘取相同指标的昨日数据，P50 与尾延迟分图。</p>
+            <p class="section-note">核心指标固定展示；仅统计当前口径数据，缺样本时留空并显示最近有效上报。日报摘取相同指标的昨日数据，P50 与尾延迟分图。</p>
           </div>
         </header>
 
@@ -228,11 +228,11 @@
 
     <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
-    <script src="release-timeline.js?v=20261204.1" defer></script>
-    <script src="build-versions.js?v=20261204.1" defer></script>
-    <script src="test7-analysis.js?v=20261204.1" defer></script>
-    <script src="app.js?v=20261204.1" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261204.1"></script>
+    <script src="release-timeline.js?v=20261204.2" defer></script>
+    <script src="build-versions.js?v=20261204.2" defer></script>
+    <script src="test7-analysis.js?v=20261204.2" defer></script>
+    <script src="app.js?v=20261204.2" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261204.2"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>
