@@ -198,7 +198,7 @@ test('trend percentage requires adjacent complete days, enough samples and match
   ]) assert.doesNotMatch(render(change), /▲|▼/);
 });
 
-test('same-day builds use independent percentile values and counts with stable colors across metrics and date filters', () => {
+test('same-day builds retain independent values and stable point shapes while colors identify percentiles', () => {
   const ctx = loadHelpers();
   const bucket = (n, p50, p95 = p50 * 2) => ({ n, mean_ms: p50, p50_ms: p50, p95_ms: p95 });
   const daily = { reply_ttft_daily: { schema: 'digitalmate/reply-ttft-daily@1', days: [
@@ -210,20 +210,23 @@ test('same-day builds use independent percentile values and counts with stable c
   ] } };
   const render = () => ctx.lifecycleChartsPanel(daily, { days: [] }, 0, '2026-12-03', '2026-12-02');
   const parts = html => [...html.matchAll(/<g class="latency-layer[^"]*version-series"[^>]*data-build-version="([^"]+)" data-percentile="([^"]+)" style="--build-color:([^"]+)"[^>]*>([\s\S]*?)<\/g>/g)]
-    .flatMap(([, version, percentile, color, body]) => [...body.matchAll(/data-date="([^"]+)" data-value="([^"]+)" data-sample-n="([^"]+)"/g)]
-      .map(([, date, value, n]) => ({ version, percentile, color, date, value: Number(value), n: Number(n) })));
+    .flatMap(([, version, percentile, color, body]) => [...body.matchAll(/data-date="([^"]+)" data-value="([^"]+)" data-sample-n="([^"]+)" data-marker="([^"]+)"/g)]
+      .map(([, date, value, n, marker]) => ({ version, percentile, color, marker, date, value: Number(value), n: Number(n) })));
   const html = render(), all = parts(html);
-  const color = version => [...new Set(all.filter(row => row.version === version).map(row => row.color))];
-  assert.equal(color('buildA').length, 1);
-  assert.equal(color('buildB').length, 1);
-  assert.notEqual(color('buildA')[0], color('buildB')[0]);
+  const markers = version => [...new Set(all.filter(row => row.version === version).map(row => row.marker))];
+  assert.equal(markers('buildA').length, 1);
+  assert.equal(markers('buildB').length, 1);
+  assert.notEqual(markers('buildA')[0], markers('buildB')[0]);
+  assert(all.every(row => row.color === `var(--percentile-${row.percentile})`));
   const mixed = all.filter(row => row.date === '2026-12-02' && row.percentile === 'p50').slice(0, 2);
   assert.deepEqual(mixed.map(({version,n,value}) => [version,n,value]), [['buildA',10,1000], ['buildB',20,3000]]);
   assert.match(html, /buildA · P50：1.0s（n=10）/);
   assert.match(html, /buildB · P50：3.0s（n=20）/);
   assert.doesNotMatch(html, /build-version-bands/);
+  assert.match(html, /data-release-context="publication"/);
+  assert.match(html, /样本构建（点形）/);
   vm.runInContext('state.cloudTrend.start="2026-12-02";state.cloudTrend.end="2026-12-02";', ctx);
-  assert(parts(render()).filter(row => row.version === 'buildA').every(row => row.color === color('buildA')[0]));
+  assert(parts(render()).filter(row => row.version === 'buildA').every(row => row.marker === markers('buildA')[0]));
   vm.runInContext('state.chartVersions.quick="buildA";', ctx);
   const selected = parts(render()).filter(row => row.version === 'buildA');
   assert(selected.some(row => row.n === 10 && row.value === 1000));

@@ -44,8 +44,10 @@
       return element;
     };
     for (const svg of root.querySelectorAll('svg.trend-chart')) {
-      // Actual sample build identities take precedence over publication dates.
-      if (svg.hasAttribute('data-sample-builds')) continue;
+      // Cohort charts opt in to publication context explicitly; it never
+      // replaces the actual build identities carried by their data points.
+      if (svg.hasAttribute('data-sample-builds') && svg.dataset.releaseContext !== 'publication') continue;
+      if (!releases.length) continue;
       const zones = [...svg.querySelectorAll('.hover-zone[data-date]')];
       if (!zones.length) continue;
       svg.querySelector('.release-bands')?.remove();
