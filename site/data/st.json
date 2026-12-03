@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-03T17:27:00.000Z",
+  "updatedAt": "2026-12-03T18:53:05.399Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,342 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47168864605,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47168864605",
+      "createdAt": "2026-12-03T18:00:32Z",
+      "headSha": "d2b2967537dd",
+      "conclusion": "failure",
+      "st": {
+        "runId": "ST-1796323389642-cf2639",
+        "status": "failed",
+        "mode": "attachment-policy",
+        "runner": "digitalmate-win-st-01",
+        "machine": "PC-20261103OHIZ",
+        "issues": [
+          "﻿Tool exit code -1.  Function may throw exceptions. Special handling is required.\n\n84 WARN: ArkTS:WARN File: C:/Users/Administrator/AppData/Local/Temp/DigitalMateDeviceST/12b33c82022b44739f3fbea38730f3b9/entry/src/ohosTest/ets/test/AttachmentPolicy.test.ets:53:20\n Function may throw exceptions. Spec",
+          "Missing device report or run ID mismatch; stale results are rejected.",
+          "local_attachment_blocked_types: missing, duplicate, or invalid case result",
+          "local_attachment_image_containers: missing, duplicate, or invalid case result",
+          "local_attachment_magic_mismatch: missing, duplicate, or invalid case result"
+        ],
+        "liveWire": [],
+        "component": [
+          {
+            "suite": "attachment-policy",
+            "title": "本地附件策略",
+            "status": "failed",
+            "runId": "ST-1796323389642-cf2639",
+            "issues": [
+              "﻿Tool exit code -1.  Function may throw exceptions. Special handling is required.\n\n84 WARN: ArkTS:WARN File: C:/Users/Administrator/AppData/Local/Temp/DigitalMateDeviceST/12b33c82022b44739f3fbea38730f3b9/entry/src/ohosTest/ets/test/AttachmentPolicy.test.ets:53:20\n Function may throw exceptions. Spec",
+              "Missing device report or run ID mismatch; stale results are rejected.",
+              "local_attachment_blocked_types: missing, duplicate, or invalid case result",
+              "local_attachment_image_containers: missing, duplicate, or invalid case result",
+              "local_attachment_magic_mismatch: missing, duplicate, or invalid case result"
+            ],
+            "cases": [
+              {
+                "name": "local_attachment_blocked_types",
+                "title": "拒绝的类型",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "local_attachment_image_containers",
+                "title": "图片容器",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "local_attachment_magic_mismatch",
+                "title": "魔数不符",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "local_attachment_size_limits",
+                "title": "大小限制",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "local_attachment_supported_controls",
+                "title": "支持的控件",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "local_attachment_preview_decode",
+                "title": "预览解码",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              }
+            ],
+            "fixtures": []
+          },
+          {
+            "suite": "markdown",
+            "title": "Markdown 渲染",
+            "status": "passed",
+            "runId": "markdown-f820bcdbd6fad8a758bf107539cfd8c5",
+            "issues": [],
+            "cases": [],
+            "fixtures": [
+              {
+                "name": "dash-value",
+                "title": "dash-value",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "three-dash-value",
+                "title": "three-dash-value",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "malformed-separator",
+                "title": "malformed-separator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "short-final-row",
+                "title": "short-final-row",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "open-final-pipe",
+                "title": "open-final-pipe",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "sole-operator",
+                "title": "sole-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "padded-operator",
+                "title": "padded-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "orphan-leading",
+                "title": "orphan-leading",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "orphan-trailing",
+                "title": "orphan-trailing",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "fenced-table",
+                "title": "fenced-table",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "fenced-operator",
+                "title": "fenced-operator",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "comparison",
+                "title": "comparison",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "stream-pending",
+                "title": "stream-pending",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "stream-boundary",
+                "title": "stream-boundary",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-prose-period",
+                "title": "link-prose-period",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-markdown-period",
+                "title": "link-markdown-period",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-balanced-parens",
+                "title": "link-balanced-parens",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-brace-boundary",
+                "title": "link-brace-boundary",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              },
+              {
+                "name": "link-unmatched-open",
+                "title": "link-unmatched-open",
+                "status": "passed",
+                "elapsedMs": null,
+                "detail": "Parser contract and native rendered text verified"
+              }
+            ]
+          },
+          {
+            "suite": "session-proximity",
+            "title": "会话邻近契约",
+            "status": "failed",
+            "runId": "ST-1796323409156-12a1b8",
+            "issues": [
+              "﻿Tool exit code -1.   Property 'action' does not exist on type 'DigitalMateHiveParams'. At File: C:/Users/Administrator/AppData/Local/Temp/DigitalMateDeviceST/0da722d28ce74ad29e22a9abe9f1eaaf/entry/src/ohosTest/ets/test/SessionProximity.test.ets:36:93\n\n\n14 ERROR: 10505001 ArkTS Compiler Error\nError ",
+              "Missing device report or run ID mismatch; stale results are rejected.",
+              "native_topic_projection: missing, duplicate, or invalid case result",
+              "native_capacity_draft: missing, duplicate, or invalid case result",
+              "native_capacity_controls: missing, duplicate, or invalid case result"
+            ],
+            "cases": [
+              {
+                "name": "native_topic_projection",
+                "title": "主题投影",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "native_capacity_draft",
+                "title": "容量与草稿",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              },
+              {
+                "name": "native_capacity_controls",
+                "title": "容量与控件",
+                "status": "failed",
+                "elapsedMs": 0,
+                "detail": "No completed device result."
+              }
+            ],
+            "fixtures": []
+          },
+          {
+            "suite": "suggestions",
+            "title": "建议协议与按钮",
+            "status": "failed",
+            "runId": "suggestions-d43d2b8dc523927ec3374c53bac57abe",
+            "issues": [
+              "ENOENT: no such file or directory, open 'C:\\actions-runner\\_work\\DigitalMate\\DigitalMate\\client\\harmonyos\\cloud-adapter\\src\\main\\ets\\digitalmate\\DigitalMateProtocol.ets'"
+            ],
+            "cases": [],
+            "fixtures": []
+          }
+        ],
+        "cases": [
+          {
+            "name": "local_attachment_blocked_types",
+            "key": "local_attachment_blocked_types",
+            "title": "local_attachment_blocked_types",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 0,
+            "stage": "",
+            "detail": "No completed device result."
+          },
+          {
+            "name": "local_attachment_image_containers",
+            "key": "local_attachment_image_containers",
+            "title": "local_attachment_image_containers",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 0,
+            "stage": "",
+            "detail": "No completed device result."
+          },
+          {
+            "name": "local_attachment_magic_mismatch",
+            "key": "local_attachment_magic_mismatch",
+            "title": "local_attachment_magic_mismatch",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 0,
+            "stage": "",
+            "detail": "No completed device result."
+          },
+          {
+            "name": "local_attachment_size_limits",
+            "key": "local_attachment_size_limits",
+            "title": "local_attachment_size_limits",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 0,
+            "stage": "",
+            "detail": "No completed device result."
+          },
+          {
+            "name": "local_attachment_supported_controls",
+            "key": "local_attachment_supported_controls",
+            "title": "local_attachment_supported_controls",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 0,
+            "stage": "",
+            "detail": "No completed device result."
+          },
+          {
+            "name": "local_attachment_preview_decode",
+            "key": "local_attachment_preview_decode",
+            "title": "local_attachment_preview_decode",
+            "coverageId": "",
+            "status": "failed",
+            "elapsedMs": 0,
+            "stage": "",
+            "detail": "No completed device result."
+          }
+        ]
+      }
+    },
     {
       "runId": 47145518880,
       "attempt": 1,
