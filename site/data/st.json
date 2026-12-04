@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-04T06:56:08.090Z",
+  "updatedAt": "2026-12-04T06:55:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -304,11 +304,15 @@
       "conclusion": "failure",
       "st": {
         "runId": "ST-1796366337956-9ce15a",
-        "status": "passed",
+        "status": "failed",
         "mode": "attachment-policy",
         "runner": "digitalmate-win-st-01",
         "machine": "PC-20261103OHIZ",
-        "issues": [],
+        "issues": [
+          "ST 0/13: 26 ArkTS union compile errors (ArtifactObservedSocket DigitalMateHiveParams); no device result.",
+          "component 3/4: only session-proximity compile failed; attachment-policy/suggestions/markdown passed.",
+          "live-wire 6/6 blocked by test HAP compile; E2E blocked (#2578); Bench FORBIDDEN + Pi-Bench download failed."
+        ],
         "liveWire": [],
         "component": [
           {
@@ -693,7 +697,8 @@
             "detail": "Production upload policy and native files verified"
           }
         ]
-      }
+      },
+      "branch": "main"
     },
     {
       "runId": 47263640330,
