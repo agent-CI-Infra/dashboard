@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-03T13:36:00Z",
+  "updatedAt": "2026-12-04T08:23:21Z",
   "source": "openJiuwen-ai/DigitalMate",
   "runners": [
     {
       "id": 21,
       "name": "HwdeMacBook-Air-2",
       "os": "macOS",
-      "status": "online",
+      "status": "offline",
       "busy": false,
       "labels": [
         "self-hosted",
@@ -126,7 +126,7 @@
       "name": "digitalmate-win-st-01",
       "os": "Windows",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "Windows",
@@ -142,15 +142,7 @@
       ],
       "machine": "winbox · PC-20261103OHIZ",
       "emulator": "Mate 90 Pro",
-      "device": "127.0.0.1:5555",
-      "job": {
-        "name": "Fast Checks / 2 · HarmonyOS UT",
-        "workflow": "CI Advisory",
-        "run_number": 4165,
-        "run_id": 47100771413,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47100771413",
-        "started_at": "2026-12-03T13:26:41Z"
-      }
+      "device": "127.0.0.1:5555"
     },
     {
       "id": 34,
@@ -276,21 +268,13 @@
       "name": "dm-ui-e2e-02",
       "os": "Linux",
       "status": "online",
-      "busy": true,
+      "busy": false,
       "labels": [
         "self-hosted",
         "X64",
         "Linux",
         "dm-ui-e2e"
-      ],
-      "job": {
-        "name": "UI E2E Nightly",
-        "workflow": "UI E2E Nightly",
-        "run_number": 6,
-        "run_id": 47110490447,
-        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47110490447",
-        "started_at": "2026-12-03T12:56:02Z"
-      }
+      ]
     },
     {
       "id": 72,
@@ -524,13 +508,21 @@
       "name": "runtime-ut-03",
       "os": "Linux",
       "status": "online",
-      "busy": false,
+      "busy": true,
       "labels": [
         "self-hosted",
         "X64",
         "Linux",
         "runtime-ut"
-      ]
+      ],
+      "job": {
+        "name": "Fast Checks / 3 · Linux ST / Isolated Python ST",
+        "workflow": "CI Advisory",
+        "run_number": 4612,
+        "run_id": 47293861206,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47293861206",
+        "started_at": "2026-12-04T08:20:29Z"
+      }
     },
     {
       "id": 49,
@@ -563,13 +555,21 @@
       "name": "runtime-ut-06",
       "os": "Linux",
       "status": "online",
-      "busy": false,
+      "busy": true,
       "labels": [
         "self-hosted",
         "X64",
         "Linux",
         "runtime-ut"
-      ]
+      ],
+      "job": {
+        "name": "Fast Checks / 3 · Linux ST / Isolated Python ST",
+        "workflow": "CI Advisory",
+        "run_number": 4610,
+        "run_id": 47293408909,
+        "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47293408909",
+        "started_at": "2026-12-04T08:20:28Z"
+      }
     }
   ],
   "queued": [],
@@ -2231,6 +2231,56 @@
       "j": {
         "digitalmate-win-st-01": "Fast Checks / 2 · HarmonyOS UT",
         "dm-ui-e2e-02": "UI E2E Nightly"
+      }
+    },
+    {
+      "at": "2026-12-04T08:23:21Z",
+      "s": {
+        "HwdeMacBook-Air-2": "offline",
+        "architecture-01": "online",
+        "architecture-02": "online",
+        "architecture-03": "online",
+        "architecture-04": "online",
+        "architecture-05": "online",
+        "architecture-06": "online",
+        "codecheck-01": "online",
+        "digitalmate-win-st-01": "online",
+        "digitalmate-win-st-02": "online",
+        "digitalmate-win-st-03": "online",
+        "digitalmate-win-st-04": "online",
+        "dm-hk-ci-03": "online",
+        "dm-hk-ci-04": "online",
+        "dm-ui-e2e-01": "online",
+        "dm-ui-e2e-02": "online",
+        "dm-ui-e2e-03": "online",
+        "harmonyos-ut-01": "offline",
+        "linux-ut-01": "online",
+        "linux-ut-02": "online",
+        "linux-ut-03": "online",
+        "linux-ut-04": "online",
+        "linux-ut-05": "online",
+        "linux-ut-06": "online",
+        "linux-ut-07": "online",
+        "linux-ut-08": "online",
+        "merge-01": "online",
+        "merge-gate-01": "online",
+        "report-01": "online",
+        "report-02": "online",
+        "report-03": "online",
+        "runtime-ut-01": "online",
+        "runtime-ut-02": "online",
+        "runtime-ut-03": "online",
+        "runtime-ut-04": "online",
+        "runtime-ut-05": "online",
+        "runtime-ut-06": "online"
+      },
+      "b": {
+        "runtime-ut-03": true,
+        "runtime-ut-06": true
+      },
+      "j": {
+        "runtime-ut-03": "Fast Checks / 3 · Linux ST / Isolated Python ST",
+        "runtime-ut-06": "Fast Checks / 3 · Linux ST / Isolated Python ST"
       }
     }
   ]
