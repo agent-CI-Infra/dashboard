@@ -1,14 +1,14 @@
 {
  "schema": "digitalmate/env-request-latency-daily@1",
  "env": "adx-jiuwen-test-7",
- "generated_at": "2026-12-03T15:55:21.580661+00:00",
+ "generated_at": "2026-12-04T08:26:09.678212+00:00",
  "days": [
   {
    "date": "2026-12-02",
    "n": 0,
    "partial": true,
-   "observed_at": "2026-12-03T15:55:21.580661+00:00",
-   "telemetry_observed_at": "2026-12-03T15:55:21.580661+00:00",
+   "observed_at": "2026-12-04T08:26:09.678212+00:00",
+   "telemetry_observed_at": "2026-12-04T08:26:09.678212+00:00",
    "telemetry_partial": true,
    "source": "test7_workspace_telemetry",
    "uplink_send": {
@@ -420,7 +420,7 @@
    },
    "request_latency_distributions": {
     "schema": "digitalmate/request-latency-distributions@1",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "all": {
      "n": 0
@@ -456,8 +456,8 @@
    "date": "2026-12-03",
    "n": 0,
    "partial": true,
-   "observed_at": "2026-12-03T15:55:21.580661+00:00",
-   "telemetry_observed_at": "2026-12-03T15:55:21.580661+00:00",
+   "observed_at": "2026-12-04T08:26:09.678212+00:00",
+   "telemetry_observed_at": "2026-12-04T08:26:09.678212+00:00",
    "telemetry_partial": true,
    "source": "test7_workspace_telemetry",
    "uplink_send": {
@@ -707,7 +707,110 @@
    },
    "request_latency_distributions": {
     "schema": "digitalmate/request-latency-distributions@1",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
+    "partial": true,
+    "all": {
+     "n": 0
+    },
+    "failed": {
+     "n": 0
+    },
+    "slow": {
+     "n": 0
+    },
+    "slow_policy": {
+     "ratio": 0.1,
+     "minimum": 10
+    }
+   },
+   "gateway": {
+    "n": 0
+   },
+   "first_token": {
+    "n": 0
+   },
+   "answer_first": {
+    "n": 0
+   },
+   "react": {
+    "n": 0
+   },
+   "answer_first_history": {
+    "n": 0
+   }
+  },
+  {
+   "date": "2026-12-04",
+   "n": 0,
+   "partial": true,
+   "observed_at": "2026-12-04T08:26:09.678212+00:00",
+   "telemetry_observed_at": "2026-12-04T08:26:09.678212+00:00",
+   "telemetry_partial": true,
+   "source": "test7_workspace_telemetry",
+   "uplink_send": {
+    "n": 6,
+    "sum": 57,
+    "mean": 9.5,
+    "p50": 4,
+    "p95": 17,
+    "p99": 17,
+    "histogram": [
+     [
+      35,
+      1
+     ],
+     [
+      70,
+      2
+     ],
+     [
+      133,
+      1
+     ],
+     [
+      140,
+      1
+     ],
+     [
+      143,
+      1
+     ]
+    ]
+   },
+   "downlink_first_text": {
+    "n": 0
+   },
+   "downlink_terminal": {
+    "n": 0
+   },
+   "network_partial": true,
+   "model_usage_events": 0,
+   "tokens": {
+    "input": null,
+    "output": null,
+    "total": null,
+    "samples": {
+     "input": 0,
+     "output": 0,
+     "total": 0
+    }
+   },
+   "tpot": {
+    "n": 0,
+    "tokens": 0
+   },
+   "gateway_stream": {
+    "normal": 0,
+    "exception": 0,
+    "cancelled": 0,
+    "unknown": 0,
+    "observed": 0,
+    "population": 0,
+    "exception_rate": null
+   },
+   "request_latency_distributions": {
+    "schema": "digitalmate/request-latency-distributions@1",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "all": {
      "n": 0
@@ -742,9 +845,9 @@
  ],
  "hive_daily": {
   "schema": "digitalmate/hive-daily@1",
-  "observed_at": "2026-12-03T15:55:21.580661+00:00",
-  "start": "2026-11-04",
-  "today": "2026-12-03",
+  "observed_at": "2026-12-04T08:26:09.678212+00:00",
+  "start": "2026-11-05",
+  "today": "2026-12-04",
   "consistency": "console_metadata_observed_stable",
   "coverage": {
    "expected": 5,
@@ -756,7 +859,7 @@
   "days": [
    {
     "date": "2026-11-27",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 1,
@@ -862,7 +965,7 @@
    },
    {
     "date": "2026-11-28",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 2,
@@ -1036,7 +1139,7 @@
    },
    {
     "date": "2026-11-29",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 1,
@@ -1114,7 +1217,7 @@
    },
    {
     "date": "2026-11-30",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 1,
@@ -1225,7 +1328,7 @@
    },
    {
     "date": "2026-12-01",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 2,
@@ -1382,7 +1485,7 @@
    },
    {
     "date": "2026-12-02",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 2,
@@ -1484,7 +1587,7 @@
  "reply_ttft_daily": {
   "schema": "digitalmate/reply-ttft-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-03T15:55:21.580661+00:00",
+  "observed_at": "2026-12-04T08:26:09.678212+00:00",
   "source": "test7_workspace_reply_ttft",
   "sample_units": {
    "quick_reply": "user_input",
@@ -1508,7 +1611,7 @@
   "days": [
    {
     "date": "2026-11-26",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "active_workspaces": 1,
     "metrics": {
@@ -1769,7 +1872,7 @@
    },
    {
     "date": "2026-12-02",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "active_workspaces": 2,
     "metrics": {
@@ -2137,7 +2240,7 @@
    },
    {
     "date": "2026-12-03",
-    "observed_at": "2026-12-03T15:55:21.580661+00:00",
+    "observed_at": "2026-12-04T08:26:09.678212+00:00",
     "partial": true,
     "active_workspaces": 1,
     "metrics": {
@@ -2555,10 +2658,10 @@
  "rpc_daily": {
   "schema": "digitalmate/rpc-results-daily@1",
   "source": "bridge_dispatch_results",
-  "observed_at": "2026-12-03T16:06:44.208379+00:00",
+  "observed_at": "2026-12-04T08:37:08.956993+00:00",
   "coverage": {
    "expected": 5,
-   "read": 2,
+   "read": 3,
    "invalid_records": 0,
    "read_errors": 0,
    "transport_incomplete": 2
@@ -2577,11 +2680,20 @@
    },
    {
     "date": "2026-12-03",
-    "succeeded": 7679,
+    "succeeded": 7703,
     "failed": 0,
     "cancelled": 0,
     "reasons": {},
-    "latest_event_at": "2026-12-03T15:55:41.193062+00:00",
+    "latest_event_at": "2026-12-03T15:56:08.085765+00:00",
+    "partial": true
+   },
+   {
+    "date": "2026-12-04",
+    "succeeded": 38,
+    "failed": 0,
+    "cancelled": 0,
+    "reasons": {},
+    "latest_event_at": "2026-12-04T02:49:56.497754+00:00",
     "partial": true
    }
   ]
@@ -2589,7 +2701,7 @@
  "legacy_failure_daily": {
   "schema": "digitalmate/legacy-failures-daily@1",
   "source": "workspace_process_logs",
-  "observed_at": "2026-12-03T15:55:21.580661+00:00",
+  "observed_at": "2026-12-04T08:26:09.678212+00:00",
   "coverage": {
    "expected": 5,
    "read": 1,
@@ -2650,7 +2762,7 @@
  "request_analysis": {
   "schema": "digitalmate/test7-request-analysis@1",
   "source": "test7_cloud_observations",
-  "observed_at": "2026-12-03T16:06:44.208379+00:00",
+  "observed_at": "2026-12-04T08:37:08.956993+00:00",
   "coverage": {
    "expected": 5,
    "read": 3,
@@ -2661,6 +2773,1246 @@
   "row_limit": 10000,
   "omitted_records": 0,
   "rows": [
+   {
+    "id": "ef52c9958ebb11f2b6ad03826ad1ec2d0ae7eeae40b0f75fbc6be9a1b4d5e0c9",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T02:49:56.479668+00:00",
+    "status": "succeeded",
+    "latency_ms": 2.546,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 2.546,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "1cbb632286204ddad8aabf009a5f205d68de1f00550d3e0ff7dcbd4fea11cedf",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T02:49:56.479441+00:00",
+    "status": "succeeded",
+    "latency_ms": 18.291,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 18.291,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "2d90b530dc51b5ae8d04b594d13c36294cc0300a0382597dac5ad4b9e682ecda",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T02:49:56.311878+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.707,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.707,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "bd327895b817c6ad34cd7048a0565b173dc44dbff99bbfea0af3cc00c916d939",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:05.850102+00:00",
+    "status": "succeeded",
+    "latency_ms": 42.167,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 42.167,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "34ea632f2b0bec694532d36d47952da656896e300898c8b1f192820cf6691910",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:04.286391+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.793,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.793,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "5ea34980c42badf50f6f7e85a98f92e35b701d00c61c041214bdbb58495ca858",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:04.282866+00:00",
+    "status": "succeeded",
+    "latency_ms": 3.443,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 3.443,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "f870cdafc29c0b71a3c5d54234401e28839c9424ac80ab23c5489b2b55d22d19",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:04.279405+00:00",
+    "status": "succeeded",
+    "latency_ms": 3.214,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 3.214,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "bd76b037309c5a29b27c721705605e04e07d596e73837d89be63c59ee1adce05",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:04.271692+00:00",
+    "status": "succeeded",
+    "latency_ms": 7.452,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 7.452,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "288f46c957c6a9d4c33a888aac6d85828e7fdf2a1473a8d74ccf07241cc699a2",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:04.263226+00:00",
+    "status": "succeeded",
+    "latency_ms": 2.747,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 2.747,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "722984024b9f02bdaa4670194bbe93a782f0eb658aa6ed3b27fe3f491e51ca90",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:03.755710+00:00",
+    "status": "succeeded",
+    "latency_ms": 1.395,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 1.395,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "3736c6a2b15a6d2382661d9495e76de568c37c0781716ad7b7d7cbdf6a8d3efd",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:03.724422+00:00",
+    "status": "succeeded",
+    "latency_ms": 1.924,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 1.924,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "11d413e4cf33075f7af9cdaa769be7585914469dd1baf1597b1316e053343e37",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:03.718178+00:00",
+    "status": "succeeded",
+    "latency_ms": 6.099,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 6.099,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "1bb4d84b3ec60de319d642dfbc5e10448dcfc4fc48c901743430ef3f421bd8bf",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:03.717842+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.198,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.198,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "72a3c65c163e711559dac66afd0df8d24ed9763f74282a14f7c043ff1d148877",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:03.710097+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.318,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.318,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "29f88699589df157a619ce0fbd9326730f0792cc8fc1511d9096f506e4c48703",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:01.880586+00:00",
+    "status": "succeeded",
+    "latency_ms": 287.755,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 287.755,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "65ee8379f8eaf64985feeb2bbf99b5c34679c395447f8c3244c292cad8d1858c",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:01.838293+00:00",
+    "status": "succeeded",
+    "latency_ms": 4.171,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 4.171,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "6e38ec7262ad28b403253db1b28e47544d15e8d3be3055ecc296b2fe1c83c22c",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:01.838082+00:00",
+    "status": "succeeded",
+    "latency_ms": 343.36,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 343.36,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "e32e05ebe63dfeb91f74e8e4ba030a834e019f4f92fc10e5441cafb57392c794",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:51:01.039890+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.505,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.505,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "1c62ce339eaf4ef4032d149a7c1f44c714b9cf4347b95f78fef446f876fa6ce9",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:34.013124+00:00",
+    "status": "succeeded",
+    "latency_ms": 1.836,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 1.836,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "35916786b126a8a30a27f2ca726e86750e241c32b799f001f4c33934bac68fa1",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:33.016601+00:00",
+    "status": "succeeded",
+    "latency_ms": 61.362,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 61.362,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "c2695def2f28d171d9a55ee3d25a3b4670329f7f81b13911357046b287b39c9a",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:30.881611+00:00",
+    "status": "succeeded",
+    "latency_ms": 45.693,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 45.693,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "f6e04e033a56bb6ab3cc90b4738d8368a579f76132154f06cacd91edf42276e4",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:27.111376+00:00",
+    "status": "succeeded",
+    "latency_ms": 2.434,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 2.434,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "564d70b6cb97d319147a9deb6da11eafc49e84c18225e34cf5d8d24e2f3afc35",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:27.110786+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.438,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.438,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "fb4a78c98cda1f42c4d93fef9a32a105ffae2b5efe81107fbdef16a7709a76c1",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:27.110073+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.469,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.469,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "5341b9517df0f5780b416e1e58426b042ea7793656945a849a94456477f83322",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:27.088594+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.524,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.524,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "fbfeefd03ce9ac4b07443530bef16468e80632ed7eefd1d147a26cf177feb616",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:26.414585+00:00",
+    "status": "succeeded",
+    "latency_ms": 62.811,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 62.811,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "32589b256b09b1a26c377ee18112ce4e530ad7e87924de4f2bdf15faa015e7ed",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:25.116270+00:00",
+    "status": "succeeded",
+    "latency_ms": 50.931,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 50.931,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "e9e2f947fd9833350a362e6c77939c951de8c1e562187bd2cf8d29841a2b639f",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.605464+00:00",
+    "status": "succeeded",
+    "latency_ms": 3.457,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 3.457,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "09f1cbb3023e98b3fe204e94fa73896fd9810370b402c92618df6de64a0531c3",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.599095+00:00",
+    "status": "succeeded",
+    "latency_ms": 3.089,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 3.089,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "0a604957ef94117c77fd76beaacfc5169e25e800c8fdd6c250225e28b1cf0556",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.598642+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.275,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.275,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "61c4ef65d018f4b0a57dbe2c4693a0cc4641b239de110241c2283cc3ef899423",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.485751+00:00",
+    "status": "succeeded",
+    "latency_ms": 11.433,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 11.433,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "747e795dc24799cb2299ba7845a0784cabe0dff5645d86338659f918b55e53b8",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.485399+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.259,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.259,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "6fa07684254eed25655ed94873177d50f2cd2bf34f082e02a538023bb35b23ad",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.480283+00:00",
+    "status": "succeeded",
+    "latency_ms": 4.926,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 4.926,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "149306b57d41f42f9a1ac1b65d8e1ab5a2268f1522e6893731a4d164048466ef",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.473248+00:00",
+    "status": "succeeded",
+    "latency_ms": 6.852,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 6.852,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "bc16a1a5588ac64a45727aed46e1a7eda8e59082b70c866d214fc8466b996a6c",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:23.472384+00:00",
+    "status": "succeeded",
+    "latency_ms": 0.588,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 0.588,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "8912a0bdf641cc7bb4b9931a7aa20faae2225caaa8324ca43cd350730c653410",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:21.642580+00:00",
+    "status": "succeeded",
+    "latency_ms": 101.937,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 101.937,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "a6351c656ee93d5c340cc73798a2069230c65224308a560ab51746da8f66f5b0",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:09.299502+00:00",
+    "status": "succeeded",
+    "latency_ms": 2.337,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 2.337,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "571c30bc214c9212645fe5b83da233e7d8d79ed1dc73bc339ac6c6d9ab80cca9",
+    "kind": "rpc",
+    "date": "2026-12-04",
+    "start_time": "2026-12-04T01:49:09.298757+00:00",
+    "status": "succeeded",
+    "latency_ms": 137.269,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 137.269,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "9dac71757a62c50e5efa10d108cdfeebb45d23405f4a91b5af498c75973ce70b",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:56:07.686763+00:00",
+    "status": "succeeded",
+    "latency_ms": 398.965,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 398.965,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "e9328c7411776373df5def6c1c36c59532c72d52238ad6522f8fcc01ab2588dc",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:56:06.380499+00:00",
+    "status": "succeeded",
+    "latency_ms": 632.168,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 632.168,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "46578a4bfcf65284797cc38fca3f4485d8ba8bab93d18776eed19e864f2f45a7",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:56:05.423921+00:00",
+    "status": "succeeded",
+    "latency_ms": 383.485,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 383.485,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "f6fc2194bcf79cd29920acaf6f4b928b462883282c0a8dec6bbb527def7840ba",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:56:04.310686+00:00",
+    "status": "succeeded",
+    "latency_ms": 459.634,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 459.634,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "d222a44680171eab1c774b37220f13967b5f53655a24c1b0e51755d8be3935b3",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:56:03.331138+00:00",
+    "status": "succeeded",
+    "latency_ms": 391.351,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 391.351,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "2f131adbd735b9450487886ee51b53e361b5c833bb8698fe149946928f715bd4",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:56:02.277752+00:00",
+    "status": "succeeded",
+    "latency_ms": 412.85,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 412.85,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "a7b3cfd60e05c8967eb4a7d071309bf5e1a5b97e92f6a804476d3bee9cfb1600",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:56:01.262701+00:00",
+    "status": "succeeded",
+    "latency_ms": 404.708,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 404.708,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "25972cd13dc8e54903c4bddfa66c516afacb3190e45d901edffe8b0511a55a6f",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:59.881010+00:00",
+    "status": "succeeded",
+    "latency_ms": 744.484,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 744.484,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "5814c601d6c426c0f60eb20f2d45061b8582a18cc77ea596d75010e64a14dd53",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:58.851044+00:00",
+    "status": "succeeded",
+    "latency_ms": 377.073,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 377.073,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "e7b53853925c538e162ac4588302387d7c30865db7962c83160d80322dba2e82",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:57.793840+00:00",
+    "status": "succeeded",
+    "latency_ms": 398.092,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 398.092,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "2a20c82d45eec994dd2f1701c6708f52d3732d525e46c01d5aa0c0b7eedafce4",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:56.796090+00:00",
+    "status": "succeeded",
+    "latency_ms": 398.835,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 398.835,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "5dc3abe73f1602623d63a129dffa4f97813eaf1b61acc120bdbb41a7967ac369",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:55.688960+00:00",
+    "status": "succeeded",
+    "latency_ms": 383.613,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 383.613,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "117aa34f94fb02f3d6171a7dee35ab1235f4da67baaff068675c72c145f76187",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:54.396162+00:00",
+    "status": "succeeded",
+    "latency_ms": 369.391,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 369.391,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "ac504000da82fec49dece9a5634d549c15b89885dc6202d93c2890932cac1daa",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:52.931259+00:00",
+    "status": "succeeded",
+    "latency_ms": 734.605,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 734.605,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "426d8d9d9fb315d86c573e39475c5f112d329e11fc49ef45803403cba968196a",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:51.892960+00:00",
+    "status": "succeeded",
+    "latency_ms": 394.112,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 394.112,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "1995fa6e2e56326443e2b8ccca65149efea203eeef90b0d33c6a31e512c2a234",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:50.577559+00:00",
+    "status": "succeeded",
+    "latency_ms": 646.564,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 646.564,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "da403b0cb2827d075dee8a5116e21e9946cb58901daa2073b9e78bb80e3cf426",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:48.943619+00:00",
+    "status": "succeeded",
+    "latency_ms": 392.028,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 392.028,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "a926d57053f113e0c1fed3a26e1aa578714e3aa87ed7eea8b18c5515e4b4276d",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:48.052024+00:00",
+    "status": "succeeded",
+    "latency_ms": 384.558,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 384.558,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "523efa54253b09ff17c50a96ad394c6fe0c1397e3f93baef44bfdf872035c895",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:46.780138+00:00",
+    "status": "succeeded",
+    "latency_ms": 617.504,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 617.504,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "e751046f0af2e6cbe2edf4e27743aea4bc913b3413429489ade32043ed15add0",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:45.788925+00:00",
+    "status": "succeeded",
+    "latency_ms": 368.197,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 368.197,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "194bc214d875708a28040bcd102dd35a4905d7fb3ae204274785542caec2e7bb",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:44.835705+00:00",
+    "status": "succeeded",
+    "latency_ms": 360.857,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 360.857,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "361995076c2d358f36bfafecd71893a56ee9c6c33721770c81da01fd41269b92",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:43.889651+00:00",
+    "status": "succeeded",
+    "latency_ms": 408.14,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 408.14,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "93bb7c1210656618a604d0037c70b2f0e7fe25419d788a63566bfe9233a3e88e",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:42.914949+00:00",
+    "status": "succeeded",
+    "latency_ms": 415.077,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 415.077,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
+   {
+    "id": "3be43dc87d137a516519ac6f6110ac507b28ad9272bc46a116896e7a842fb300",
+    "kind": "rpc",
+    "date": "2026-12-03",
+    "start_time": "2026-12-03T15:55:41.834983+00:00",
+    "status": "succeeded",
+    "latency_ms": 440.846,
+    "phases": [
+     {
+      "name": "application.dispatch",
+      "start_ms": 0,
+      "duration_ms": 440.846,
+      "build_version": "19a5ad43543e"
+     }
+    ],
+    "build_versions": [
+     "19a5ad43543e"
+    ],
+    "build_version": "19a5ad43543e"
+   },
    {
     "id": "b7fedccf360682e5794b462dbc9730578d46d3e78fcd56f7647c4e97e684881c",
     "kind": "rpc",
@@ -185359,6 +186711,222 @@
     "consistency": "observed_stable"
    },
    {
+    "id": "6d3bed87eb8f6f004b0b745ec177b8123f001215911dcfaaabc22ed04e4d5db8",
+    "kind": "native",
+    "start_time": "2026-11-13T03:03:02.719941+00:00",
+    "date": "2026-11-13",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 6131.327,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 6131.3271484375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 20.382080078125,
+      "duration_ms": 0.092041015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 20.662109375,
+      "duration_ms": 0.48095703125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 35.591064453125,
+      "duration_ms": 46.64990234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 82.527099609375,
+      "duration_ms": 1041.72998046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 885.02001953125,
+      "duration_ms": 5149.507080078125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1053.02001953125,
+      "duration_ms": 4981.20703125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1097.203125,
+      "duration_ms": 4700.06005859375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1103.93310546875,
+      "duration_ms": 0.25390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 4488.26416015625,
+      "duration_ms": 860.6748046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 6075.212158203125,
+      "duration_ms": 55.1279296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 6130.97216796875,
+      "duration_ms": 0.052978515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 6131.135986328125,
+      "duration_ms": 0.041015625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "5dccf9bad9ca8faa24d34adc4304a51227d7ac69ce26171b50e7d2905f9be59c",
+    "kind": "native",
+    "start_time": "2026-11-13T03:02:20.280620+00:00",
+    "date": "2026-11-13",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 7965.45,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 7965.449951171875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 20.171875,
+      "duration_ms": 0.10107421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 21.21484375,
+      "duration_ms": 2.6611328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 33.73095703125,
+      "duration_ms": 74.634033203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 108.705810546875,
+      "duration_ms": 923.462158203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 694.98388671875,
+      "duration_ms": 7156.37109375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 908.701904296875,
+      "duration_ms": 6942.35302734375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 969.511962890625,
+      "duration_ms": 6579.44384765625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 986.87890625,
+      "duration_ms": 1.00390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 4861.142822265625,
+      "duration_ms": 1811.490966796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 7897.19482421875,
+      "duration_ms": 67.166015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 7965.046875,
+      "duration_ms": 0.051025390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 7965.2138671875,
+      "duration_ms": 0.06201171875,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
     "id": "51f694432c9762aeee96f49e6b97268b366cbec969501e6ac3565474c96f5223",
     "kind": "native",
     "start_time": "2026-11-13T02:54:54.982612+00:00",
@@ -186000,6 +187568,625 @@
     "consistency": "observed_stable"
    },
    {
+    "id": "e7d47b40b7e37fc5c696b97de0d15ff86916ae0395d9cd980a5eebcddd594003",
+    "kind": "native",
+    "start_time": "2026-11-13T01:43:26.276718+00:00",
+    "date": "2026-11-13",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "failed",
+    "latency_ms": 105748.549,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 105748.54907226562,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 19.280029296875,
+      "duration_ms": 0.0849609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 20.286865234375,
+      "duration_ms": 1.02001953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 36.304931640625,
+      "duration_ms": 95.80712890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 132.722900390625,
+      "duration_ms": 1132.900146484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 988.87890625,
+      "duration_ms": 104615.47607421875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1174.216064453125,
+      "duration_ms": 4357.972900390625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1224.2529296875,
+      "duration_ms": 3846.23095703125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1235.73193359375,
+      "duration_ms": 0.26708984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2164.806884765625,
+      "duration_ms": 2252.403076171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 5258.5830078125,
+      "duration_ms": 165.200927734375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 5351.632080078125,
+      "duration_ms": 161.42578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 5661.639892578125,
+      "duration_ms": 9281.256103515625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 5702.31787109375,
+      "duration_ms": 8793.51611328125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 5714.3759765625,
+      "duration_ms": 0.198974609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 6643.882080078125,
+      "duration_ms": 6980.39501953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 14677.26708984375,
+      "duration_ms": 174.665771484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 14770.27294921875,
+      "duration_ms": 153.005126953125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 15087.548095703125,
+      "duration_ms": 4294.369873046875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 15124.722900390625,
+      "duration_ms": 3959.9970703125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 15137.826904296875,
+      "duration_ms": 0.2421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 16241.861083984375,
+      "duration_ms": 2197.67578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 19246.5869140625,
+      "duration_ms": 113.630126953125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 19521.60205078125,
+      "duration_ms": 2684.39990234375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 19569.56494140625,
+      "duration_ms": 2366.3330078125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 19582.4208984375,
+      "duration_ms": 0.125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 21623.64892578125,
+      "duration_ms": 14.97607421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 22107.301025390625,
+      "duration_ms": 93.112060546875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 22328.777099609375,
+      "duration_ms": 2624.427978515625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 22365.906982421875,
+      "duration_ms": 2168.638916015625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 22379.30908203125,
+      "duration_ms": 0.1669921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 23953.548095703125,
+      "duration_ms": 0.347900390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 24739.802978515625,
+      "duration_ms": 190.389892578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 25080.010009765625,
+      "duration_ms": 6332.43896484375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 25128.258056640625,
+      "duration_ms": 5846.620849609375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 25141.659912109375,
+      "duration_ms": 0.1669921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 26829.39599609375,
+      "duration_ms": 2280.889892578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 31161.45703125,
+      "duration_ms": 153.6689453125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 31228.222900390625,
+      "duration_ms": 175.132080078125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 31557.861083984375,
+      "duration_ms": 5271.156982421875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 31614.87109375,
+      "duration_ms": 4551.64892578125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 31624.322021484375,
+      "duration_ms": 0.219970703125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 33309.514892578125,
+      "duration_ms": 2037.906982421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 36401.908935546875,
+      "duration_ms": 406.56396484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 36455.23291015625,
+      "duration_ms": 191.06396484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 36515.58203125,
+      "duration_ms": 214.7060546875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 36958.79296875,
+      "duration_ms": 3186.929931640625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 36999.741943359375,
+      "duration_ms": 2770.735107421875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 37013.987060546875,
+      "duration_ms": 0.135009765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 38668.06005859375,
+      "duration_ms": 473.259033203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 39942.490966796875,
+      "duration_ms": 181.81103515625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 40276.31103515625,
+      "duration_ms": 3931.512939453125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 40319.134033203125,
+      "duration_ms": 3111.445068359375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 40333.85791015625,
+      "duration_ms": 0.1591796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 41843.598876953125,
+      "duration_ms": 1395.55322265625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 43596.572021484375,
+      "duration_ms": 602.197021484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 43673.22998046875,
+      "duration_ms": 461.20703125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 44338.18505859375,
+      "duration_ms": 12056.287841796875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 44378.7509765625,
+      "duration_ms": 10881.955078125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 44395.383056640625,
+      "duration_ms": 0.140869140625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 45601.77490234375,
+      "duration_ms": 8950.920166015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 55462.43896484375,
+      "duration_ms": 216.095947265625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 55539.887939453125,
+      "duration_ms": 732.919921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 55609.8310546875,
+      "duration_ms": 754.452880859375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 55739.06494140625,
+      "duration_ms": 373.2919921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 55797.7109375,
+      "duration_ms": 410.72509765625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 56593.39208984375,
+      "duration_ms": 6865.375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 56635.283935546875,
+      "duration_ms": 6461.126953125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 56650.244873046875,
+      "duration_ms": 0.234130859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 58099.671875,
+      "duration_ms": 4716.379150390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 63349.22998046875,
+      "duration_ms": 86.541015625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 63593.973876953125,
+      "duration_ms": 3675.841064453125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 63639.6640625,
+      "duration_ms": 2651.60986328125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 63652.8388671875,
+      "duration_ms": 0.177001953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 65657.36791992188,
+      "duration_ms": 191.319091796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 66510.05590820312,
+      "duration_ms": 629.8720703125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 66581.52392578125,
+      "duration_ms": 686.35205078125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 66663.04907226562,
+      "duration_ms": 417.322998046875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 66742.958984375,
+      "duration_ms": 466.31201171875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 67409.05297851562,
+      "duration_ms": 38195.02392578125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 67449.34204101562,
+      "duration_ms": 38016.77392578125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 67464.65502929688,
+      "duration_ms": 0.1240234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 69293.85400390625,
+      "duration_ms": 35283.35498046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 105648.31103515625,
+      "duration_ms": 99.1708984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 105747.916015625,
+      "duration_ms": 0.04296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 105748.05297851562,
+      "duration_ms": 0.0380859375,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 86,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
     "id": "8f02e22426fd6377926e2d65b62364477514ad6e989ec0cf69812cf2af359dfa",
     "kind": "native",
     "start_time": "2026-11-13T01:42:59.004152+00:00",
@@ -186296,6 +188483,2147 @@
      }
     ],
     "span_count": 25,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "86f42cf7e31d8239960f4459a24de4e0812aa8192e7414ea51595249fa004d60",
+    "kind": "native",
+    "start_time": "2026-11-12T17:59:35.663833+00:00",
+    "date": "2026-11-13",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 19985.242,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 19985.241943359375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 16.740966796875,
+      "duration_ms": 0.10009765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 17.051025390625,
+      "duration_ms": 0.31396484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 27.119873046875,
+      "duration_ms": 215.3271484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 210.85791015625,
+      "duration_ms": 0.544189453125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 242.66796875,
+      "duration_ms": 0.905029296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 336.4189453125,
+      "duration_ms": 1933.177001953125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 381.076904296875,
+      "duration_ms": 1839.780029296875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 388.27294921875,
+      "duration_ms": 0.200927734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 1830.7939453125,
+      "duration_ms": 123.8740234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 2250.113037109375,
+      "duration_ms": 16.885986328125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 2426.166015625,
+      "duration_ms": 1597.10302734375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 2462.89892578125,
+      "duration_ms": 1510.115966796875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 2473.8310546875,
+      "duration_ms": 0.259033203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 3689.783935546875,
+      "duration_ms": 89.503173828125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 4008.576904296875,
+      "duration_ms": 13.05419921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 4178.77294921875,
+      "duration_ms": 2603.489990234375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 4221.72900390625,
+      "duration_ms": 1369.6220703125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 4233.43603515625,
+      "duration_ms": 0.126953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 5282.69287109375,
+      "duration_ms": 30.522216796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 5616.618896484375,
+      "duration_ms": 1163.694091796875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 5618.445068359375,
+      "duration_ms": 1161.02294921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 6911.76611328125,
+      "duration_ms": 2516.866943359375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 6946.549072265625,
+      "duration_ms": 1350.14501953125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 6957.986083984375,
+      "duration_ms": 0.135986328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 7997.489990234375,
+      "duration_ms": 34.43701171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 8326.902099609375,
+      "duration_ms": 1099.745849609375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 8328.262939453125,
+      "duration_ms": 1097.5439453125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 9553.14599609375,
+      "duration_ms": 2639.35205078125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 9594.31103515625,
+      "duration_ms": 1486.887939453125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 9607.655029296875,
+      "duration_ms": 0.114013671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 10775.469970703125,
+      "duration_ms": 55.68310546875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 11111.76708984375,
+      "duration_ms": 1078.434814453125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 11113.4580078125,
+      "duration_ms": 1075.973876953125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 12325.77392578125,
+      "duration_ms": 3417.690185546875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 12377.625,
+      "duration_ms": 1609.260009765625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 12397.494873046875,
+      "duration_ms": 0.17822265625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 13508.594970703125,
+      "duration_ms": 209.6640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 14020.89697265625,
+      "duration_ms": 1720.172119140625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 14022.60107421875,
+      "duration_ms": 1717.35595703125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 15873.697998046875,
+      "duration_ms": 4039.089111328125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 15910.714111328125,
+      "duration_ms": 3984.207763671875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 15922.9619140625,
+      "duration_ms": 0.150146484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 17635.159912109375,
+      "duration_ms": 1683.97802734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 19983.923095703125,
+      "duration_ms": 0.15283203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 19984.673095703125,
+      "duration_ms": 0.077880859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 19984.87890625,
+      "duration_ms": 0.044189453125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 47,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "ff34c313b4ab1f5f4293c7d92bd12b4d24ca603889e5726bf37f0d1daffa7c4f",
+    "kind": "native",
+    "start_time": "2026-11-12T17:59:23.904811+00:00",
+    "date": "2026-11-13",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 8750.734,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 8750.73388671875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 17.31396484375,
+      "duration_ms": 0.071044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 17.570068359375,
+      "duration_ms": 0.287841796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 27.258056640625,
+      "duration_ms": 78.057861328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 105.577880859375,
+      "duration_ms": 1122.983154296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 939.802001953125,
+      "duration_ms": 7701.655029296875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1131.196044921875,
+      "duration_ms": 7509.951904296875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1180.35986328125,
+      "duration_ms": 7111.777099609375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1189.35693359375,
+      "duration_ms": 0.363037109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 7489.344970703125,
+      "duration_ms": 162.243896484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 8688.571044921875,
+      "duration_ms": 61.093994140625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 8750.33984375,
+      "duration_ms": 0.05810546875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 8750.52197265625,
+      "duration_ms": 0.0439453125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "5972e2a2e7ada6584282e092a1188128f01ef6621cecebab1275a362177617fb",
+    "kind": "native",
+    "start_time": "2026-11-12T17:02:21.680089+00:00",
+    "date": "2026-11-13",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 13247.57,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 13247.56982421875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 20.489990234375,
+      "duration_ms": 0.139892578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 20.869873046875,
+      "duration_ms": 0.6640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 30.623779296875,
+      "duration_ms": 41.88818359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 72.827880859375,
+      "duration_ms": 881.031005859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 648.23388671875,
+      "duration_ms": 12450.320068359375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 860.15283203125,
+      "duration_ms": 12238.06201171875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 910.346923828125,
+      "duration_ms": 12089.806884765625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 921.726806640625,
+      "duration_ms": 0.64697265625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 9517.81396484375,
+      "duration_ms": 2731.600830078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 13142.14697265625,
+      "duration_ms": 104.616943359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 13247.2138671875,
+      "duration_ms": 0.0439453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 13247.35693359375,
+      "duration_ms": 0.041015625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "5a9a72c3c03b21b2b1b455f97bcb3d5cb5f701cc07b3aa636312d98921d9e68c",
+    "kind": "native",
+    "start_time": "2026-11-12T13:36:48.696182+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "failed",
+    "latency_ms": 103611.891,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 103611.89111328125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 19.4951171875,
+      "duration_ms": 0.071044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 19.751220703125,
+      "duration_ms": 0.185791015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 34.004150390625,
+      "duration_ms": 73.554931640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 107.830078125,
+      "duration_ms": 1096.589111328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 934.188232421875,
+      "duration_ms": 102527.0869140625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1115.843994140625,
+      "duration_ms": 3042.4931640625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1164.426025390625,
+      "duration_ms": 2648.6630859375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1172.710205078125,
+      "duration_ms": 0.2919921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2486.048095703125,
+      "duration_ms": 964.30908203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 4014.876220703125,
+      "duration_ms": 131.1298828125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 4308.357177734375,
+      "duration_ms": 9016.0439453125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 4352.5810546875,
+      "duration_ms": 8486.326171875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 4363.7431640625,
+      "duration_ms": 0.196044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 12507.80810546875,
+      "duration_ms": 136.388916015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 13185.203125,
+      "duration_ms": 127.717041015625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 13535.57421875,
+      "duration_ms": 17069.81982421875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 13578.648193359375,
+      "duration_ms": 16771.77001953125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 13592.0810546875,
+      "duration_ms": 0.134033203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 28286.97802734375,
+      "duration_ms": 1861.14501953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 30493.654052734375,
+      "duration_ms": 103.05908203125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 30749.022216796875,
+      "duration_ms": 6355.950927734375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 30798.293212890625,
+      "duration_ms": 5842.179931640625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 30807.287109375,
+      "duration_ms": 0.1640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 31669.610107421875,
+      "duration_ms": 4475.45703125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 36847.196044921875,
+      "duration_ms": 158.89794921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 36912.739013671875,
+      "duration_ms": 178.06298828125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 37250.549072265625,
+      "duration_ms": 4265.155029296875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 37291.986083984375,
+      "duration_ms": 3349.489990234375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 37305.626220703125,
+      "duration_ms": 0.2099609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 39038.927001953125,
+      "duration_ms": 970.903076171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 40824.97900390625,
+      "duration_ms": 522.418212890625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 40915.027099609375,
+      "duration_ms": 577.908935546875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 41000.201171875,
+      "duration_ms": 190.930908203125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 41102.564208984375,
+      "duration_ms": 177.680908203125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 41674.484130859375,
+      "duration_ms": 14332.0859375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 41714.151123046875,
+      "duration_ms": 13720.299072265625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 41729.26806640625,
+      "duration_ms": 0.196044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 43701.732177734375,
+      "duration_ms": 11004.198974609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 55608.196044921875,
+      "duration_ms": 379.537109375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 55692.51904296875,
+      "duration_ms": 174.93701171875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 55776.365234375,
+      "duration_ms": 147.061767578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 56133.337158203125,
+      "duration_ms": 18705.658935546875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 56173.2451171875,
+      "duration_ms": 18293.7939453125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 56187.755126953125,
+      "duration_ms": 0.1240234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 73153.21899414062,
+      "duration_ms": 634.51416015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 74643.52099609375,
+      "duration_ms": 175.002197265625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 74989.9521484375,
+      "duration_ms": 28470.97802734375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 75026.81811523438,
+      "duration_ms": 28325.908935546875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 75035.8251953125,
+      "duration_ms": 0.138916015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 81145.60400390625,
+      "duration_ms": 21232.376220703125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 103509.58520507812,
+      "duration_ms": 101.3837890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 103611.38208007812,
+      "duration_ms": 0.044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 103611.52099609375,
+      "duration_ms": 0.0400390625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 54,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "2aa65a4c0e7424adbe5aab22e96ac5721ce55c5fa1a23806e0e1c1eb9b9ab84c",
+    "kind": "native",
+    "start_time": "2026-11-12T12:13:42.659684+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 37852.118,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 37852.117919921875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 17.975830078125,
+      "duration_ms": 0.110107421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 18.282958984375,
+      "duration_ms": 0.31005859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 29.3818359375,
+      "duration_ms": 55.201171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 84.863037109375,
+      "duration_ms": 683.725830078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 473.546875,
+      "duration_ms": 37225.994140625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 672.351806640625,
+      "duration_ms": 23927.756103515625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 721.39990234375,
+      "duration_ms": 17086.5419921875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 737.514892578125,
+      "duration_ms": 0.22509765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2074.468017578125,
+      "duration_ms": 15422.21484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 7788.597900390625,
+      "duration_ms": 2700.2041015625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 7788.597900390625,
+      "duration_ms": 0.0,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 7799.974853515625,
+      "duration_ms": 0.192138671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 17988.83203125,
+      "duration_ms": 6591.329833984375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 24738.261962890625,
+      "duration_ms": 12961.0478515625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 24790.597900390625,
+      "duration_ms": 12797.22412109375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 24806.5068359375,
+      "duration_ms": 0.84912109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 26044.119873046875,
+      "duration_ms": 8657.531005859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 37754.125,
+      "duration_ms": 96.81884765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 37851.35498046875,
+      "duration_ms": 0.044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 37851.847900390625,
+      "duration_ms": 0.055908203125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 21,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "edde6ed24ab674acf35d80b6a04cb3cfef7799f0ad87f491d743f08576ac261a",
+    "kind": "native",
+    "start_time": "2026-11-12T12:13:24.547385+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 6252.452,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 6252.451904296875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 14.97607421875,
+      "duration_ms": 0.14599609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 15.363037109375,
+      "duration_ms": 0.48388671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 27.678955078125,
+      "duration_ms": 78.84912109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 106.966064453125,
+      "duration_ms": 758.046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 514.657958984375,
+      "duration_ms": 5608.43212890625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 743.612060546875,
+      "duration_ms": 5379.217041015625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 810.720947265625,
+      "duration_ms": 5190.135986328125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 822.69189453125,
+      "duration_ms": 0.322998046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2245.638916015625,
+      "duration_ms": 1815.697998046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 6163.89208984375,
+      "duration_ms": 87.575927734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 6251.929931640625,
+      "duration_ms": 0.052978515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 6252.087890625,
+      "duration_ms": 0.044189453125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "b2b31dcd12b38dba27ab1a1ec04545ce725189fdf68809856eee590913a11ed2",
+    "kind": "native",
+    "start_time": "2026-11-12T11:13:47.387168+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 7998.452,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 7998.4521484375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 15.93994140625,
+      "duration_ms": 0.10205078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 16.220947265625,
+      "duration_ms": 0.27197265625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 27.720947265625,
+      "duration_ms": 57.756103515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 85.75,
+      "duration_ms": 697.955078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 501.98095703125,
+      "duration_ms": 7362.208984375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 686.9521484375,
+      "duration_ms": 5087.080810546875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 739.18212890625,
+      "duration_ms": 2435.864990234375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 748.970947265625,
+      "duration_ms": 0.2080078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2720.10595703125,
+      "duration_ms": 170.674072265625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 3359.178955078125,
+      "duration_ms": 2393.97119140625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 3417.718017578125,
+      "duration_ms": 2271.031005859375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 5916.22802734375,
+      "duration_ms": 1947.743896484375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 5958.3310546875,
+      "duration_ms": 1806.81591796875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 5970.93115234375,
+      "duration_ms": 0.2177734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 7902.570068359375,
+      "duration_ms": 94.85888671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 7997.984130859375,
+      "duration_ms": 0.056884765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 7998.18798828125,
+      "duration_ms": 0.052978515625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 18,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "fb52e3fba7468df245afe957def42cbc05776e3e5e792b6e252ad6f7a5ea20fd",
+    "kind": "native",
+    "start_time": "2026-11-12T11:08:24.792552+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 17896.533,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 17896.532958984375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 20.412109375,
+      "duration_ms": 0.072998046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 20.655029296875,
+      "duration_ms": 0.182861328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 30.3779296875,
+      "duration_ms": 63.820068359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 94.450927734375,
+      "duration_ms": 1080.093994140625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 905.615966796875,
+      "duration_ms": 16844.777099609375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1084.333984375,
+      "duration_ms": 1368.10205078125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1132.56396484375,
+      "duration_ms": 1047.260009765625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1140.60302734375,
+      "duration_ms": 0.26708984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 2353.195068359375,
+      "duration_ms": 80.26904296875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 2603.4580078125,
+      "duration_ms": 1966.760009765625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 2638.2041015625,
+      "duration_ms": 1654.948974609375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 2650.64990234375,
+      "duration_ms": 0.148193359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 4232.77587890625,
+      "duration_ms": 0.398193359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 4474.199951171875,
+      "duration_ms": 84.652099609375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 4764.678955078125,
+      "duration_ms": 3495.754150390625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 4803.569091796875,
+      "duration_ms": 1906.8828125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 4816.802001953125,
+      "duration_ms": 0.199951171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 6899.64208984375,
+      "duration_ms": 1339.955810546875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 6987.992919921875,
+      "duration_ms": 1191.342041015625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 8405.366943359375,
+      "duration_ms": 3427.046142578125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 8441.56396484375,
+      "duration_ms": 1518.284912109375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 8453.929931640625,
+      "duration_ms": 0.1259765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 9397.202880859375,
+      "duration_ms": 16.546142578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 10127.717041015625,
+      "duration_ms": 1683.81591796875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 10211.6708984375,
+      "duration_ms": 1529.4931640625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 10287.368896484375,
+      "duration_ms": 1352.171142578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 10365.056884765625,
+      "duration_ms": 1161.321044921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 11971.718017578125,
+      "duration_ms": 3761.85205078125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 12007.827880859375,
+      "duration_ms": 1357.60107421875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 12018.77001953125,
+      "duration_ms": 0.117919921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 12834.177001953125,
+      "duration_ms": 249.696044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 13544.972900390625,
+      "duration_ms": 2180.406982421875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 13608.072021484375,
+      "duration_ms": 2053.761962890625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 15876.212890625,
+      "duration_ms": 1873.9072265625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 15936.48095703125,
+      "duration_ms": 1735.6630859375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 15949.989013671875,
+      "duration_ms": 0.1279296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 17791.013916015625,
+      "duration_ms": 104.505126953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 17895.93408203125,
+      "duration_ms": 0.044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 17896.073974609375,
+      "duration_ms": 0.0380859375,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 40,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "343edadc89f489bd59b383911873ab8d6b54acb13e827d75d80a6994cf5dc598",
+    "kind": "native",
+    "start_time": "2026-11-12T10:59:53.922066+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 126222.968,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 126222.96801757812,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 16.525146484375,
+      "duration_ms": 0.071044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 16.77001953125,
+      "duration_ms": 0.199951171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 25.947998046875,
+      "duration_ms": 70.302978515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 96.51318359375,
+      "duration_ms": 1087.65478515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 903.22412109375,
+      "duration_ms": 125126.2529296875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1093.969970703125,
+      "duration_ms": 1905.14111328125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1139.252197265625,
+      "duration_ms": 1622.46484375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1147.697998046875,
+      "duration_ms": 0.31298828125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2002.0849609375,
+      "duration_ms": 465.705078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 2907.505126953125,
+      "duration_ms": 80.89697265625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 3128.049072265625,
+      "duration_ms": 4412.781982421875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 3171.190185546875,
+      "duration_ms": 3708.337890625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 3181.384033203125,
+      "duration_ms": 0.16015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 4408.59716796875,
+      "duration_ms": 1715.27392578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · free_search",
+      "start_ms": 7050.5341796875,
+      "duration_ms": 325.118896484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · free_search",
+      "start_ms": 7125.568115234375,
+      "duration_ms": 370.722900390625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 7725.0400390625,
+      "duration_ms": 1976.533935546875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 7774.260986328125,
+      "duration_ms": 1658.877197265625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 7782.487060546875,
+      "duration_ms": 0.152099609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 8856.68017578125,
+      "duration_ms": 253.06494140625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 9628.672119140625,
+      "duration_ms": 71.218994140625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 9844.093017578125,
+      "duration_ms": 22698.779052734375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 9879.43310546875,
+      "duration_ms": 2070.47998046875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 9891.93701171875,
+      "duration_ms": 0.14599609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 11308.567138671875,
+      "duration_ms": 0.0,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 12128.14501953125,
+      "duration_ms": 20413.197998046875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 12202.023193359375,
+      "duration_ms": 20286.94287109375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 32680.958984375,
+      "duration_ms": 4384.4541015625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 32726.7841796875,
+      "duration_ms": 3581.281982421875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 32735.198974609375,
+      "duration_ms": 0.12109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 34386.97314453125,
+      "duration_ms": 1229.27783203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · free_search",
+      "start_ms": 36506.067138671875,
+      "duration_ms": 300.81884765625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 36594.400146484375,
+      "duration_ms": 461.630859375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 36659.93017578125,
+      "duration_ms": 319.06591796875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 37210.982177734375,
+      "duration_ms": 5847.516845703125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 37255.676025390625,
+      "duration_ms": 5203.338134765625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 37265.275146484375,
+      "duration_ms": 0.199951171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 38440.528076171875,
+      "duration_ms": 3422.51904296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 42641.447021484375,
+      "duration_ms": 194.614013671875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · free_search",
+      "start_ms": 42719.0830078125,
+      "duration_ms": 320.53515625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 43220.880126953125,
+      "duration_ms": 4577.862060546875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 43257.880126953125,
+      "duration_ms": 3469.02294921875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 43270.0830078125,
+      "duration_ms": 0.150146484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 44455.10009765625,
+      "duration_ms": 1900.1630859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 46907.718994140625,
+      "duration_ms": 868.63916015625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 46995.944091796875,
+      "duration_ms": 233.68603515625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 47939.93603515625,
+      "duration_ms": 7857.45703125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 47985.05712890625,
+      "duration_ms": 4176.259033203125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 48001.20703125,
+      "duration_ms": 0.14013671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 49130.302001953125,
+      "duration_ms": 2617.63916015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 52361.462158203125,
+      "duration_ms": 1361.4599609375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 52433.455078125,
+      "duration_ms": 3344.030029296875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 55920.321044921875,
+      "duration_ms": 11874.8701171875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 55950.398193359375,
+      "duration_ms": 11169.808837890625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 55960.902099609375,
+      "duration_ms": 0.23095703125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 57158.419189453125,
+      "duration_ms": 9645.079833984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 67374.29296875,
+      "duration_ms": 380.248046875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 67976.22119140625,
+      "duration_ms": 58052.98681640625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 68025.8740234375,
+      "duration_ms": 57876.537109375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 68042.00512695312,
+      "duration_ms": 0.126953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 69378.48413085938,
+      "duration_ms": 50802.364013671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 126080.51611328125,
+      "duration_ms": 141.445068359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 126222.40307617188,
+      "duration_ms": 0.044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 126222.54614257812,
+      "duration_ms": 0.038818359375,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 65,
     "phases_truncated": false,
     "consistency": "observed_stable"
    },
@@ -186782,6 +191110,222 @@
      }
     ],
     "span_count": 67,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "e3a23bd318564dab42873426e8dc97167c2bb90c938695183ba49075d816fcb9",
+    "kind": "native",
+    "start_time": "2026-11-12T10:55:17.776028+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 3212.024,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 3212.02392578125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 18.261962890625,
+      "duration_ms": 0.126953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 18.77880859375,
+      "duration_ms": 0.510009765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 33.266845703125,
+      "duration_ms": 234.59912109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 229.739013671875,
+      "duration_ms": 0.639892578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 268.14599609375,
+      "duration_ms": 1.1240234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 360.302978515625,
+      "duration_ms": 2782.244873046875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 412.030029296875,
+      "duration_ms": 2711.662841796875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 420.36083984375,
+      "duration_ms": 0.2041015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 1839.348876953125,
+      "duration_ms": 1101.299072265625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 3210.997802734375,
+      "duration_ms": 0.22705078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 3211.64794921875,
+      "duration_ms": 0.044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 3211.794921875,
+      "duration_ms": 0.06298828125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "163dd0d3d2abdc788cef5dc4d6c2de6022856f47faa42460edf26bea5c113c01",
+    "kind": "native",
+    "start_time": "2026-11-12T10:54:57.520886+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 4157.914,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 4157.9140625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 14.885009765625,
+      "duration_ms": 0.071044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 15.18310546875,
+      "duration_ms": 0.23095703125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 24.8759765625,
+      "duration_ms": 77.694091796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 102.845947265625,
+      "duration_ms": 1117.5810546875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 922.466064453125,
+      "duration_ms": 3080.33203125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1130.35595703125,
+      "duration_ms": 2872.12109375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1180.2060546875,
+      "duration_ms": 2506.3369140625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1188.278076171875,
+      "duration_ms": 0.29296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2302.219970703125,
+      "duration_ms": 778.589111328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 4089.166015625,
+      "duration_ms": 67.6669921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 4157.52490234375,
+      "duration_ms": 0.052001953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 4157.7080078125,
+      "duration_ms": 0.04296875,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
     "phases_truncated": false,
     "consistency": "observed_stable"
    },
@@ -187578,6 +192122,533 @@
      }
     ],
     "span_count": 42,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "db1d1b77c8f525c85d912648807fd8a5fa25200f5e43ec3a2812058544cd649e",
+    "kind": "native",
+    "start_time": "2026-11-12T09:54:30.434536+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 26479.583,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 26479.5830078125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 17.422119140625,
+      "duration_ms": 0.092041015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 17.72021484375,
+      "duration_ms": 6.036865234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 33.4580078125,
+      "duration_ms": 34.76708984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 68.47900390625,
+      "duration_ms": 1350.692138671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 1076.580078125,
+      "duration_ms": 25252.2109375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1343.593994140625,
+      "duration_ms": 3449.214111328125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1396.341064453125,
+      "duration_ms": 3136.04296875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1406.196044921875,
+      "duration_ms": 0.339111328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 3475.356201171875,
+      "duration_ms": 647.125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 4689.4921875,
+      "duration_ms": 83.615966796875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 4927.459228515625,
+      "duration_ms": 3388.85595703125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 4975.9921875,
+      "duration_ms": 1856.905029296875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 4993.291015625,
+      "duration_ms": 0.239990234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 6049.68212890625,
+      "duration_ms": 134.819091796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 7008.899169921875,
+      "duration_ms": 1298.658935546875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 7070.2880859375,
+      "duration_ms": 1182.77001953125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 8466.830078125,
+      "duration_ms": 3283.05615234375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 8507.028076171875,
+      "duration_ms": 1777.531005859375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 8517.498046875,
+      "duration_ms": 0.1240234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 9425.72119140625,
+      "duration_ms": 312.991943359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 10429.033203125,
+      "duration_ms": 1312.572021484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 10488.191162109375,
+      "duration_ms": 1197.68896484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 11867.412109375,
+      "duration_ms": 2953.6650390625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 11907.029052734375,
+      "duration_ms": 1299.494140625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 11914.85400390625,
+      "duration_ms": 0.1201171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 12837.963134765625,
+      "duration_ms": 73.327880859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 13373.70703125,
+      "duration_ms": 1423.302001953125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 13432.939208984375,
+      "duration_ms": 1292.0888671875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 14968.855224609375,
+      "duration_ms": 5002.433837890625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 15007.276123046875,
+      "duration_ms": 2675.0419921875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 15026.5830078125,
+      "duration_ms": 0.134033203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 15821.904052734375,
+      "duration_ms": 1507.9111328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 17854.586181640625,
+      "duration_ms": 2095.890869140625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 17925.960205078125,
+      "duration_ms": 1961.808837890625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 20113.321044921875,
+      "duration_ms": 6215.235107421875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 20151.422119140625,
+      "duration_ms": 6067.27001953125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 20163.03515625,
+      "duration_ms": 0.125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 21548.758056640625,
+      "duration_ms": 4110.625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 26371.59521484375,
+      "duration_ms": 107.117919921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 26479.1201171875,
+      "duration_ms": 0.04296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 26479.260009765625,
+      "duration_ms": 0.0400390625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 42,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "c92ee73fd27aab24dabcf313da6c8dc5bf3bbae8f39d7e13813946fe1c4d706b",
+    "kind": "native",
+    "start_time": "2026-11-12T09:33:41.935426+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 3394.773,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 3394.77294921875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 18.31494140625,
+      "duration_ms": 0.157958984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 18.70703125,
+      "duration_ms": 0.44384765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 30.169921875,
+      "duration_ms": 152.14599609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 144.26708984375,
+      "duration_ms": 0.640869140625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 182.5869140625,
+      "duration_ms": 1.024169921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 280.50390625,
+      "duration_ms": 3044.66796875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 324.968994140625,
+      "duration_ms": 2981.260986328125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 334.321044921875,
+      "duration_ms": 0.2509765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2176.73486328125,
+      "duration_ms": 930.713134765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 3393.925048828125,
+      "duration_ms": 0.097900390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 3394.419921875,
+      "duration_ms": 0.069091796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 3394.596923828125,
+      "duration_ms": 0.0419921875,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "4d0887e913a511fa0433d799d7055d375048f9ca3e9a698560365a24c2544456",
+    "kind": "native",
+    "start_time": "2026-11-12T09:27:58.124184+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 45312.621,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 45312.620849609375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 16.202880859375,
+      "duration_ms": 0.069091796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 16.637939453125,
+      "duration_ms": 0.2509765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 27.43603515625,
+      "duration_ms": 62.058837890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 89.81787109375,
+      "duration_ms": 1115.340087890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 914.781982421875,
+      "duration_ms": 44275.27490234375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1109.846923828125,
+      "duration_ms": 44079.873046875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1162.14697265625,
+      "duration_ms": 43761.48291015625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1170.75390625,
+      "duration_ms": 0.302978515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2951.02587890625,
+      "duration_ms": 40936.97412109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 45239.097900390625,
+      "duration_ms": 72.281982421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 45312.098876953125,
+      "duration_ms": 0.053955078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 45312.265869140625,
+      "duration_ms": 0.0419921875,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
     "phases_truncated": false,
     "consistency": "observed_stable"
    },
@@ -188500,6 +193571,2090 @@
     "span_count": 18,
     "phases_truncated": false,
     "consistency": "observed_stable"
+   },
+   {
+    "id": "42657b5e5af8a3119958176245f67955337c9b854c66da5877a1930e0abcb924",
+    "kind": "native",
+    "start_time": "2026-11-12T08:29:16.168939+00:00",
+    "date": "2026-11-12",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 32047.191,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 32047.19091796875,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 18.9580078125,
+      "duration_ms": 0.096923828125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 19.263916015625,
+      "duration_ms": 4.591064453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 33.5849609375,
+      "duration_ms": 36.453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 70.33203125,
+      "duration_ms": 1324.93896484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 1055.386962890625,
+      "duration_ms": 30882.636962890625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1327.616943359375,
+      "duration_ms": 3047.4912109375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1374.991943359375,
+      "duration_ms": 2575.962158203125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1383.239013671875,
+      "duration_ms": 0.281982421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2877.49609375,
+      "duration_ms": 485.39501953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 4120.29296875,
+      "duration_ms": 165.838134765625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 4196.94091796875,
+      "duration_ms": 169.385009765625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 4499.6611328125,
+      "duration_ms": 18849.722900390625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 4541.050048828125,
+      "duration_ms": 18132.041015625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 4548.841064453125,
+      "duration_ms": 0.200927734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 22131.380126953125,
+      "duration_ms": 174.888916015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 22835.714111328125,
+      "duration_ms": 491.1728515625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 22908.946044921875,
+      "duration_ms": 352.806884765625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 23492.68603515625,
+      "duration_ms": 5347.62890625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 23536.3330078125,
+      "duration_ms": 4648.714111328125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 23545.342041015625,
+      "duration_ms": 0.156982421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 26454.31201171875,
+      "duration_ms": 1204.428955078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 28338.27001953125,
+      "duration_ms": 500.2470703125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 28425.74609375,
+      "duration_ms": 354.159912109375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 28990.18408203125,
+      "duration_ms": 2947.50390625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 29033.1689453125,
+      "duration_ms": 2657.34814453125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 29041.067138671875,
+      "duration_ms": 0.136962890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 31176.7490234375,
+      "duration_ms": 106.10791015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 31986.401123046875,
+      "duration_ms": 59.364990234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 32046.64306640625,
+      "duration_ms": 0.076904296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 32046.85498046875,
+      "duration_ms": 0.046142578125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 31,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "64a31640d7424f58d244823d53607fcbe6a4c006411abe3c6e563f49e7ccfaec",
+    "kind": "native",
+    "start_time": "2026-11-11T11:41:36.742421+00:00",
+    "date": "2026-11-11",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 26653.425,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 26653.425048828125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 18.737060546875,
+      "duration_ms": 0.071044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 18.97509765625,
+      "duration_ms": 0.180908203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 30.51513671875,
+      "duration_ms": 65.90185546875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 96.6650390625,
+      "duration_ms": 1064.841064453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 896.93212890625,
+      "duration_ms": 25627.301025390625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1078.5810546875,
+      "duration_ms": 1877.905029296875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1125.697998046875,
+      "duration_ms": 1586.814208984375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1133.958984375,
+      "duration_ms": 0.26708984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2147.299072265625,
+      "duration_ms": 225.901123046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 2868.072998046875,
+      "duration_ms": 80.51220703125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 3092.543212890625,
+      "duration_ms": 1802.118896484375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 3127.88720703125,
+      "duration_ms": 1504.581787109375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 3139.39111328125,
+      "duration_ms": 0.177001953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 4214.739013671875,
+      "duration_ms": 47.716064453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 4787.787109375,
+      "duration_ms": 88.196044921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 5015.085205078125,
+      "duration_ms": 2427.658935546875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 5053.47216796875,
+      "duration_ms": 1579.657958984375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 5064.427001953125,
+      "duration_ms": 0.22900390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 6074.154052734375,
+      "duration_ms": 174.22509765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 6799.1162109375,
+      "duration_ms": 619.94580078125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 6853.941162109375,
+      "duration_ms": 498.384033203125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 7610.0341796875,
+      "duration_ms": 2257.39404296875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 7653.089111328125,
+      "duration_ms": 1345.77001953125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 7664.694091796875,
+      "duration_ms": 0.1259765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 8429.63916015625,
+      "duration_ms": 294.64599609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 9158.97998046875,
+      "duration_ms": 687.9990234375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 9239.6162109375,
+      "duration_ms": 542.769775390625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 10007.51318359375,
+      "duration_ms": 3547.703857421875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 10046.086181640625,
+      "duration_ms": 2648.033935546875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 10057.739013671875,
+      "duration_ms": 0.171142578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 10900.619140625,
+      "duration_ms": 1293.597900390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 12877.43310546875,
+      "duration_ms": 534.587890625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 12960.191162109375,
+      "duration_ms": 586.385986328125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 13042.64501953125,
+      "duration_ms": 286.633056640625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 13124.883056640625,
+      "duration_ms": 350.821044921875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 13673.506103515625,
+      "duration_ms": 4365.575927734375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 13710.3681640625,
+      "duration_ms": 3556.14892578125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 13721.541015625,
+      "duration_ms": 0.16015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 15008.089111328125,
+      "duration_ms": 1706.56103515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 17459.612060546875,
+      "duration_ms": 496.373046875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 17531.01904296875,
+      "duration_ms": 488.326171875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 17601.4990234375,
+      "duration_ms": 182.343017578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 17680.337158203125,
+      "duration_ms": 180.031005859375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 18195.881103515625,
+      "duration_ms": 8328.095947265625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 18235.43017578125,
+      "duration_ms": 8178.097900390625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 18249.379150390625,
+      "duration_ms": 0.18505859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 19672.320068359375,
+      "duration_ms": 4112.22705078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 26562.717041015625,
+      "duration_ms": 89.47412109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 26652.8271484375,
+      "duration_ms": 0.075927734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 26653.043212890625,
+      "duration_ms": 0.0458984375,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 51,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "5630be9c190ea58123b9a329c21a69bb0e127fbbb6599deb12f1fe661eb9ec88",
+    "kind": "native",
+    "start_time": "2026-11-11T11:19:38.224161+00:00",
+    "date": "2026-11-11",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 6584.841,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 6584.841064453125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 17.994140625,
+      "duration_ms": 0.06494140625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 18.2041015625,
+      "duration_ms": 0.2060546875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 27.733154296875,
+      "duration_ms": 132.85205078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 160.84912109375,
+      "duration_ms": 1459.31298828125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 1267.943115234375,
+      "duration_ms": 5084.41796875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1528.26904296875,
+      "duration_ms": 4823.7451171875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1572.427001953125,
+      "duration_ms": 4671.55810546875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1583.506103515625,
+      "duration_ms": 0.281982421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2594.858154296875,
+      "duration_ms": 2627.39501953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 4987.01123046875,
+      "duration_ms": 1563.52197265625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 4996.0830078125,
+      "duration_ms": 0.211181640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 5001.1162109375,
+      "duration_ms": 1563.286865234375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 5009.93017578125,
+      "duration_ms": 0.16796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 6397.920166015625,
+      "duration_ms": 143.0830078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 6541.421142578125,
+      "duration_ms": 0.0458984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 6541.5830078125,
+      "duration_ms": 0.043212890625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 17,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "62e4a69945adf16935a004be2bd1482452ebf44004aa140e4332df6b1e0e328f",
+    "kind": "native",
+    "start_time": "2026-11-11T11:19:37.352834+00:00",
+    "date": "2026-11-11",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 5070.799,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 5070.799072265625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 20.626953125,
+      "duration_ms": 0.128173828125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 21.2880859375,
+      "duration_ms": 0.39501953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 32.843017578125,
+      "duration_ms": 837.705078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 870.798095703125,
+      "duration_ms": 1163.801025390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 1690.51806640625,
+      "duration_ms": 2977.6669921875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1957.8740234375,
+      "duration_ms": 2710.075927734375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 2009.172119140625,
+      "duration_ms": 2565.468017578125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 2016.703125,
+      "duration_ms": 0.260009765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2974.24609375,
+      "duration_ms": 254.85595703125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 4827.06494140625,
+      "duration_ms": 242.886962890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 5070.37109375,
+      "duration_ms": 0.0439453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 5070.574951171875,
+      "duration_ms": 0.051025390625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "6bcd3378f765de9d6e90e1fb83fe8675a85394fe42c82f27e4200195a6b42ff7",
+    "kind": "native",
+    "start_time": "2026-11-11T11:19:24.438605+00:00",
+    "date": "2026-11-11",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 17858.715,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 17858.715087890625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 20.66796875,
+      "duration_ms": 0.10205078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 20.955078125,
+      "duration_ms": 0.337890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 31.4541015625,
+      "duration_ms": 91.472900390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 123.218994140625,
+      "duration_ms": 1088.416015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 946.942138671875,
+      "duration_ms": 16598.851806640625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1126.657958984375,
+      "duration_ms": 16418.8330078125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1173.760986328125,
+      "duration_ms": 16252.046142578125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1181.72607421875,
+      "duration_ms": 0.26806640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2188.43603515625,
+      "duration_ms": 6381.908935546875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 17730.847900390625,
+      "duration_ms": 126.34716796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 17858.153076171875,
+      "duration_ms": 0.052001953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 17858.4140625,
+      "duration_ms": 0.055908203125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "33647bcb7da516609adad581f779599cc68073684c10a9a55fe95a4354e731b0",
+    "kind": "native",
+    "start_time": "2026-11-11T10:48:21.842020+00:00",
+    "date": "2026-11-11",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 12806.332,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 12806.33203125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 14.0888671875,
+      "duration_ms": 0.10400390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 14.51904296875,
+      "duration_ms": 0.39892578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 26.3330078125,
+      "duration_ms": 61.178955078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 87.7958984375,
+      "duration_ms": 720.902099609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 500.428955078125,
+      "duration_ms": 12146.5390625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 708.94189453125,
+      "duration_ms": 2950.2919921875,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 760.093994140625,
+      "duration_ms": 1818.43798828125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 771.669921875,
+      "duration_ms": 0.341064453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 1906.62890625,
+      "duration_ms": 158.89013671875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 2731.52099609375,
+      "duration_ms": 907.466064453125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 3809.64697265625,
+      "duration_ms": 8837.0009765625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 3855.155029296875,
+      "duration_ms": 8683.958984375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 3868.012939453125,
+      "duration_ms": 0.125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 5079.925048828125,
+      "duration_ms": 5691.013916015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 12694.036865234375,
+      "duration_ms": 111.093994140625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 12805.56201171875,
+      "duration_ms": 0.0439453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 12805.7099609375,
+      "duration_ms": 0.0390625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 18,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "08f254c7270674d85e17d1041b8d436897c1acd47c7b0fb29a5e05f76108d40d",
+    "kind": "native",
+    "start_time": "2026-11-11T10:43:42.149601+00:00",
+    "date": "2026-11-11",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "failed",
+    "latency_ms": 38181.475,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 38181.474853515625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 21.009033203125,
+      "duration_ms": 0.06982421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 21.284912109375,
+      "duration_ms": 0.218017578125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 30.587890625,
+      "duration_ms": 81.80712890625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 112.636962890625,
+      "duration_ms": 1139.91796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 943.2138671875,
+      "duration_ms": 37099.78515625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1153.8740234375,
+      "duration_ms": 2211.434814453125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1210.18896484375,
+      "duration_ms": 1902.2080078125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1219.052978515625,
+      "duration_ms": 0.33984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2376.767822265625,
+      "duration_ms": 299.301025390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 3272.976806640625,
+      "duration_ms": 82.843017578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 3519.375,
+      "duration_ms": 2973.470947265625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 3568.473876953125,
+      "duration_ms": 1363.318115234375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 3579.634033203125,
+      "duration_ms": 0.156982421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 4623.225830078125,
+      "duration_ms": 0.68701171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 5084.39697265625,
+      "duration_ms": 1388.85107421875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 5169.575927734375,
+      "duration_ms": 1245.93603515625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 6621.8369140625,
+      "duration_ms": 2734.635009765625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 6661.226806640625,
+      "duration_ms": 1093.10009765625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 6671.577880859375,
+      "duration_ms": 0.1201171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 7497.0869140625,
+      "duration_ms": 18.555908203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 7928.697998046875,
+      "duration_ms": 1409.952880859375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 7991.784912109375,
+      "duration_ms": 1285.9111328125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 9496.552978515625,
+      "duration_ms": 2762.7890625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 9531.531005859375,
+      "duration_ms": 1202.94580078125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 9543.476806640625,
+      "duration_ms": 0.13916015625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 10429.140869140625,
+      "duration_ms": 48.14599609375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 10887.720947265625,
+      "duration_ms": 1350.281982421875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 10947.5029296875,
+      "duration_ms": 1201.639892578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 12444.488037109375,
+      "duration_ms": 2402.059814453125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 12505.309814453125,
+      "duration_ms": 2000.7822265625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 12519.18896484375,
+      "duration_ms": 0.154052734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 13631.242919921875,
+      "duration_ms": 507.953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 14736.37890625,
+      "duration_ms": 85.302001953125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 14963.994873046875,
+      "duration_ms": 2258.636962890625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 14996.6240234375,
+      "duration_ms": 1529.518798828125,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 15008.0029296875,
+      "duration_ms": 0.113037109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 15859.491943359375,
+      "duration_ms": 398.072998046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · free_search",
+      "start_ms": 16721.046875,
+      "duration_ms": 480.72900390625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 17338.123046875,
+      "duration_ms": 2269.059814453125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 17376.829833984375,
+      "duration_ms": 1872.385009765625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 17387.39404296875,
+      "duration_ms": 0.137939453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 18478.992919921875,
+      "duration_ms": 533.802001953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_search",
+      "start_ms": 19495.593017578125,
+      "duration_ms": 87.697998046875,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 19760.281982421875,
+      "duration_ms": 3755.720947265625,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 19804.06298828125,
+      "duration_ms": 2159.98291015625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 19831.619873046875,
+      "duration_ms": 0.18408203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 20978.06103515625,
+      "duration_ms": 404.81298828125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 22141.491943359375,
+      "duration_ms": 1353.306884765625,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用 · tool_call",
+      "start_ms": 22225.452880859375,
+      "duration_ms": 579.632080078125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 22301.708984375,
+      "duration_ms": 1131.19189453125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 22388.421875,
+      "duration_ms": 355.2021484375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 23718.6279296875,
+      "duration_ms": 4579.7109375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 23757.708984375,
+      "duration_ms": 3160.4619140625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 23774.491943359375,
+      "duration_ms": 0.1240234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 24761.842041015625,
+      "duration_ms": 1285.597900390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用 · fetch_webpage",
+      "start_ms": 27093.433837890625,
+      "duration_ms": 1182.52001953125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 28419.93896484375,
+      "duration_ms": 9622.764892578125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 28457.345947265625,
+      "duration_ms": 9485.200927734375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 28471.02880859375,
+      "duration_ms": 0.135009765625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 29622.119873046875,
+      "duration_ms": 7192.6689453125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 38087.08984375,
+      "duration_ms": 92.9990234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 38180.501953125,
+      "duration_ms": 0.044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 38180.704833984375,
+      "duration_ms": 0.0400390625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 64,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "d0a2732f4d87a43f9bef3074d7e9f7cac8f2028ad351b234bb1f49564341f8e8",
+    "kind": "native",
+    "start_time": "2026-11-11T07:01:54.357432+00:00",
+    "date": "2026-11-11",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 5207.711,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 5207.711181640625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 16.64501953125,
+      "duration_ms": 0.0830078125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 16.925048828125,
+      "duration_ms": 0.358154296875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 26.754150390625,
+      "duration_ms": 232.85107421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 259.876220703125,
+      "duration_ms": 233.90478515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 371.56005859375,
+      "duration_ms": 4764.823974609375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 442.924072265625,
+      "duration_ms": 4693.251953125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 478.147216796875,
+      "duration_ms": 4648.476806640625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 485.656005859375,
+      "duration_ms": 0.18408203125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 1779.2880859375,
+      "duration_ms": 1323.235107421875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 5204.26904296875,
+      "duration_ms": 2.412109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 5207.279052734375,
+      "duration_ms": 0.076171875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 5207.503173828125,
+      "duration_ms": 0.0458984375,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 13,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "644b4af198fefed74969697ac41868035b259a3c22cb55b8a7b8dfa7e23ab4a2",
+    "kind": "native",
+    "start_time": "2026-11-10T14:19:39.643349+00:00",
+    "date": "2026-11-10",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 7702.351,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 7702.350830078125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 17.598876953125,
+      "duration_ms": 0.072998046875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 17.8388671875,
+      "duration_ms": 0.175048828125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 29.322998046875,
+      "duration_ms": 67.48193359375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 97.034912109375,
+      "duration_ms": 1103.85986328125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 902.11376953125,
+      "duration_ms": 6653.468017578125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1107.135986328125,
+      "duration_ms": 1681.93896484375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1155.782958984375,
+      "duration_ms": 1354.365966796875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1166.0888671875,
+      "duration_ms": 0.319091796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 2068.98779296875,
+      "duration_ms": 90.821044921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 2676.9248046875,
+      "duration_ms": 91.046142578125,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 2907.9267578125,
+      "duration_ms": 4647.4130859375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 2941.8427734375,
+      "duration_ms": 4509.43603515625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 2951.94482421875,
+      "duration_ms": 0.126953125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 7598.016845703125,
+      "duration_ms": 103.359130859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 7701.876953125,
+      "duration_ms": 0.06787109375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 7702.082763671875,
+      "duration_ms": 0.051025390625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 17,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "a091cdb58190aa8165bf30d4d01572a14e62ed0388f14f3591d07620519c7c9e",
+    "kind": "native",
+    "start_time": "2026-11-10T14:17:25.360056+00:00",
+    "date": "2026-11-10",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 41928.473,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 41928.47314453125,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 23.484130859375,
+      "duration_ms": 0.125,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 23.81103515625,
+      "duration_ms": 0.302978515625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 34.901123046875,
+      "duration_ms": 87.325927734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 122.8330078125,
+      "duration_ms": 638.739990234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "其他阶段",
+      "start_ms": 147.14501953125,
+      "duration_ms": 3765.39599609375,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 147.14501953125,
+      "duration_ms": 0.0,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 156.89111328125,
+      "duration_ms": 0.176025390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 504.60107421875,
+      "duration_ms": 41265.298095703125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 675.398193359375,
+      "duration_ms": 41094.2568359375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 713.239013671875,
+      "duration_ms": 40955.8671875,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 724.552001953125,
+      "duration_ms": 0.319091796875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 41461.156982421875,
+      "duration_ms": 106.551025390625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 41818.9111328125,
+      "duration_ms": 108.56396484375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 41927.93798828125,
+      "duration_ms": 0.05419921875,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 41928.24609375,
+      "duration_ms": 0.049072265625,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 16,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
+   },
+   {
+    "id": "50d060b4457ca13ade2f9906b40385ea126c6754a4cc09842cfccb5ee609852b",
+    "kind": "native",
+    "start_time": "2026-11-10T14:17:17.697889+00:00",
+    "date": "2026-11-10",
+    "build_versions": [
+     "unknown"
+    ],
+    "build_version": "unknown",
+    "status": "observed",
+    "latency_ms": 5072.51,
+    "phases": [
+     {
+      "name": "其他阶段",
+      "start_ms": 0.0,
+      "duration_ms": 5072.510009765625,
+      "build_version": "unknown",
+      "category": "event"
+     },
+     {
+      "name": "输入准备",
+      "start_ms": 20.17919921875,
+      "duration_ms": 0.0927734375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "输入分发",
+      "start_ms": 20.47607421875,
+      "duration_ms": 2.625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "会话检查点",
+      "start_ms": 33.283203125,
+      "duration_ms": 28.954833984375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待首个运行事件或结束",
+      "start_ms": 62.4521484375,
+      "duration_ms": 1293.804931640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "任务执行",
+      "start_ms": 1018.502197265625,
+      "duration_ms": 3923.241943359375,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 1292.72998046875,
+      "duration_ms": 2319.923095703125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 1338.738037109375,
+      "duration_ms": 2020.843994140625,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 1346.842041015625,
+      "duration_ms": 0.2880859375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 3301.233154296875,
+      "duration_ms": 0.0,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "工具调用",
+      "start_ms": 3505.398193359375,
+      "duration_ms": 84.333984375,
+      "build_version": "unknown",
+      "category": "tool"
+     },
+     {
+      "name": "ReAct 轮次",
+      "start_ms": 3748.093017578125,
+      "duration_ms": 1193.34814453125,
+      "build_version": "unknown",
+      "category": "agent"
+     },
+     {
+      "name": "模型调用",
+      "start_ms": 3782.43896484375,
+      "duration_ms": 1059.318115234375,
+      "build_version": "unknown",
+      "category": "model"
+     },
+     {
+      "name": "上下文提交",
+      "start_ms": 3789.490966796875,
+      "duration_ms": 0.1181640625,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "模型推理记录",
+      "start_ms": 4765.375,
+      "duration_ms": 0.0,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "等待运行流结束",
+      "start_ms": 4993.698974609375,
+      "duration_ms": 77.864990234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "待写入历史刷新",
+      "start_ms": 5072.10400390625,
+      "duration_ms": 0.05615234375,
+      "build_version": "unknown",
+      "category": "phase"
+     },
+     {
+      "name": "关闭运行流",
+      "start_ms": 5072.27197265625,
+      "duration_ms": 0.044189453125,
+      "build_version": "unknown",
+      "category": "phase"
+     }
+    ],
+    "span_count": 18,
+    "phases_truncated": false,
+    "consistency": "observed_stable"
    }
   ],
   "version_metrics": [
@@ -188934,12 +196089,12 @@
    {
     "kind": "rpc",
     "build_version": "19a5ad43543e",
-    "n": 7967,
-    "sum_ms": 3849132.125,
-    "mean_ms": 483.134,
-    "p50_ms": 400.563,
-    "p95_ms": 654.112,
-    "p99_ms": 786.151,
+    "n": 8029,
+    "sum_ms": 3861275.267,
+    "mean_ms": 480.916,
+    "p50_ms": 400.341,
+    "p95_ms": 653.819,
+    "p99_ms": 785.697,
     "histogram": [
      [
       -150,
@@ -189031,7 +196186,7 @@
      ],
      [
       -82,
-      6
+      7
      ],
      [
       -81,
@@ -189079,7 +196234,7 @@
      ],
      [
       -69,
-      7
+      8
      ],
      [
       -68,
@@ -189088,6 +196243,10 @@
      [
       -67,
       6
+     ],
+     [
+      -66,
+      1
      ],
      [
       -65,
@@ -189119,7 +196278,7 @@
      ],
      [
       -58,
-      2
+      3
      ],
      [
       -57,
@@ -189183,7 +196342,7 @@
      ],
      [
       -42,
-      3
+      4
      ],
      [
       -41,
@@ -189195,7 +196354,7 @@
      ],
      [
       -39,
-      1
+      2
      ],
      [
       -38,
@@ -189211,7 +196370,7 @@
      ],
      [
       -35,
-      1
+      2
      ],
      [
       -34,
@@ -189219,7 +196378,7 @@
      ],
      [
       -33,
-      3
+      4
      ],
      [
       -32,
@@ -189239,7 +196398,7 @@
      ],
      [
       -27,
-      1
+      2
      ],
      [
       -26,
@@ -189271,7 +196430,7 @@
      ],
      [
       -18,
-      1
+      2
      ],
      [
       -17,
@@ -189287,7 +196446,7 @@
      ],
      [
       -12,
-      1
+      2
      ],
      [
       -9,
@@ -189334,6 +196493,10 @@
       2
      ],
      [
+      16,
+      1
+     ],
+     [
       17,
       1
      ],
@@ -189366,12 +196529,16 @@
       4
      ],
      [
+      30,
+      1
+     ],
+     [
       31,
       1
      ],
      [
       33,
-      2
+      3
      ],
      [
       35,
@@ -189403,7 +196570,7 @@
      ],
      [
       42,
-      4
+      5
      ],
      [
       43,
@@ -189411,7 +196578,7 @@
      ],
      [
       44,
-      2
+      3
      ],
      [
       45,
@@ -189423,7 +196590,7 @@
      ],
      [
       47,
-      1
+      2
      ],
      [
       48,
@@ -189439,7 +196606,7 @@
      ],
      [
       51,
-      3
+      4
      ],
      [
       52,
@@ -189459,7 +196626,7 @@
      ],
      [
       56,
-      10
+      11
      ],
      [
       57,
@@ -189467,7 +196634,7 @@
      ],
      [
       58,
-      5
+      6
      ],
      [
       59,
@@ -189483,7 +196650,7 @@
      ],
      [
       62,
-      3
+      5
      ],
      [
       63,
@@ -189523,7 +196690,7 @@
      ],
      [
       72,
-      2
+      3
      ],
      [
       73,
@@ -189555,7 +196722,7 @@
      ],
      [
       80,
-      7
+      8
      ],
      [
       81,
@@ -189595,7 +196762,7 @@
      ],
      [
       91,
-      8
+      9
      ],
      [
       92,
@@ -189619,7 +196786,7 @@
      ],
      [
       97,
-      3
+      4
      ],
      [
       98,
@@ -189635,7 +196802,7 @@
      ],
      [
       101,
-      5
+      6
      ],
      [
       102,
@@ -189711,7 +196878,7 @@
      ],
      [
       123,
-      2
+      3
      ],
      [
       125,
@@ -189763,7 +196930,7 @@
      ],
      [
       146,
-      1
+      2
      ],
      [
       147,
@@ -189839,7 +197006,7 @@
      ],
      [
       188,
-      1
+      2
      ],
      [
       189,
@@ -189855,7 +197022,11 @@
      ],
      [
       193,
-      2
+      3
+     ],
+     [
+      198,
+      1
      ],
      [
       203,
@@ -189866,8 +197037,12 @@
       2
      ],
      [
-      209,
+      207,
       1
+     ],
+     [
+      209,
+      2
      ],
      [
       214,
@@ -189879,6 +197054,10 @@
      ],
      [
       229,
+      1
+     ],
+     [
+      233,
       1
      ],
      [
@@ -189895,6 +197074,10 @@
      ],
      [
       243,
+      1
+     ],
+     [
+      248,
       1
      ],
      [
@@ -189926,6 +197109,10 @@
       2
      ],
      [
+      285,
+      1
+     ],
+     [
       286,
       1
      ],
@@ -189934,40 +197121,44 @@
       1
      ],
      [
+      294,
+      1
+     ],
+     [
       296,
       6
      ],
      [
       297,
-      131
+      132
      ],
      [
       298,
-      379
+      381
      ],
      [
       299,
-      650
+      651
      ],
      [
       300,
-      830
+      833
      ],
      [
       301,
-      806
+      809
      ],
      [
       302,
-      724
+      727
      ],
      [
       303,
-      462
+      464
      ],
      [
       304,
-      310
+      312
      ],
      [
       305,
@@ -189979,7 +197170,7 @@
      ],
      [
       307,
-      121
+      122
      ],
      [
       308,
@@ -189987,7 +197178,7 @@
      ],
      [
       309,
-      143
+      144
      ],
      [
       310,
@@ -190047,15 +197238,15 @@
      ],
      [
       324,
-      110
+      111
      ],
      [
       325,
-      100
+      101
      ],
      [
       326,
-      67
+      68
      ],
      [
       327,
@@ -190083,7 +197274,7 @@
      ],
      [
       333,
-      26
+      28
      ],
      [
       334,
@@ -190290,14 +197481,14 @@
   ],
   "native_coverage": {
    "databases": 96,
-   "read": 72,
+   "read": 90,
    "errors": 4,
-   "omitted_databases": 24
+   "omitted_databases": 6
   }
  },
  "prefix_cache": {
   "schema": "digitalmate/prefix-cache-daily@1",
-  "observed_at": "2026-12-03T16:06:44.208379+00:00",
+  "observed_at": "2026-12-04T08:37:08.956993+00:00",
   "today": "2026-12-04",
   "start": "2026-11-05",
   "workspaces": 5,
@@ -190489,7 +197680,7 @@
       "p95": null
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -190738,7 +197929,7 @@
       "p95": null
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -190903,7 +198094,7 @@
       "p95": null
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -190967,7 +198158,7 @@
       "p95": null
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -191039,7 +198230,7 @@
       "p95": null
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -191188,7 +198379,7 @@
       "p95": null
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -191340,7 +198531,7 @@
       "p95": null
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -191558,7 +198749,7 @@
       "p95": 0.9080601741884402
      }
     },
-    "observed_at": "2026-12-03T16:06:44.208379+00:00",
+    "observed_at": "2026-12-04T08:37:08.956993+00:00",
     "retained": false,
     "incomplete_sources": [
      "bees"
@@ -191608,6 +198799,11 @@
     "uplink_send": 197,
     "downlink_first_text": 0,
     "downlink_terminal": 0
+   },
+   "2026-12-04": {
+    "uplink_send": 6,
+    "downlink_first_text": 0,
+    "downlink_terminal": 0
    }
   }
  },
@@ -191615,7 +198811,7 @@
   "database": 4,
   "reply": 2,
   "network": 3,
-  "rpc": 2,
+  "rpc": 3,
   "legacy": 1,
   "requests": 3,
   "prefix_cache": 5
