@@ -105,7 +105,7 @@
   }
   const benchmarksOf = (bench) => {
     if (Array.isArray(bench && bench.benchmarks) && bench.benchmarks.length) {
-      return bench.benchmarks.map((item) => ({ ...item, tasks: (item.tasks || []).map(normalizeTask) }))
+      return bench.benchmarks.map((item) => ({ ...item, tasks: Array.isArray(item.tasks) ? item.tasks.map(normalizeTask) : item.tasks }))
     }
     return [
       {
@@ -264,12 +264,6 @@
   // file simply does not show the section.
   const GAIA_URLS = ['../data/bench/gaia-165/gaia-165.json', 'data/bench/gaia-165/gaia-165.json']
   const GAIA_RUNS_URLS = ['../data/bench/gaia-165/runs.json', 'data/bench/gaia-165/runs.json']
-  const GAIA_BUCKETS = [
-    ['PASS', '通过', 'pass', '进分子'],
-    ['FAIL', '未通过', 'fail', '进分母，算不通过'],
-    ['NOT_RUN', '未运行', 'blocked', '不进分母，单列'],
-    ['ERROR', '基建错误', 'error', '不进分母，单列'],
-  ]
   const pct1 = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? '—' : `${(Number(v) * 100).toFixed(1)}%`)
   const GAIA_BUCKET_LABEL = { PASS: ['通过', 'pass'], FAIL: ['未通过', 'fail'], NOT_RUN: ['未运行', 'blocked'], ERROR: ['基建错误', 'error'] }
 
@@ -328,53 +322,58 @@
     el.hidden = false
   }
 
-  async function initGaia() {
-    const pick = await loadGaiaRuns()
-    if (!pick) {
-      renderGaia(await loadGaia())
-      return
-    }
-    const sel = $('#gaia-run')
-    const detail = $('#gaia-detail')
-    sel.innerHTML = pick.runs.map((r, i) => `<option value="${i}">${esc(r.label || r.id)}</option>`).join('')
-    const apply = async (i) => {
-      const run = pick.runs[i]
-      if (!run) return
-      try {
-        const res = await fetch(pick.base + run.file, { cache: 'no-store' })
-        if (!res.ok) throw new Error(run.file + ' ' + res.status)
-        const det = $('#gaia-details')
-        if (det && det.open) det.open = false      // a stale table must not survive a switch
-        const table = $('#gaia-tasks')
-        if (table) table.innerHTML = ''
-        renderGaia(await res.json())
-        const meta = $('#gaia-meta')
-        if (meta) meta.textContent = [run.window, run.note].filter(Boolean).join(' · ')
-        renderReport(run)
-        if (detail) detail.href = '../data/bench/gaia-165/index.html#run-' + encodeURIComponent(run.id)
-        // A run may publish a public evidence bundle (GitHub release asset); link it when present.
-        const dl = $('#gaia-download')
-        if (dl) {
-          const ev = run.evidence || {}
-          if (ev.bundle_url) {
-            dl.href = ev.bundle_url
-            dl.textContent = '下载本轮数据 ↓'
+  function configRows(rows) {
+    return rows.filter(([, value]) => value != null && value !== '')
+      .map(([key, value]) => '<tr><th scope="row">' + esc(key) + '</th><td>' + esc(value) + '</td></tr>').join('')
+  }
 
-            dl.hidden = false
-            dl.title = ev.bundle_sha256 ? `sha256 ${ev.bundle_sha256}` : ''
-          } else {
-            dl.hidden = true
-            dl.removeAttribute('href')
-            dl.title = ''
-          }
-        }
-      } catch (e) {
-        const kpis = $('#gaia-kpis')
-        if (kpis) kpis.innerHTML = card('加载失败', esc(String(e && e.message ? e.message : e)), [])
-      }
+  function renderConfig(name, row) {
+    const meta = row.run || row.meta || {}
+    const rows = [['数据集', name], ['分支', row.branch], ['运行时间', meta.window || row.date]]
+    for (const part of (meta.note || '').split('·').map(s => s.trim()).filter(Boolean)) {
+      if (/^(自动夜间|手动重跑)$/.test(part)) rows.push(['运行方式', part])
+      else if (/^\d+\s*(并发|副本并行)$/.test(part)) rows.push(['并发', part])
+      else if (/^单题\s+\d/.test(part)) rows.push(['单题时限', part.replace(/^单题\s*/, '')])
+      else if (/^deepseek-/i.test(part)) rows.push(['模型', part])
+      else if (part.includes('PAGE_READ_PROXY')) rows.push(['页面读取', part])
+      else if (part.startsWith('Keenable=')) rows.push(['Keenable', part.slice('Keenable='.length)])
+      else rows.push(['运行说明', part])
     }
-    sel.addEventListener('change', () => apply(Number(sel.value)))
-    await apply(0)
+    if (row.item) rows.push(['Trials', row.item.trials], ['阶段', row.item.stage])
+    $('#run-config').innerHTML = configRows(rows)
+  }
+
+  function showLink(id, url, text) {
+    const link = $(id)
+    link.hidden = !/^https?:\/\//i.test(url || '')
+    if (link.hidden) link.removeAttribute('href')
+    else link.href = url
+    link.textContent = text
+  }
+
+  function showRuns(name, records, base, current) {
+    const select = $('#bench-run')
+    select.replaceChildren(...records.map((row, i) =>
+      new Option(row.run?.label || [row.date, row.meta?.runId].filter(Boolean).join(' · '), String(i))))
+    const updateScore = scoreView(records, base, current)
+    const updatePerformance = performanceView(records, base, current)
+    const updateTasks = taskResults(records, base, current)
+    function display() {
+      const row = records[Number(select.value)]
+      const run = row.run || row.meta || {}
+      updateScore(row)
+      updatePerformance(row)
+      updateTasks(row)
+      renderConfig(name, row)
+      renderReport(run)
+      $('#analysis').hidden = $('#gaia-report').hidden
+      const detailUrl = row.run && base ? new URL(base + 'index.html#run-' + encodeURIComponent(run.id), document.baseURI).href : row.url
+      showLink('#run-source', detailUrl, row.run ? '逐题明细（含每例 token）→' : '原始运行记录 →')
+      showLink('#run-download', run.evidence?.bundle_url, '下载本轮数据 ↓')
+      $('#run-download').title = run.evidence?.bundle_sha256 || ''
+    }
+    select.onchange = display
+    display()
   }
 
   // GAIA labels every task L1/L2/L3; a few old runs predate that field, so
@@ -391,98 +390,6 @@
       if (bucket === 'PASS') row.passed += 1
     }
     return [...levels.values()].sort((a, b) => a.level - b.level)
-  }
-
-  function renderGaia(g) {
-    if (!g || !Array.isArray(g.tasks) || !g.tasks.length) return
-    const raw = g.raw || {}
-    const prod = g.product || {}
-    const buckets = g.buckets || {}
-    const n = Number(raw.n) || g.tasks.length
-    const notRun = Number(buckets.NOT_RUN) || 0
-    const errors = Number(buckets.ERROR) || 0
-    const judged = Number(prod.den) || n - notRun - errors
-    const lat = g.latency_ms || {}
-    const levels = levelStats(g.tasks)
-    const listOf = (obj) => Object.entries(obj || {}).map(([k, v]) => `${k} ${v}`).join(' · ')
-
-    $('#gaia-meta').textContent = [g.window, '单 trial', g.backend ? '集群内专用后端' : ''].filter(Boolean).join(' · ')
-    $('#gaia-kpis').innerHTML = [
-      card('raw pass@1', `<span class="mono">${raw.pass ?? '—'}/${n}</span>`, [
-        ['含义', 'PASS ÷ 全部任务；没跑成、基建错误的也算不通过'],
-        ['值', `<b>${pct1(raw.rate)}</b>`],
-      ]),
-      card('product pass@1', `<span class="mono">${prod.pass ?? '—'}/${judged}</span>`, [
-        ['含义', 'PASS ÷ 可判分任务（剔除 NOT_RUN 与 ERROR）'],
-        ['值', `<b>${pct1(prod.rate)}</b>`],
-      ]),
-      ...(levels.length ? [card('难度分层', '<span class="mono">raw 通过 / 题数</span>', levels.map((item) => [
-        `L${item.level}`,
-        `<b>${item.passed}/${item.n}</b> <span class="muted">${pct1(item.passed / item.n)}</span>`,
-      ]))] : []),
-      card('可判分率', `<span class="mono">${judged}/${n}</span>`, [
-        ['含义', '可判分 ÷ 全部；低于 80% 时 product 只能算有限覆盖'],
-        ['值', `<b>${pct1(judged / n)}</b>`],
-      ]),
-      card('不可判率', `<span class="mono">${notRun + errors}/${n}</span>`, [
-        ['含义', '(NOT_RUN + ERROR) ÷ 全部；本项目红线 20%'],
-        ['值', `<b>${pct1((notRun + errors) / n)}</b>`],
-      ]),
-      card('p50 / p95', `<span class="mono">${lat.n ? `n=${lat.n}` : '全部任务'}</span>`, [
-        ['含义', '单任务墙钟时长；不含上传即被拒的任务'],
-        ['值', `<b>${fmtMs(lat.p50)} / ${fmtMs(lat.p95)}</b>`],
-      ]),
-    ].join('')
-
-    const groups = g.groups || {}
-    const bar = (item) => {
-      const rate = Number(item.product) || 0
-      return `<div class="gaia-bar"><span class="label">${esc(item.key)} <i>${item.n} 条</i></span>` +
-        `<span class="track"><span class="fill" style="width:${Math.max(1.5, rate * 100).toFixed(1)}%"></span></span>` +
-        `<span class="value">${pct1(rate)}</span></div>`
-    }
-    const block = (title, items) => items && items.length
-      ? `<h4>${esc(title)}</h4>${items.map(bar).join('')}`
-      : ''
-    $('#gaia-chart').innerHTML = block('能力类型（product 完成率）', groups.type) +
-      block('步骤数（product 完成率）', groups.steps) +
-      block('是否带附件（product 完成率）', groups.file)
-
-    $('#gaia-buckets').innerHTML = `<thead><tr><th>分桶</th><th class="num">条数</th><th class="num">占全部</th><th>product 分母</th><th>说明</th></tr></thead><tbody>${
-      GAIA_BUCKETS.map(([key, label, cls, role]) => {
-        const count = Number(buckets[key]) || 0
-        const why = key === 'NOT_RUN' ? listOf(g.not_run) || '—'
-          : key === 'FAIL' ? listOf(g.fail) || '—'
-            : key === 'PASS' ? '答对' : '连接断开 / 模型服务异常'
-        return `<tr><td><span class="status ${cls}">${esc(label)}</span></td><td class="num">${count}</td><td class="num">${pct1(count / n)}</td><td>${esc(role)}</td><td class="mono">${esc(why)}</td></tr>`
-      }).join('')
-    }</tbody>`
-
-    $('#gaia-note').textContent = `分类口径：GAIA 只公开 Level、是否需附件和每题标注的步数/工具数，没有“推理 vs 搜索”标签；这里以“工具数 = 0”作纯推理的代理，其余算工具/检索，属代理分类。柱长用 product pass@1（PASS ÷ 可判分）。原口径：官方 scorer 移植 + 适配 prompt（末行要求 Final answer:）+ 只认显式答案行；validation 自评，不是官方榜单分。引用须同时带镜像 digest、后端与单 trial。后端：${g.backend || '—'}`
-
-    const details = $('#gaia-details')
-    let filled = false
-    const fillTasks = () => {
-      if (filled) return
-      filled = true
-      const withTok = g.tasks.some((t) => t.tokensIn !== undefined || t.tokensOut !== undefined)
-      const tok = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString())
-      const rows = g.tasks.map((t) => {
-        const bucket = String(t.bucket || '').split('(')[0].toUpperCase()
-        const [label, cls] = GAIA_BUCKET_LABEL[bucket] || ['—', 'unknown']
-        const ms = Number(t.durationMs) > 0 ? fmtMs(t.durationMs) : '—'
-        const steps = t.steps === null || t.steps === undefined ? '—' : esc(t.steps)
-        const kind = t.type ? esc(t.type) : '—'
-        const tokCells = withTok ? `<td class="num">${tok(t.tokensIn)}</td><td class="num">${tok(t.tokensOut)}</td>` : ''
-        return `<tr><td class="mono">${esc(t.id)}</td><td class="num">${t.level ? `L${esc(t.level)}` : '—'}</td><td>${kind}</td><td class="num">${steps}</td><td>${t.hasFile ? '是' : '否'}</td>${tokCells}<td><span class="status ${cls}">${label}</span></td><td class="mono">${esc(t.reason || '—')}</td><td class="num">${ms}</td></tr>`
-      }).join('')
-      const tokHead = withTok ? '<th class="num">输入 tkn</th><th class="num">输出 tkn</th>' : ''
-      $('#gaia-tasks').innerHTML = `<thead><tr><th>task</th><th class="num">难度</th><th>类型</th><th class="num">步数</th><th>附件</th>${tokHead}<th>结果</th><th>原因</th><th class="num">时长</th></tr></thead><tbody>${rows}</tbody>`
-    }
-    details.addEventListener('toggle', () => {
-      if (details.open) fillTasks()
-    })
-    $('#gaia-block').hidden = false
   }
 
   const SERIES = [
@@ -616,52 +523,168 @@
   })
 
   // A line chart over the runs runs.json lists: raw, product, and the two capability types.
-  async function renderGaiaTrend() {
-    const target = $('#gaia-trend')
-    if (!target) return
-    const pick = await loadGaiaRuns()
-    if (!pick || !pick.runs.length) {
-      target.innerHTML = '<div class="muted small">还没有可画的 GAIA 运行。</div>'
+  const scoreGroups = [
+    ['raw pass@1', ['raw']], ['product pass@1', ['product']],
+    ['难度分层', ['L1', 'L2', 'L3']], ['Error 率', ['error']],
+    ['能力类型', ['工具/检索', '纯推理']],
+  ]
+
+  function scores(row, data) {
+    const run = row.run || {}
+    const values = { raw: data?.raw?.rate ?? run.rate ?? row.item?.passAt1 ?? row.item?.['pass@1'],
+      product: data?.product?.rate ?? run.product, ...run.byType }
+    if (data?.buckets && data.raw?.n > 0) {
+      values.error = ((data.buckets.ERROR || 0) + (data.buckets.NOT_RUN || 0)) / data.raw.n
+    }
+    for (const level of levelStats(data?.tasks || [])) values['L' + level.level] = level.passed / level.n
+    for (const group of data?.groups?.type || []) values[group.key] = group.product
+    return values
+  }
+
+  // Published distributions only. Units in the source are ms, counts, tokens and a 0–1 ratio.
+  const performanceMetrics = [
+    ['墙钟时长', 's', 'wallMs'], ['Model-call 次数', '次', 'modelCalls'],
+    ['LLM 耗时', 's', 'llmMs'], ['Input tokens', 'tokens', 'inputTokens'],
+    ['Output tokens', 'tokens', 'outputTokens'], ['Tool-call 次数', '次', 'toolCalls'],
+    ['Tool 耗时', 's', 'toolMs'], ['其他阶段耗时', 's', 'otherMs'], ['Cache 命中率', '%', 'cacheHitRate'],
+  ]
+  const statLabels = ['P50', 'P95', '均值']
+
+  function performanceView(records, base, current) {
+    const history = records.slice(0, 12).reverse()
+    let selected = 0, row = records[0]
+    const details = new Map()
+    function values(record, [name, unit, key]) {
+      const data = details.get(record) || record.run?.data || record.item || {}
+      const published = data.performance?.[key] || record.run?.performance?.[key] || {}
+      const latency = key === 'wallMs' ? data.latency_ms || data.latencyMs : null
+      return Object.fromEntries(['p50', 'p95', 'mean'].map((stat, i) => {
+        const value = published[stat] ?? latency?.[stat]
+        return [statLabels[i], Number.isFinite(value) ? value / (unit === 's' ? 1000 : 1) : null]
+      }))
+    }
+    async function load(record) {
+      if (record.run?.file && !details.has(record)) {
+        try { details.set(record, await readGaia(base + record.run.file)) }
+        catch { /* Leave unpublished or unavailable statistics empty. */ }
+      }
+    }
+    const container = $('#performance-cards')
+    const buttons = performanceMetrics.map(([name], index) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.setAttribute('aria-label', name)
+      button.onclick = () => { selected = index; draw() }
+      return button
+    })
+    container.replaceChildren(...buttons)
+    function draw() {
+      if (!current()) return
+      performanceMetrics.forEach((metric, i) => {
+        const [name, unit] = metric
+        const stats = values(row, metric)
+        buttons[i].setAttribute('aria-pressed', String(i === selected))
+        buttons[i].innerHTML = '<strong>' + esc(name) + '</strong>' +
+          statLabels.map(stat => '<span class="perf-stat"><span>' + stat + '</span><b>' +
+            formatTrendValue(stats[stat], unit) + '</b></span>').join('')
+      })
+      const metric = performanceMetrics[selected]
+      const points = history.map(row => ({ row, values: values(row, metric) }))
+      drawTrend('performance', points, [metric[0], statLabels], metric[1])
+    }
+    Promise.all(history.map(load)).then(draw)
+    return record => { row = record; draw(); load(record).then(draw) }
+  }
+
+  function formatTrendValue(value, unit) {
+    if (!Number.isFinite(value)) return '—'
+    if (unit === '%') return pct1(value)
+    return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + ' ' + unit
+  }
+
+  function drawTrend(panel, history, group, measure) {
+    const percent = measure === '%'
+    const scale = percent ? 100 : 1
+    const limit = percent ? 100 : Infinity
+    const [name, keys] = group
+    $('#' + panel + '-trend-title').textContent = name + (percent ? '' : '（' + measure + '）') + ' · 最近 ' + history.length + ' 次运行'
+    const target = $('#' + panel + '-trend')
+    const colors = ['#3182ce', '#2a9d72', '#a16ac2']
+    const x = i => history.length === 1 ? 430 : 48 + i * 762 / (history.length - 1)
+    const plotted = history.flatMap(({values}) =>
+      keys.map(key => values[key]).filter(Number.isFinite).map(value => value * scale))
+    if (!plotted.length) {
+      target.innerHTML = '<p class="muted">这些运行未记录该指标</p>'
       return
     }
-    const runs = pick.runs.slice().sort((a, b) => String(a.label || '').localeCompare(String(b.label || '')))
-    const SERIES = [
-      { key: 'raw', label: 'raw 通过率', color: '#1f6feb', pick: (r) => r.rate },
-      { key: 'product', label: 'product 通过率', color: '#2da44e', pick: (r) => r.product },
-      { key: 'tools', label: '工具/检索', color: '#bf8700', pick: (r) => (r.byType || {})['工具/检索'] },
-      { key: 'reason', label: '纯推理', color: '#8250df', pick: (r) => (r.byType || {})['纯推理'] },
-    ]
-    const W = 780, H = 312, padL = 46, padR = 18, padT = 16, padB = 66
-    const plotW = W - padL - padR, plotH = H - padT - padB
-    const xAt = (i) => padL + (runs.length === 1 ? plotW / 2 : (plotW * i) / (runs.length - 1))
-    const yAt = (v) => padT + plotH * (1 - v)
-    const pct = (v) => (v === null || v === undefined ? '—' : `${Math.round(v * 1000) / 10}%`)
-    const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) =>
-      `<line x1="${padL}" y1="${yAt(t)}" x2="${W - padR}" y2="${yAt(t)}" stroke="currentColor" stroke-opacity="0.12"></line>` +
-      `<text x="${padL - 8}" y="${yAt(t) + 3.5}" text-anchor="end" font-size="10">${Math.round(t * 100)}%</text>`).join('')
-    const lines = SERIES.map((spec) => {
-      const pts = runs.map((r, i) => ({ x: xAt(i), y: yAt(spec.pick(r)), v: spec.pick(r) }))
-        .filter((pt) => pt.v !== null && pt.v !== undefined)
-      if (!pts.length) return ''
-      const d = pts.map((pt, i) => `${i ? 'L' : 'M'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ')
-      const marks = pts.map((pt) =>
-        `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.5" fill="${spec.color}"></circle>` +
-        `<title>${esc(spec.label)} · ${pct(pt.v)}</title>`).join('')
-      return `<path d="${d}" fill="none" stroke="${spec.color}" stroke-width="2"></path>${marks}`
-    }).join('')
-    const xLabels = runs.map((r, i) => {
-      const when = String(r.date || r.label || '').slice(5, 10)
-      const commit = String(r.commit || '').slice(0, 12)
-      return `<text x="${xAt(i)}" y="${H - padB + 17}" text-anchor="middle" font-size="10">${esc(when)}</text>` +
-             (commit ? `<text x="${xAt(i)}" y="${H - padB + 30}" text-anchor="middle" font-size="9" opacity="0.65">${esc(commit)}</text>` : '')
-    }).join('')
-    const legend = SERIES.map((spec) =>
-      `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:12px">` +
-      `<i style="width:14px;height:3px;background:${spec.color};display:inline-block;border-radius:2px"></i>${esc(spec.label)}</span>`).join('')
-    target.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="GAIA 全量趋势">` +
-      `${ticks}${lines}${xLabels}</svg><div class="chart-legend" style="margin-top:6px">${legend}</div>`
-    const note = $('#gaia-trend-note')
-    if (note) note.textContent = `共 ${runs.length} 次运行（旧 → 新）。raw = PASS/全部；product = PASS/可判分（剔除未跑完）；工具/检索与纯推理取各轮的分组通过率。`
+    const low = Math.min(...plotted), high = Math.max(...plotted)
+    const padding = high === low ? 1 : Math.max((high - low) * 0.1, 0.01)
+    const bottom = Math.max(0, low - padding), top = Math.min(limit, high + padding)
+    const roughStep = (top - bottom) / 5
+    const unit = 10 ** Math.floor(Math.log10(roughStep))
+    const step = unit * [1, 2, 2.5, 5, 10].find(n => n >= roughStep / unit)
+    const first = Math.floor(bottom / step), last = Math.ceil(top / step)
+    const axisMin = first * step, axisMax = Math.min(limit, last * step)
+    const y = value => 160 - (scale * value - axisMin) * 144 / (axisMax - axisMin)
+    const content = []
+    for (let i = first; i <= last; i++) {
+      const tick = Math.min(i * step, axisMax)
+      const pos = y(tick / scale)
+      content.push(`<line x1="48" x2="810" y1="${pos}" y2="${pos}" stroke="var(--line-soft)"/><text x="40" y="${pos+4}" text-anchor="end">${percent ? Number(tick.toFixed(5)) + "%" : Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(tick)}</text>`)
+    }
+    keys.forEach((key, series) => {
+      let path = '', connected = false
+      const marks = []
+      history.forEach(({row, values}, i) => {
+        const value = values[key]
+        if (!Number.isFinite(value)) { connected = false; return }
+        path += (connected ? ' L' : ' M') + x(i) + ' ' + y(value)
+        connected = true
+        marks.push(`<circle cx="${x(i)}" cy="${y(value)}" r="4" fill="${colors[series]}"><title>${esc(row.date)} · ${esc(key)} · ${formatTrendValue(value, measure)}</title></circle>`)
+      })
+      content.push(`<path fill="none" stroke="${colors[series]}" stroke-width="2.5" d="${path}"/>` + marks.join(''))
+    })
+    history.forEach(({row}, i) => {
+      const [date,time] = row.date.replace('T',' ').split(' ')
+      content.push(`<text x="${x(i)}" y="180" text-anchor="middle">${esc(date.slice(5,10))}</text><text x="${x(i)}" y="194" text-anchor="middle">${esc(time?.slice(0,5))}</text>`)
+    })
+    const legend = keys.length > 1 ? keys.map((key,i) => `<span style="border-color:${colors[i]}">${esc(key)}</span>`).join('') : ''
+    target.innerHTML = `<svg viewBox="0 0 845 202" role="img" aria-label="${esc(name)}趋势">${content.join('')}</svg><div class="score-legend">${legend}</div>`
+  }
+
+  function scoreView(records, base, current) {
+    let selected = 0, row = records[0]
+    const values = new Map()
+    const history = records.slice(0, 12).reverse()
+    const resolved = record => values.get(record) || scores(record)
+    async function load(record) {
+      if (!record.run || values.has(record)) return
+      try {
+        const data = record.run.data || await readGaia(base + record.run.file)
+        values.set(record, scores(record, data))
+      } catch { /* The index still supplies raw and product scores. */ }
+    }
+    function draw() {
+      if (!current()) return
+      const buttons = $('#score-cards').children
+      const snapshot = resolved(row)
+      scoreGroups.forEach(([name, keys], i) => {
+        const button = buttons[i]
+        button.setAttribute('aria-pressed', String(i === selected))
+        const value = keys.map(k => (keys.length > 1 ? esc(k) + ' ' : '') + pct1(snapshot[k])).join('<br>')
+        const detail = i === 0 ? row.run?.raw : i === 3 ? '(ERROR + NOT_RUN) / 全部' : ''
+        button.innerHTML = `<span>${esc(name)}</span><strong>${value}</strong><small>${esc(detail)}</small>`
+      })
+      drawTrend('score', history.map(row => ({row, values: resolved(row)})), scoreGroups[selected], '%')
+    }
+    $('#score-cards').replaceChildren(...scoreGroups.map((group, i) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.onclick = () => { selected = i; draw() }
+      return button
+    }))
+    Promise.all(history.map(load)).then(draw)
+    return record => { row = record; draw(); load(row).then(draw) }
   }
 
   // ------------------------------------------------------------ task matrix
@@ -680,156 +703,245 @@
   }
   const dayLabel = (run) => String(run.date || run.label || '').slice(5, 10) || '—'
 
-  let matrixData = null
-  let matrixFilter = 'all'
-  let matrixQuery = ''
-
-  async function initMatrix() {
-    const target = $('#matrix')
-    if (!target) return
-    const pick = await loadGaiaRuns()
-    if (!pick || !pick.runs.length) {
-      target.innerHTML = '<div class="empty">还没有可对比的 GAIA 运行。</div>'
-      return
+  function taskResults(records, base, current) {
+    const source = new Map()
+    const newest = records[0].date.slice(0, 10)
+    const days = Array.from({ length: 12 }, (_, i) => {
+      const date = new Date(newest + 'T00:00:00Z')
+      date.setUTCDate(date.getUTCDate() - 11 + i)
+      return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : ''
+    })
+    const perDay = days.map(day => records.filter(r => r.date.startsWith(day)).reverse())
+    const latest = records[0], previous = records[1]
+    const pageSize = 10
+    let page = 0
+    let selected, generation = 0, filter = 'all'
+    const pager = $('#task-pages')
+    const prev = $('#page-prev'), next = $('#page-next')
+    prev.onclick = () => { page--; render() }
+    next.onclick = () => { page++; render() }
+    const buttons = document.querySelectorAll('#task-controls [data-filter]')
+    const search = $('#matrix-search')
+    search.value = ''
+    buttons.forEach(button => {
+      button.classList.toggle('active', button.dataset.filter === filter)
+      button.setAttribute('aria-pressed', String(button.dataset.filter === filter))
+      button.onclick = () => {
+        page = 0
+        filter = button.dataset.filter
+        buttons.forEach(b => {
+          b.classList.toggle('active', b === button)
+          b.setAttribute('aria-pressed', String(b === button))
+        })
+        render()
+      }
+    })
+    search.oninput = () => { page = 0; render() }
+    function load(record) {
+      if (!source.has(record)) {
+        const pending = record.run
+          ? (record.run.data ? Promise.resolve(record.run.data) : readGaia(base + record.run.file)).then(g => g.tasks)
+          : Promise.resolve(Array.isArray(record.item?.tasks) ? record.item.tasks : record.item?.checks)
+        source.set(record, pending.then(tasks => new Map((tasks || []).map(t => {
+          const id = t.id || t.taskId || t.check
+          const bucket = t.bucket || t.status || (typeof t.pass === 'boolean' ? (t.pass ? 'PASS' : 'FAIL') : '')
+          return [id, { ...t, id, bucket }]
+        }).filter(([id]) => id))).catch(() => null))
+      }
+      return source.get(record)
     }
-    const columns = pick.runs.slice().sort((a, b) =>
-      String(a.date || a.label || '').localeCompare(String(b.date || b.label || '')) ||
-      String(a.window || '').localeCompare(String(b.window || '')))
-    const details = await Promise.all(columns.map(async (run) => {
-      try {
-        const res = await fetch(pick.base + run.file, { cache: 'no-store' })
-        return res.ok ? await res.json() : null
-      } catch {
-        return null
-      }
-    }))
-    const rows = new Map()
-    columns.forEach((col, index) => {
-      const g = details[index]
-      col.detail = g
-      if (!g || !Array.isArray(g.tasks)) return
-      for (const task of g.tasks) {
-        if (!task.id) continue
-        let row = rows.get(task.id)
-        if (!row) {
-          row = { id: task.id, cells: new Map(), seen: 0, passRuns: 0, level: null, type: '' }
-          rows.set(task.id, row)
-        }
-        row.cells.set(col.id, task)
-        row.seen += 1
-        if (bucketOf(task) === 'PASS') row.passRuns += 1
-        if (task.level) row.level = task.level
-        if (task.type) row.type = task.type
-      }
-    })
-    matrixData = { columns, rows: [...rows.values()].sort((a, b) => (a.id < b.id ? -1 : 1)) }
-    document.querySelectorAll('[data-filter]').forEach((button) => {
-      button.addEventListener('click', () => {
-        matrixFilter = button.dataset.filter
-        document.querySelectorAll('[data-filter]').forEach((item) => item.classList.toggle('active', item === button))
-        renderMatrix()
+    let tables = new Map()
+    const taskAt = (record, id) => tables.get(record)?.get(id)
+    function dailyCell(day, runs, id) {
+      if (!runs.length) return '<span class="day-missing" title="当天无运行">—</span>'
+      return runs.map(run => {
+        const task = taskAt(run, id)
+        const spec = MATRIX_STATUS[bucketOf(task)]
+        const label = task ? spec.label : tables.get(run) ? '该轮未包含此题' : '运行明细不可用'
+        return `<span class="status ${task ? spec.cls : 'unknown'}" title="${esc([run.date, label, task?.reason].filter(Boolean).join(' · '))}" aria-label="${esc(day + ' ' + label)}">${task ? spec.short : '·'}</span>`
+      }).join('')
+    }
+    function render() {
+      if (!current() || !selected || !tables.has(selected)) return
+      const ids = new Set([...tables.values()].flatMap(table => table ? [...table.keys()] : []))
+      const query = search.value.trim().toLowerCase()
+      const visible = [...ids].sort().filter(id => {
+        const now = taskAt(latest,id), before = taskAt(previous,id)
+        const name = taskAt(selected,id)?.title || now?.title || ''
+        if (query && !(id + ' ' + name).toLowerCase().includes(query)) return false
+        if (filter === 'all') return true
+        if (filter === 'failing') return now && bucketOf(now) !== 'PASS'
+        if (!now || !before || bucketOf(before) !== 'PASS') return false
+        return filter === 'regressed' ? bucketOf(now) !== 'PASS' : ['FAIL','ERROR'].includes(bucketOf(now))
       })
-    })
-    $('#matrix-search').addEventListener('input', (event) => {
-      matrixQuery = event.target.value || ''
-      renderMatrix()
-    })
-    renderMatrix()
+      $('#items-status').textContent = `显示 ${visible.length} / ${ids.size} 题 · 明细取所选运行，筛选比较最新两轮。同日多轮按时间从早到晚排列。`
+      const pages = Math.ceil(visible.length / pageSize)
+      page = Math.max(0, Math.min(page, pages - 1))
+      pager.hidden = !pages
+      prev.disabled = page === 0
+      next.disabled = page + 1 >= pages
+      $('#page-number').textContent = pages ? `第 ${page + 1} / ${pages} 页` : ''
+      const body = visible.slice(page * pageSize, (page + 1) * pageSize).map(id => {
+        const task = taskAt(selected,id)
+        const spec = MATRIX_STATUS[bucketOf(task)]
+        const name = task?.title || taskAt(latest,id)?.title || id
+        const fields = [
+          ['难度', task?.level ? 'L' + task.level : null], ['类型', task?.type], ['步数', task?.steps],
+          ['附件', typeof task?.hasFile === 'boolean' ? (task.hasFile ? '是' : '否') : null],
+          ['输入 tkn', task?.tokensIn?.toLocaleString()], ['输出 tkn', task?.tokensOut?.toLocaleString()],
+          ['原因', task?.reason], ['时长', fmtMs(task?.durationMs)],
+        ]
+        const facts = fields.map(([label,value]) => '<div><dt>' + label + '</dt><dd>' + esc(value ?? '—') + '</dd></div>').join('')
+        const strip = perDay.map((runs,i) => `<div><time>${esc(days[i].slice(5))}</time><span>${dailyCell(days[i],runs,id)}</span></div>`).join('')
+        const status = task ? (bucketOf(task) === 'UNKNOWN' ? task.bucket || spec.label : spec.label) : '—'
+        return `<article class="task-result"><header><div><h3>${esc(name)}</h3>${name !== id ? '<small>' + esc(id) + '</small>' : ''}</div>
+          <span class="status ${spec.cls}" aria-label="结果：${esc(status)}">${esc(status)}</span></header>
+          <dl class="task-facts">${facts}</dl><div class="day-strip"><b>近 12 天</b>${strip}</div></article>`
+      }).join('')
+      $('#matrix').innerHTML = visible.length ? body : '<p class="empty">' +
+        (ids.size ? '没有符合条件的题目' : tables.get(selected) === null ? '所选运行明细不可用' : '本轮未提供逐条结果') + '</p>'
+    }
+    return async record => {
+      page = 0
+      pager.hidden = true
+      selected = record
+      const request = ++generation
+      const relevant = [...new Set([record,latest,previous,...perDay.flat()].filter(Boolean))]
+      $('#items-status').textContent = '正在加载逐题记录…'
+      $('#matrix').replaceChildren()
+      const entries = await Promise.all(relevant.map(async r => [r, await load(r)]))
+      if (!current() || generation !== request) return
+      tables = new Map(entries)
+      render()
+    }
   }
 
-  function renderMatrix() {
-    const target = $('#matrix')
-    if (!target || !matrixData) return
-    const { columns, rows } = matrixData
-    const latest = columns[columns.length - 1]
-    const previous = columns.length > 1 ? columns[columns.length - 2] : null
-    const cellOf = (row, col) => (col ? row.cells.get(col.id) : null)
-
-    let fixed = 0
-    let regressed = 0
-    let stillFailing = 0
-    let added = 0
-    let missing = 0
-    for (const row of rows) {
-      const now = cellOf(row, latest)
-      const before = cellOf(row, previous)
-      if (now && !before) added += 1
-      if (!now && before) missing += 1
-      if (!now || !before) continue
-      const a = bucketOf(before)
-      const b = bucketOf(now)
-      if (a !== 'PASS' && b === 'PASS') fixed += 1
-      else if (a === 'PASS' && b !== 'PASS') regressed += 1
-      else if (b !== 'PASS') stillFailing += 1
+  const detailCache = new Map()
+  function readGaia(url) {
+    if (!detailCache.has(url)) {
+      const pending = fetch(url).then(res => {
+        if (!res.ok) throw new Error('无法加载运行详情：' + url)
+        return res.json()
+      }).catch(err => { detailCache.delete(url); throw err })
+      detailCache.set(url, pending)
     }
-    $('#matrix-summary').textContent = previous
-      ? `最新两轮对比（${dayLabel(previous)} → ${dayLabel(latest)}）：修复 ${fixed} · 回归 ${regressed} · 持续未通过 ${stillFailing} · 新增题 ${added} · 本轮缺席 ${missing}`
-      : '只有一轮数据，至少两轮后才能对比变化。'
+    return detailCache.get(url)
+  }
 
-    const query = matrixQuery.trim().toLowerCase()
-    const visible = rows.filter((row) => {
-      if (query && !row.id.toLowerCase().includes(query)) return false
-      if (matrixFilter === 'all') return true
-      const now = cellOf(row, latest)
-      const before = cellOf(row, previous)
-      if (matrixFilter === 'failing') return now && bucketOf(now) !== 'PASS'
-      if (!now || !before) return false
-      const a = bucketOf(before)
-      const b = bucketOf(now)
-      if (matrixFilter === 'changed') return a !== b
-      if (matrixFilter === 'regressed') return a === 'PASS' && b !== 'PASS'
-      return true
-    })
+  const unknown = '未标注分支'
+  function branchOf(run) {
+    const ref = run.branch || run.head_branch || run.target?.ref
+    if (ref) return ref.replace(/^refs\/heads\//, '')
+    // The archived GAIA index predates the branch field.
+    return run.label?.match(/\brelease_v[\w.-]+|\bmain\b/)?.[0] || unknown
+  }
 
-    const head = columns.map((col) => {
-      const tip = `${col.label || col.id}${col.window ? `\n${col.window}` : ''}${col.note ? `\n${col.note}` : ''}`
-      const commit = String(col.commit || '').slice(0, 7)
-      return `<th class="run-col" title="${esc(tip)}"><a class="run-date" href="../data/bench/gaia-165/index.html#run-${esc(encodeURIComponent(col.id))}" target="_blank" rel="noopener">${esc(dayLabel(col))}</a><span class="run-score">${pct1(col.rate)}</span><span class="run-commit mono">${esc(commit)}</span></th>`
-    }).join('')
-    const body = visible.map((row) => {
-      const cells = columns.map((col, index) => {
-        const task = cellOf(row, col)
-        if (!task) return '<td class="cell"><span class="cell-none" title="本轮未包含此题">·</span></td>'
-        const bucket = bucketOf(task)
-        const spec = MATRIX_STATUS[bucket]
-        const tip = [
-          col.label || col.id,
-          `${spec.label}（${task.bucket || task.status}）`,
-          task.reason ? `原因 ${task.reason}` : '',
-          Number(task.durationMs) > 0 ? `时长 ${fmtMs(task.durationMs)}` : '',
-          task.tokensIn !== undefined ? `tokens ${Number(task.tokensIn).toLocaleString()} in / ${Number(task.tokensOut || 0).toLocaleString()} out` : '',
-        ].filter(Boolean).join('\n')
-        const isLatest = index === columns.length - 1 ? ' latest' : ''
-        return `<td class="cell${isLatest}"><span class="cell-mark ${spec.cls}" title="${esc(tip)}">${spec.short}</span></td>`
-      }).join('')
-      return `<tr>
-        <td class="task-col"><div class="task-line"><span class="mono task-id">${esc(row.id)}</span>${row.level ? `<span class="lvl">L${esc(row.level)}</span>` : ''}${row.type ? `<span class="task-type">${esc(row.type)}</span>` : ''}</div></td>
-        ${cells}
-        <td class="rate-col"><span class="mono">${row.passRuns}/${row.seen}</span><span class="rate-bar"><span style="width:${(row.seen ? (row.passRuns / row.seen) * 100 : 0).toFixed(0)}%"></span></span></td>
-      </tr>`
-    }).join('')
-    target.innerHTML = `<div class="scroll"><table class="matrix">
-      <thead><tr><th class="task-col">题目（${visible.length}/${rows.length}）</th>${head}<th class="rate-col">通过轮次</th></tr></thead>
-      <tbody>${body || '<tr><td class="empty" colspan="99">没有符合筛选条件的题目。</td></tr>'}</tbody>
-    </table></div>`
-    $('#matrix-note').textContent = `共 ${columns.length} 轮（旧 → 新），列头为该轮日期、raw pass@1 与 commit，点击日期看该轮逐题明细。P 通过 · F 未通过 · N 未运行（不进 product 分母） · E 基建错误 · · 本轮未包含；悬停单元格查看失败原因、时长与 token。`
+  async function loadBaseline() {
+    for (const url of ['../data/bench/baseline.json', 'data/bench/baseline.json']) {
+      try {
+        const res = await fetch(url)
+        if (res.ok) return await res.json()
+      } catch { /* Optional archive. */ }
+    }
+    return null
   }
 
   async function main() {
-    try {
-      const pick = await loadGaiaRuns()
-      if (pick) {
-        const line = $('#source-line')
-        if (line) line.textContent = `${pick.runs.length} 次 GAIA 全量运行 · 数据来自 runs.json`
-      }
-      await initGaia()
-      await renderGaiaTrend()
-      await initMatrix()
-    } catch (err) {
-      const box = $('#error')
-      if (box) { box.hidden = false; box.textContent = err.message || String(err) }
+    const [index, summary, baseline] = await Promise.all([
+      loadGaiaRuns(), load().then(normalize).catch(() => ({ runs: [] })), loadBaseline(),
+    ])
+    let gaia = index
+    if (!gaia) {
+      const data = await loadGaia()
+      if (data) gaia = { base: '../data/bench/gaia-165/', runs: [{
+        ...data, id: data.runId, label: data.window, rate: data.raw?.rate,
+        raw: data.raw ? data.raw.pass + '/' + data.raw.n : '', data,
+      }] }
     }
+    const branches = new Map()
+    function add(branch, name, record) {
+      if (!branches.has(branch)) branches.set(branch, new Map())
+      const benches = branches.get(branch)
+      if (!benches.has(name)) benches.set(name, [])
+      benches.get(name).push({ ...record, branch })
+    }
+    const full = 'GAIA 全量（165）'
+    for (const run of gaia?.runs || []) {
+      add(branchOf(run), full, { run, date: run.window || run.date || '', score: run.rate,
+        metric: 'raw pass@1', count: run.raw })
+    }
+    for (const run of summary.runs) {
+      const bench = benchOf(run)
+      if (!bench) continue
+      for (const item of benchmarksOf(bench)) {
+        const isFull = /GAIA/i.test(item.name) && /165|全量/.test(item.name)
+        // The nightly summary can duplicate the full GAIA index.
+        const dateFromId = run.runId?.match(/(\d{4})(\d{2})(\d{2})/)?.slice(1).join('-')
+        if (isFull && gaia?.runs.some(r => r.commit && String(run.commit || '').startsWith(r.commit) &&
+          (r.date === run.generatedAt?.slice(0, 10) || r.date === dateFromId || r.id === 'baseline'))) continue
+        add(branchOf(run), isFull ? full : item.name, { date: runTime(run), score: item.passAt1,
+          metric: 'pass@1', item, meta: run, url: run.runUrl })
+      }
+    }
+    for (const item of Object.values(baseline?.benchmarks || {})) {
+      const source = item.source_run || baseline.run?.id
+      // Both historic Actions runs published in the Nov 3 baseline used main.
+      const branch = baseline.branch || ([41579349187, 41591625795].includes(Number(source)) ? 'main' : unknown)
+      const name = item.name === 'GAIA' ? 'GAIA 组件评测' : item.name
+      add(branch, name, { date: baseline.captured_at, score: item['pass@1'] ?? item.score,
+        metric: item.score != null ? '阶段得分' : item['pass@1'] != null ? 'pass@1' : '仅记录检查项',
+        item, url: source ? REPO + '/actions/runs/' + source : '' })
+    }
+    const select = $('#branch')
+    const cards = $('#bench-cards')
+    if (!branches.size) { cards.textContent = '暂无 Bench 运行记录'; return }
+    const all = new Map()
+    for (const benches of branches.values()) {
+      for (const [name, rows] of benches) all.set(name, [...(all.get(name) || []), ...rows])
+    }
+    branches.set('全部分支', all)
+    const names = [...branches.keys()]
+    select.replaceChildren(...names.map(name => new Option(name, name)))
+    select.disabled = false
+    let revision = 0
+    function showBranch() {
+      ++revision
+      $('#bench-detail').hidden = true
+      cards.replaceChildren()
+      for (const [name, records] of branches.get(select.value)) {
+        records.sort((a, b) => b.date.slice(0, 16).replace('T', ' ').localeCompare(a.date.slice(0, 16).replace('T', ' ')))
+        const last = records[0]
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'bench-card'
+        button.setAttribute('aria-expanded', 'false')
+        button.setAttribute('aria-controls', 'bench-detail')
+        button.innerHTML = '<span class="bench-name">' + esc(name) + '</span><span class="bench-score">' +
+          esc(pct1(last.score)) + '</span><span class="metric">' + esc([last.metric, last.count].filter(Boolean).join(' · ')) +
+          '</span><span class="bench-foot"><time>' + esc(last.date.slice(0, 10)) + '</time><span>查看详情 →</span></span>'
+        cards.append(button)
+        button.onclick = () => {
+          const version = ++revision
+          const wasOpen = button.getAttribute('aria-expanded') === 'true'
+          for (const other of cards.children) other.setAttribute('aria-expanded', 'false')
+          $('#bench-detail').hidden = wasOpen
+          if (wasOpen) return
+          button.setAttribute('aria-expanded', 'true')
+          $('#detail-title').textContent = name
+          const current = () => revision === version
+          showRuns(name, records, gaia?.base, current)
+
+        }
+      }
+      cards.firstElementChild?.click()
+    }
+    select.onchange = showBranch
+    showBranch()
   }
 
-  main()
+  main().catch(error => {
+    $('#bench-cards').textContent = ''
+    $('#error').hidden = false
+    $('#error').textContent = '加载 Bench 数据失败：' + error.message
+  })
 })()

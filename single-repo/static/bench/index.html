@@ -5,70 +5,66 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate Bench</title>
-    <link rel="stylesheet" href="style.css?v=20261203.1" />
+    <link rel="stylesheet" href="style.css?v=20261203.3" />
   </head>
   <body>
     <main class="page">
       <div id="error" class="error" hidden></div>
 
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-head">
-          <h1 id="hero-title">GAIA 全量（165）</h1>
-          <p id="source-line" class="muted"></p>
-        </div>
-      </section>
-
-      <section class="block" id="gaia-block" aria-labelledby="gaia-title">
-        <div class="block-head">
-          <h2 id="gaia-title">选择运行</h2>
-          <p id="gaia-meta" class="muted small"></p>
-          <div class="gaia-runs" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 2px">
-            <label class="muted small">运行
-              <select id="gaia-run" aria-label="选择要查看的 GAIA 运行"
-                style="font:inherit;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></select>
-            </label>
-            <a id="gaia-detail" class="small" href="../data/bench/gaia-165/index.html">逐题明细（含每例 token）→</a>
-            <a id="gaia-download" href="#" hidden style="margin-left:auto;padding:4px 10px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;text-decoration:none">下载本轮数据 ↓</a>
+      <header class="overview-head">
+        <h1>Benchmark 看板</h1>
+        <label for="branch">分支 <select id="branch" disabled></select></label>
+      </header>
+      <div id="bench-cards" class="bench-cards" aria-live="polite">正在加载运行记录…</div>
+      <section id="bench-detail" hidden aria-labelledby="detail-title">
+        <h2 id="detail-title"></h2>
+        <section class="block detail-section" aria-labelledby="overview-title">
+          <h2 id="overview-title">总览</h2>
+          <div class="run-controls">
+            <label>运行 <select id="bench-run" aria-label="选择评测运行"></select></label>
+            <a id="run-source" hidden>原始运行记录 →</a>
+            <a id="run-download" hidden>下载本轮数据 ↓</a>
           </div>
-        </div>
-        <div id="gaia-report" class="gaia-report" hidden aria-live="polite"></div>
-        <div id="gaia-kpis" class="cards"></div>
-        <div id="gaia-chart" class="gaia-chart"></div>
-        <div class="scroll" style="margin-top: 12px"><table id="gaia-buckets" class="grid"></table></div>
-        <p id="gaia-note" class="muted small" style="margin-top: 8px"></p>
-        <details id="gaia-details" style="margin-top: 10px">
-          <summary class="muted small" style="cursor: pointer">展开逐条结果</summary>
-          <div class="scroll" style="margin-top: 8px"><table id="gaia-tasks" class="grid"></table></div>
-        </details>
-      </section>
-
-      <section class="block" aria-labelledby="trend-title">
-        <div class="block-head">
-          <h2 id="trend-title">GAIA 全量趋势</h2>
-        </div>
-        <div id="gaia-trend" class="chart" aria-live="polite"></div>
-        <p id="gaia-trend-note" class="muted small"></p>
-      </section>
-
-      <section class="block" aria-labelledby="matrix-title">
-        <div class="block-head">
-          <h2 id="matrix-title">逐题横向对比</h2>
-          <div class="matrix-controls">
+          <table class="config-table" aria-label="运行配置"><tbody id="run-config"></tbody></table>
+          <section id="analysis" hidden>
+            <h3>AI 分析</h3>
+            <div id="gaia-report" class="gaia-report" aria-live="polite"></div>
+          </section>
+        </section>
+        <section class="block detail-section" aria-labelledby="score-title">
+          <h2 id="score-title">评分</h2>
+          <div id="score-cards" class="score-cards" role="group" aria-label="选择趋势指标"></div>
+          <h3 id="score-trend-title"></h3>
+          <div id="score-trend" aria-live="polite"></div>
+        </section>
+        <section class="block detail-section" aria-labelledby="performance-title">
+          <div class="block-head"><h2 id="performance-title">性能</h2><span class="muted small">单任务 · 未提供的统计显示为 —</span></div>
+          <div id="performance-cards" class="score-cards" role="group" aria-label="选择性能指标"></div>
+          <h3 id="performance-trend-title"></h3>
+          <div id="performance-trend" aria-live="polite"></div>
+        </section>
+        <section class="block detail-section" aria-labelledby="items-title">
+          <h2 id="items-title">逐条结果</h2>
+          <div id="task-controls" class="matrix-controls">
             <div class="segmented" role="group" aria-label="状态筛选">
               <button type="button" data-filter="all" class="active">全部</button>
               <button type="button" data-filter="failing">最新轮未通过</button>
-              <button type="button" data-filter="changed">较上轮有变化</button>
-              <button type="button" data-filter="regressed">仅看回归</button>
+              <button type="button" data-filter="regressed" title="最新两轮从 PASS 变为非 PASS">仅看回归</button>
+              <button type="button" data-filter="degraded" title="最新两轮从 PASS 变为 ERROR 或 FAIL">仅看劣化</button>
             </div>
-            <input id="matrix-search" type="search" placeholder="搜索题目 id" aria-label="搜索题目" />
+            <input id="matrix-search" type="search" placeholder="搜索题目 ID 或标题" aria-label="搜索题目">
           </div>
-        </div>
-        <p id="matrix-summary" class="muted small"></p>
-        <div id="matrix" class="matrix-wrap" aria-live="polite"></div>
-        <p id="matrix-note" class="muted small" style="margin-top: 8px"></p>
+          <nav id="task-pages" aria-label="逐题结果分页" hidden>
+            <button id="page-prev" type="button" aria-label="上一页" aria-controls="matrix">←</button>
+            <span id="page-number" aria-live="polite"></span>
+            <button id="page-next" type="button" aria-label="下一页" aria-controls="matrix">→</button>
+          </nav>
+          <p id="items-status" class="muted small"></p>
+          <div id="matrix" aria-live="polite"></div>
+          <p class="muted small">P 通过 · F 未通过 · E 执行错误 · N 未运行 · — 当天无运行</p>
+        </section>
       </section>
-
-      </main>
-    <script src="app.js?v=20261203.1"></script>
+    </main>
+    <script src="app.js?v=20261203.3"></script>
   </body>
 </html>
