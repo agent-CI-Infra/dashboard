@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-03T21:47:06.686Z",
+  "updatedAt": "2026-12-04T04:27:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47263640330,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47263640330",
+      "createdAt": "2026-12-04T04:03:02Z",
+      "headSha": "1c6b7c856f60",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Image build cancelled: self-hosted runner lost communication with GitHub during Build and push image in HK cluster.",
+          "ST/component/E2E/live-wire all skipped by image needs; 0 cases executed; no test verdict."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47184205879,
       "attempt": 1,
