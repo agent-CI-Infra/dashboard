@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-05T04:05:00.000Z",
+  "updatedAt": "2026-12-05T06:05:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47486666648,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47486666648",
+      "createdAt": "2026-12-05T06:00:47Z",
+      "headSha": "b0b9fd810704",
+      "conclusion": "cancelled",
+      "branch": "main",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Image job could not be scheduled: HwdeMacBook-Air-2 self-hosted runner is offline; run cancelled.",
+          "ST/component/E2E/live-wire/Bench not started; 0 cases; runner outage affects 00:00, 12:00, 14:00 slots."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47476310381,
       "attempt": 1,
