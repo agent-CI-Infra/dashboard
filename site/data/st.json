@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-06T07:25:00.000Z",
+  "updatedAt": "2026-12-06T16:46:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47670436841,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47670436841",
+      "createdAt": "2026-12-06T16:01:03Z",
+      "headSha": "7283c5a59bdb",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Image build failed: Huawei Cloud EVS account suspended (403); build cache PVC dm-build-47670436841-1 Pending.",
+          "ST/E2E/live-wire/component skipped; main backend also 0/1 from same EVS suspension."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47619678069,
       "attempt": 1,
