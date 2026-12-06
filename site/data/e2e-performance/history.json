@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-06T16:46:00Z",
+  "updated_at": "2026-12-06T18:05:00Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-47682583187-1",
+      "branch": "main",
+      "createdAt": "2026-12-06T18:00:47Z",
+      "status": "blocked",
+      "reason": "EVS account suspended (403); main data PVC Pending, deployment 0/1; run cancelled before tests."
+    },
     {
       "run_id": "nightly-47670436841-1",
       "branch": "release_v0.1.13",
