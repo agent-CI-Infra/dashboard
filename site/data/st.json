@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-06T04:05:00.000Z",
+  "updatedAt": "2026-12-06T07:25:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47619678069,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47619678069",
+      "createdAt": "2026-12-06T06:00:32Z",
+      "headSha": "6025c9b90ea0",
+      "conclusion": "failure",
+      "branch": "main",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Image build succeeded but rollout failed: Huawei Cloud EVS account suspended (403); PVC digitalmate-nightly-data Pending, main deployment 0/1.",
+          "ST/E2E skipped; component 0/4 and live-wire 7/7 blocked due emulator/HDC unavailable; Bench Nullius GAIA 29 wrong/1 error."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47606051735,
       "attempt": 1,
