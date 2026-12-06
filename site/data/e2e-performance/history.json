@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-06T04:05:00Z",
+  "updated_at": "2026-12-06T07:25:00Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-47619678069-1",
+      "branch": "main",
+      "createdAt": "2026-12-06T06:00:32Z",
+      "status": "blocked",
+      "reason": "Image rollout failed: EVS account suspended (403), PVC Pending, backend 0/1; E2E/ST skipped; emulator/HDC unavailable."
+    },
     {
       "run_id": "nightly-47606051735-1",
       "branch": "release_v0.1.13",
