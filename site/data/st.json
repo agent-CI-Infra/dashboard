@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-06T16:46:00.000Z",
+  "updatedAt": "2026-12-06T18:05:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47682583187,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47682583187",
+      "createdAt": "2026-12-06T18:00:47Z",
+      "headSha": "0fafb9721a1c",
+      "conclusion": "cancelled",
+      "branch": "main",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Huawei Cloud EVS account suspended (403): digitalmate-nightly-data PVC Pending 11h, main deployment 0/1.",
+          "Run cancelled after dispatch; ST/E2E/live-wire/component not started; runner is online."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47670436841,
       "attempt": 1,
