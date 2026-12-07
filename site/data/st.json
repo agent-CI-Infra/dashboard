@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-06T18:05:00.000Z",
+  "updatedAt": "2026-12-07T04:20:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47746326955,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47746326955",
+      "createdAt": "2026-12-07T04:00:47Z",
+      "headSha": "7283c5a59bdb",
+      "conclusion": "cancelled",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Cloud storage blocked: digitalmate-nightly-data PVC Pending ~4h, main deployment 0/1; EVS account/资源 issue unresolved.",
+          "Release build needs a new build cache PVC; cancelled before build; ST/E2E not started."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47682583187,
       "attempt": 1,
