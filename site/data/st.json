@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-07T06:05:00.000Z",
+  "updatedAt": "2026-12-08T05:25:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47983511576,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47983511576",
+      "createdAt": "2026-12-08T04:01:03Z",
+      "headSha": "7283c5a59bdb",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Build cache PVC dm-build-47983511576-1 Pending; build pod Pending/Unknown for 1440s; image job timed out/cancelled.",
+          "HK Kubernetes API 121.91.168.49:5443 i/o timeout; ST/E2E not started; OBS archive also failed (HEAD error)."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47760536742,
       "attempt": 1,
