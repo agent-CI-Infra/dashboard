@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-08T05:25:00.000Z",
+  "updatedAt": "2026-12-08T06:05:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 47998721262,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/47998721262",
+      "createdAt": "2026-12-08T06:00:47Z",
+      "headSha": "e235fa04f5b8",
+      "conclusion": "cancelled",
+      "branch": "main",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "Cloud storage blocked: digitalmate-nightly-data PVC Pending ~29h, main deployment 0/1; provisioning not recovered.",
+          "Run cancelled after dispatch; ST/E2E/live-wire/component not started; OBS archive failed (HEAD error)."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 47983511576,
       "attempt": 1,
