@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-08T05:25:00Z",
+  "updated_at": "2026-12-08T06:05:00Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-47998721262-1",
+      "branch": "main",
+      "createdAt": "2026-12-08T06:00:47Z",
+      "status": "blocked",
+      "reason": "Cloud storage blocked: main data PVC Pending ~29h, deployment 0/1; run cancelled; OBS archive failed."
+    },
     {
       "run_id": "nightly-47983511576-1",
       "branch": "release_v0.1.13",
