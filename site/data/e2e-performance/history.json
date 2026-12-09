@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/e2e-performance-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updated_at": "2026-12-09T06:42:00Z",
+  "updated_at": "2026-12-09T16:10:00Z",
   "cases": {
     "DM-WF-CHROME-01": {
       "id": "DM-WF-CHROME-01",
@@ -13444,6 +13444,13 @@
     }
   },
   "runs": [
+    {
+      "run_id": "nightly-48343655395-1",
+      "branch": "release_v0.1.13",
+      "createdAt": "2026-12-09T16:01:42Z",
+      "status": "blocked",
+      "reason": "HK namespace digitalmate-nightly missing; image job failed at kubeconfig; tests skipped (Issue #5181)."
+    },
     {
       "run_id": "nightly-48240394626-1",
       "branch": "main",
