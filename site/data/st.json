@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-09T06:42:00.000Z",
+  "updatedAt": "2026-12-09T16:10:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 48343655395,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/48343655395",
+      "createdAt": "2026-12-09T16:01:42Z",
+      "headSha": "7283c5a59bdb",
+      "conclusion": "failure",
+      "branch": "release_v0.1.13",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "HK namespace digitalmate-nightly missing (NotFound); image job failed at Kubeconfig and SWR credentials.",
+          "ST/E2E/live-wire/component skipped; tracked in Issue #5181."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 48240394626,
       "attempt": 1,
