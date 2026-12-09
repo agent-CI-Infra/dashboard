@@ -1,7 +1,7 @@
 {
   "schema": "digitalmate/st-history@1",
   "repository": "openJiuwen-ai/DigitalMate",
-  "updatedAt": "2026-12-09T04:10:00.000Z",
+  "updatedAt": "2026-12-09T06:42:00.000Z",
   "catalog": [
     {
       "name": "real_model_text_reply",
@@ -295,6 +295,29 @@
     }
   ],
   "runs": [
+    {
+      "runId": 48240394626,
+      "attempt": 1,
+      "url": "https://github.com/openJiuwen-ai/DigitalMate/actions/runs/48240394626",
+      "createdAt": "2026-12-09T06:01:42Z",
+      "headSha": "8900877a2973",
+      "conclusion": "failure",
+      "branch": "main",
+      "st": {
+        "runId": "",
+        "status": "skipped",
+        "mode": "business",
+        "runner": "",
+        "machine": "",
+        "issues": [
+          "HK namespace digitalmate-nightly missing (NotFound); image job failed at kubeconfig, ST/E2E skipped.",
+          "component 3/4 (session-proximity #1960); live-wire 7/7 blocked by test HAP compile; Bench Nullius GAIA 133 correct/29 wrong/3 errors."
+        ],
+        "cases": [],
+        "liveWire": null,
+        "component": null
+      }
+    },
     {
       "runId": 48225301173,
       "attempt": 1,
