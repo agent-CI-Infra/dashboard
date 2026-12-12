@@ -94633,7 +94633,7 @@
  },
  "hive_daily": {
   "schema": "digitalmate/hive-daily@1",
-  "observed_at": "2026-12-12T03:00:50.752534+00:00",
+  "observed_at": "2026-12-12T04:00:44.796900+00:00",
   "start": "2026-11-13",
   "today": "2026-12-12",
   "consistency": "observed_stable",
@@ -98847,7 +98847,7 @@
    },
    {
     "date": "2026-11-29",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 9,
@@ -102929,7 +102929,7 @@
    },
    {
     "date": "2026-12-05",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 11,
@@ -103537,7 +103537,7 @@
    },
    {
     "date": "2026-12-06",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 9,
@@ -103881,7 +103881,7 @@
    },
    {
     "date": "2026-12-07",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 16,
@@ -104669,7 +104669,7 @@
    },
    {
     "date": "2026-12-08",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 7,
@@ -104859,7 +104859,7 @@
    },
    {
     "date": "2026-12-09",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 5,
@@ -105105,7 +105105,7 @@
    },
    {
     "date": "2026-12-10",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 6,
@@ -105347,7 +105347,7 @@
    },
    {
     "date": "2026-12-11",
-    "observed_at": "2026-12-12T03:00:50.752534+00:00",
+    "observed_at": "2026-12-12T04:00:44.796900+00:00",
     "partial": true,
     "retained": false,
     "active_workspaces": 8,
@@ -105591,16 +105591,16 @@
  "cloud_reply_daily": {
   "schema": "digitalmate/cloud-reply-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-12T03:00:43.941009+00:00",
+  "observed_at": "2026-12-12T04:00:38.091905+00:00",
   "source": "production_runtime_profile_events",
   "coverage": {
    "expected_nodes": 6,
    "read_nodes": 6,
    "expected_bindings": 279,
-   "files": 44,
-   "bytes": 55576007,
-   "read_bytes": 55576007,
-   "matched_environments": 22
+   "files": 46,
+   "bytes": 61490720,
+   "read_bytes": 61490720,
+   "matched_environments": 23
   },
   "rejected": {
    "ambiguous_receive": 5
@@ -110777,18 +110777,22 @@
    {
     "date": "2026-12-12",
     "partial": true,
-    "received": 10,
+    "received": 14,
     "build_versions": {
-     "decce908969f": 10
+     "decce908969f": 14
     },
     "normal_response": {
-     "n": 8,
-     "sum_ms": 182053.84545700002,
-     "mean_ms": 22756.730682125002,
-     "p50_ms": 21149.409787,
+     "n": 9,
+     "sum_ms": 186914.255783,
+     "mean_ms": 20768.250642555555,
+     "p50_ms": 21149,
      "p95_ms": 37508,
      "p99_ms": 37508,
      "histogram": [
+      [
+       428,
+       1
+      ],
       [
        470,
        1
@@ -110824,13 +110828,17 @@
      ]
     },
     "quick_send": {
-     "n": 7,
-     "sum_ms": 12725.035879,
-     "mean_ms": 1817.8622684285713,
-     "p50_ms": 1786.881036,
+     "n": 9,
+     "sum_ms": 15367.309708,
+     "mean_ms": 1707.4788564444445,
+     "p50_ms": 1681.96256,
      "p95_ms": 2603,
      "p99_ms": 2603,
      "histogram": [
+      [
+       346,
+       1
+      ],
       [
        350,
        1
@@ -110841,6 +110849,10 @@
       ],
       [
        374,
+       1
+      ],
+      [
+       375,
        1
       ],
       [
@@ -110876,7 +110888,7 @@
  "reply_ttft_daily": {
   "schema": "digitalmate/reply-ttft-daily@1",
   "timezone": "Asia/Shanghai",
-  "observed_at": "2026-12-12T03:01:31.013078+00:00",
+  "observed_at": "2026-12-12T04:01:29.510144+00:00",
   "source": "production_sfs_reply_ttft",
   "sample_units": {
    "quick_reply": "user_input",
@@ -110900,7 +110912,7 @@
   "days": [
    {
     "date": "2026-12-01",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 4,
     "metrics": {
@@ -111814,7 +111826,7 @@
    },
    {
     "date": "2026-12-02",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 17,
     "metrics": {
@@ -113949,7 +113961,7 @@
    },
    {
     "date": "2026-12-03",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 15,
     "metrics": {
@@ -116610,7 +116622,7 @@
    },
    {
     "date": "2026-12-04",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 17,
     "metrics": {
@@ -120451,7 +120463,7 @@
    },
    {
     "date": "2026-12-05",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 17,
     "metrics": {
@@ -124477,7 +124489,7 @@
    },
    {
     "date": "2026-12-06",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 13,
     "metrics": {
@@ -126686,7 +126698,7 @@
    },
    {
     "date": "2026-12-07",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 18,
     "metrics": {
@@ -130095,7 +130107,7 @@
    },
    {
     "date": "2026-12-08",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 11,
     "metrics": {
@@ -131459,7 +131471,7 @@
    },
    {
     "date": "2026-12-09",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 8,
     "metrics": {
@@ -133075,7 +133087,7 @@
    },
    {
     "date": "2026-12-10",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 9,
     "metrics": {
@@ -134835,7 +134847,7 @@
    },
    {
     "date": "2026-12-11",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
     "active_workspaces": 11,
     "metrics": {
@@ -136011,18 +136023,22 @@
    },
    {
     "date": "2026-12-12",
-    "observed_at": "2026-12-12T03:01:31.013078+00:00",
+    "observed_at": "2026-12-12T04:01:29.510144+00:00",
     "partial": true,
-    "active_workspaces": 3,
+    "active_workspaces": 4,
     "metrics": {
      "quick_reply": {
-      "n": 7,
-      "sum_ms": 12724.106,
-      "mean_ms": 1817.729,
-      "p50_ms": 1786.853,
+      "n": 9,
+      "sum_ms": 15366.349,
+      "mean_ms": 1707.372,
+      "p50_ms": 1681.903,
       "p95_ms": 2602.895,
       "p99_ms": 2602.895,
       "histogram": [
+       [
+        346,
+        1
+       ],
        [
         350,
         1
@@ -136033,6 +136049,10 @@
        ],
        [
         374,
+        1
+       ],
+       [
+        375,
         1
        ],
        [
@@ -136054,13 +136074,25 @@
       ]
      },
      "normal_reply_bee": {
-      "n": 3,
-      "sum_ms": 132823.218,
-      "mean_ms": 44274.406,
-      "p50_ms": 45545.388,
+      "n": 6,
+      "sum_ms": 170836.74,
+      "mean_ms": 28472.79,
+      "p50_ms": 23542.254,
       "p95_ms": 52493.131,
       "p99_ms": 52493.131,
       "histogram": [
+       [
+        438,
+        1
+       ],
+       [
+        457,
+        1
+       ],
+       [
+        508,
+        1
+       ],
        [
         528,
         1
@@ -136076,13 +136108,25 @@
       ]
      },
      "final_reply": {
-      "n": 3,
-      "sum_ms": 149430.255,
-      "mean_ms": 49810.085,
-      "p50_ms": 55274.49,
+      "n": 6,
+      "sum_ms": 191075.623,
+      "mean_ms": 31845.937,
+      "p50_ms": 24521.122,
       "p95_ms": 57699.649,
       "p99_ms": 57699.649,
       "histogram": [
+       [
+        449,
+        1
+       ],
+       [
+        463,
+        1
+       ],
+       [
+        510,
+        1
+       ],
        [
         530,
         1
@@ -136099,18 +136143,22 @@
      }
     },
     "build_versions": {
-     "decce908969f": 13
+     "decce908969f": 21
     },
     "metrics_by_version": {
      "decce908969f": {
       "quick_reply": {
-       "n": 7,
-       "sum_ms": 12724.106,
-       "mean_ms": 1817.729,
-       "p50_ms": 1786.853,
+       "n": 9,
+       "sum_ms": 15366.349,
+       "mean_ms": 1707.372,
+       "p50_ms": 1681.903,
        "p95_ms": 2602.895,
        "p99_ms": 2602.895,
        "histogram": [
+        [
+         346,
+         1
+        ],
         [
          350,
          1
@@ -136121,6 +136169,10 @@
         ],
         [
          374,
+         1
+        ],
+        [
+         375,
          1
         ],
         [
@@ -136142,13 +136194,25 @@
        ]
       },
       "normal_reply_bee": {
-       "n": 3,
-       "sum_ms": 132823.218,
-       "mean_ms": 44274.406,
-       "p50_ms": 45545.388,
+       "n": 6,
+       "sum_ms": 170836.74,
+       "mean_ms": 28472.79,
+       "p50_ms": 23542.254,
        "p95_ms": 52493.131,
        "p99_ms": 52493.131,
        "histogram": [
+        [
+         438,
+         1
+        ],
+        [
+         457,
+         1
+        ],
+        [
+         508,
+         1
+        ],
         [
          528,
          1
@@ -136164,13 +136228,25 @@
        ]
       },
       "final_reply": {
-       "n": 3,
-       "sum_ms": 149430.255,
-       "mean_ms": 49810.085,
-       "p50_ms": 55274.49,
+       "n": 6,
+       "sum_ms": 191075.623,
+       "mean_ms": 31845.937,
+       "p50_ms": 24521.122,
        "p95_ms": 57699.649,
        "p99_ms": 57699.649,
        "histogram": [
+        [
+         449,
+         1
+        ],
+        [
+         463,
+         1
+        ],
+        [
+         510,
+         1
+        ],
         [
          530,
          1
@@ -136189,13 +136265,21 @@
     },
     "cloud_observations": {
      "tool_calls": {
-      "n": 14,
-      "sum_ms": 24843.332,
-      "mean_ms": 1774.524,
-      "p50_ms": 927.512,
+      "n": 16,
+      "sum_ms": 25421.388,
+      "mean_ms": 1588.837,
+      "p50_ms": 904.208,
       "p95_ms": 6206.759,
       "p99_ms": 6206.759,
       "histogram": [
+       [
+        275,
+        1
+       ],
+       [
+        294,
+        1
+       ],
        [
         332,
         2
@@ -136242,19 +136326,23 @@
        ]
       ],
       "status": {
-       "unknown": 14
+       "unknown": 16
       }
      },
      "product_admissions": {
-      "n": 10,
-      "sum_ms": 1028.0,
-      "mean_ms": 102.8,
-      "p50_ms": 81.0,
-      "p95_ms": 161.0,
-      "p99_ms": 161.0,
+      "n": 14,
+      "sum_ms": 1496.0,
+      "mean_ms": 106.857,
+      "p50_ms": 94.0,
+      "p95_ms": 167.0,
+      "p99_ms": 167.0,
       "histogram": [
        [
         213,
+        1
+       ],
+       [
+        215,
         1
        ],
        [
@@ -136274,6 +136362,14 @@
         1
        ],
        [
+        237,
+        1
+       ],
+       [
+        241,
+        1
+       ],
+       [
         243,
         1
        ],
@@ -136288,24 +136384,44 @@
        [
         256,
         1
+       ],
+       [
+        258,
+        1
        ]
       ],
       "duplicates": 0
      },
      "home_response": {
-      "n": 10,
-      "sum_ms": 191506.0,
-      "mean_ms": 19150.6,
-      "p50_ms": 19346.0,
+      "n": 14,
+      "sum_ms": 205814.0,
+      "mean_ms": 14701.0,
+      "p50_ms": 11431.0,
       "p95_ms": 37616.0,
       "p99_ms": 37616.0,
       "histogram": [
+       [
+        394,
+        1
+       ],
+       [
+        399,
+        1
+       ],
        [
         412,
         1
        ],
        [
+        418,
+        1
+       ],
+       [
         423,
+        1
+       ],
+       [
+        431,
         1
        ],
        [
