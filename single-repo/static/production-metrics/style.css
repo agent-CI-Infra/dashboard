@@ -2289,6 +2289,30 @@ h1 {
 .env-metric-guide > div { display: flex; gap: 6px; }
 .env-metric-guide dt { color: var(--text, #243247); font-weight: 600; }
 .env-metric-guide dd { margin: 0; }
+.test7-check {
+  border: 1px solid #dbe5f1;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  padding: 18px;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.test7-check h3 { margin: 0; color: #0f172a; font-size: 17px; }
+.test7-check p { margin: 6px 0 0; color: #475569; }
+.test7-check table { width: 100%; margin: 12px 0; border-collapse: collapse; }
+.test7-check th, .test7-check td { padding: 5px 8px; border-bottom: 1px solid #edf2f7; text-align: left; }
+.test7-check thead { background: #f1f5f9; }
+.test7-check tbody th { width: 9em; font-weight: 500; }
+.test7-check tr > :last-child { width: 9em; text-align: right; font-variant-numeric: tabular-nums; }
+.test7-check .duration-bar { display: block; height: 8px; border-radius: 3px; background: #2471ce; }
+@media (max-width: 600px) {
+  .test7-check { padding: 12px; }
+  .test7-check th, .test7-check td { padding: 4px; }
+  .test7-check tbody th { width: 7em; }
+  .test7-check tr > :last-child { width: 7em; }
+}
 .env-data-notes {
   display: grid;
   gap: 8px;

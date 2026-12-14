@@ -177,11 +177,15 @@ test('explicit test-7 works without production history and can switch to product
     let reads = 0;
     let productionReady = false;
     let test7Available = true;
+    let serviceDown = false;
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       requested.push(url.pathname);
       if (url.hostname !== '127.0.0.1') return route.abort();
       if (url.pathname.startsWith('/data/')) {
+        if (serviceDown && /\/(test7-request-latency-daily|production-model-history)\.json$/.test(url.pathname)) {
+          return route.fulfill({ status: 530 });
+        }
         if (url.pathname.endsWith('/snapshot.json')) return route.fulfill({ json: { releases: [
           {tag:'v0.1.13',published_at:'2026-11-01T00:00:00Z'},
           {tag:'v0.1.14',published_at:'2026-12-02T05:00:00Z'},
@@ -358,6 +362,21 @@ test('explicit test-7 works without production history and can switch to product
     const missingDaily = await page.locator('#cloud-daily-brief').innerText();
     assert.match(missingDaily, /test-7.*2026-12-02/s);
     assert.match(missingDaily, /昨日核心指标暂无已采集数据/);
+    serviceDown = true;
+    await page.reload();
+    await page.locator('#env-latency').getByText(/test-7 采集快照读取失败（HTTP 530）/).waitFor();
+    if (!await page.locator('#version-analysis').evaluate(el => el.open)) {
+      await page.locator('#version-analysis > summary').click();
+    }
+    assert.match(await page.locator('#analysis-environment-note').innerText(), /当前分析环境：test-7/);
+    assert.match(await page.locator('#error').innerText(), /现网模型历史读取失败（HTTP 530）/);
+    assert.doesNotMatch(await page.locator('#error').innerText(), /请配置/);
+    await page.evaluate(() => {
+      document.querySelector('#cloud-environment').value = 'production';
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    assert.equal(await page.locator('#cloud-environment').inputValue(), 'test7');
+    assert.match(await page.locator('#cloud-daily-brief').innerText(), /test-7/);
     assert.equal(requested.filter(path => /\/(production|env)-request-latency-daily\.json$/.test(path)).length, productionReads);
     assert.deepEqual(errors, []);
   } finally {

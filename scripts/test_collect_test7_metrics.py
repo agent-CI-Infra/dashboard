@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
 spec = importlib.util.spec_from_file_location('test7_collector', Path(__file__).with_name('collect-test7-metrics.py'))
@@ -42,7 +43,66 @@ class API:
         return self.files[path.split('/')[-1]]
 
 
+class PerformanceLayout(API):
+    status = 404
+    root = [{'name': 'request-performance', 'type': 'directory'}]
+
+    def listing(self, query, path):
+        if path == '':
+            return self.root
+        if path.startswith('request-performance'):
+            raise AssertionError('scheduled collector must not inspect traces')
+        raise urllib.error.HTTPError('https://example.invalid/', self.status, 'test', {}, None)
+
+
 class Test7Metrics(unittest.TestCase):
+    def test_confirmed_layout_retains_time_and_clears_notice_after_recovery(self):
+        previous = collector.collect(API(), now=NOW - dt.timedelta(days=1))
+        api = PerformanceLayout()
+        with mock.patch.object(api, 'listing', wraps=api.listing) as listing:
+            empty = collector.collect(api, now=NOW)
+        paths = [call.args[1] for call in listing.call_args_list]
+        self.assertIn('', paths)
+        self.assertFalse(any(path.startswith('request-performance') for path in paths))
+        kept = collector.retain_unreadable_streams(empty, previous)
+        self.assertEqual(kept, dict(previous, legacy_sources_absent_at=NOW.isoformat()))
+        fresh = collector.retain_unreadable_streams(collector.collect(API(), now=NOW), kept)
+        self.assertNotIn('legacy_sources_absent_at', fresh)
+        for invalid in ({}, dict(previous, env='adx-jiuwen'), dict(previous, days=None)):
+            with self.assertRaisesRegex(ValueError, 'retain previous'):
+                collector.retain_unreadable_streams(empty, invalid)
+
+    def test_unconfirmed_layout_or_access_error_still_fails(self):
+        previous = collector.collect(API(), now=NOW)
+        for status, root in ((401, PerformanceLayout.root), (503, PerformanceLayout.root),
+                             (404, []), (404, [{'name': 'request-performance', 'type': 'file'}]),
+                             (404, PerformanceLayout.root + [{'name': 'workswarm', 'type': 'directory'}])):
+            api = PerformanceLayout()
+            api.status, api.root = status, root
+            with self.subTest(status=status, root=root), self.assertRaisesRegex(ValueError, 'retain previous'):
+                collector.retain_unreadable_streams(collector.collect(api, now=NOW), previous)
+
+    def test_shared_console_selects_test7_and_rejects_foreign_bindings(self):
+        console = collector.Console('test-value')
+        with mock.patch.object(console.opener, 'open') as op:
+            response = op.return_value.__enter__.return_value
+            response.headers = {}
+            response.read.return_value = b'{"items":[{"binding":{"scope":{"tenant":"other"}}}]}'
+            with self.assertRaisesRegex(ValueError, 'unexpected binding environment'):
+                console.bindings()
+            request = op.call_args.args[0]
+            self.assertEqual(request.host, 'onlineswarm.openjiuwen.com:31479')
+            self.assertEqual(request.get_header('X-adx-console-environment'), 'test7')
+
+    def test_old_check_keeps_original_time_and_strips_unapproved_fields(self):
+        previous = collector.collect(API(), now=NOW)
+        previous['performance_check'] = dict(schema='digitalmate/test7-performance-check@1',
+            observed_at=NOW.isoformat(), server_facts=2, owner_spans=1, rpc_spans=1, client_dropped=0,
+            server_losses=0, ms={'tap_to_wire': 0, 'debug': 'PRIVATE'}, operation_id='PRIVATE')
+        result = collector.retain_unreadable_streams(collector.collect(API(), now=NOW + dt.timedelta(hours=1)), previous)
+        self.assertEqual(result['performance_check']['observed_at'], NOW.isoformat())
+        self.assertNotIn('PRIVATE', json.dumps(result['performance_check']))
+
     def test_cache_transport_failure_marks_daily_baselines_incomplete(self):
         class PartialCache(API):
             def __init__(self):
