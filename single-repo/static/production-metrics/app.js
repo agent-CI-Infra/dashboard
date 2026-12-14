@@ -5323,7 +5323,8 @@ function dailyBriefHtml(doc, today, disclosure = {}) {
 function test7PerformancePanel(daily, range, today) {
   if (daily?.env !== 'adx-jiuwen-test-7') return '';
   const check = daily.performance_check;
-  if (check?.schema !== 'digitalmate/test7-performance-check@1'
+  const clientOnly = check?.schema === 'digitalmate/test7-client-check@1';
+  if ((!clientOnly && check?.schema !== 'digitalmate/test7-performance-check@1')
       || !Number.isFinite(Date.parse(check.observed_at))) return '';
   const date = todayShanghai(new Date(check.observed_at));
   if (!cloudScopedDays([{ date }], range, today).length) return '';
@@ -5342,10 +5343,10 @@ function test7PerformancePanel(daily, range, today) {
   }).join('');
   return `<section class="test7-check" aria-label="test-7 端云实测">
     <h3>test-7 模拟器单次请求 · ${esc(fmtDateTime(check.observed_at))}</h3>
-    <p>端云已按同一操作关联。各阶段耗时均从点击发送起算，使用端侧时钟。此样本单独展示，不计入下方历史曲线。</p>
+    <p>${clientOnly ? '仅有端侧数据，未关联服务端记录。' : '端云已按同一操作关联。'}各阶段耗时均从点击发送起算，使用端侧时钟。此样本单独展示，不计入下方历史曲线。</p>
     <table><thead><tr><th scope="col">端侧阶段</th><th aria-hidden="true"></th><th scope="col">累计耗时</th></tr></thead><tbody>${lines}</tbody></table>
-    <p>关联记录 · 客户端 RPC ${count('rpc_spans')} 条 · 服务端事件 ${count('server_facts')} 条 · 服务端组件耗时记录 ${count('owner_spans')} 条</p>
-    <p>采集批次报告的丢失记录 · 客户端 ${count('client_dropped')} 条 · 服务端 ${count('server_losses')} 条</p>
+    <p>客户端 RPC ${count('rpc_spans')} 条 · 采集批次丢弃 ${count('client_dropped')} 条</p>
+    ${clientOnly ? '' : `<p>服务端事件 ${count('server_facts')} 条 · 组件耗时记录 ${count('owner_spans')} 条 · 批次报告丢失 ${count('server_losses')} 条</p>`}
   </section>`;
 }
 

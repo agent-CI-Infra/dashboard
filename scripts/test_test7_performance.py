@@ -16,7 +16,7 @@ class TestPerformance(unittest.TestCase):
                          start=point(10000), end=point(22345000))
         self.client = dict(schema='dm-client-performance/v1', mode='trace',
                            run_id='PRIVATE_CAPTURE', source_id='PRIVATE_PHONE', scope_id='PRIVATE_SCOPE',
-                           dropped_records=1, observations=[
+                           dropped_records=1, truncated=False, observations=[
                                dict(operation_id='PRIVATE_OP', kind='span', data=self.span),
                                dict(operation_id='unrelated', kind='span', data=self.span)])
         self.server = dict(**scope, schema='dm-server-performance/v1', mode='trace',
@@ -36,6 +36,14 @@ class TestPerformance(unittest.TestCase):
         self.assertEqual(report['observed_at'], '2026-12-14T12:00:00+00:00')
         self.assertNotIn('PRIVATE', json.dumps(report))
         self.assertEqual(checked(dict(report, extra='PRIVATE')), report)
+
+    def test_explicit_client_only_check_never_claims_server_coverage(self):
+        report = summarize(self.key, self.client)
+        self.assertEqual(report['schema'], 'digitalmate/test7-client-check@1')
+        self.assertNotIn('server_facts', checked(dict(report, server_facts=7)))
+        self.client['truncated'] = True
+        with self.assertRaises(ValueError):
+            summarize(self.key, self.client)
 
     def test_mismatch_and_conflicting_links_fail_closed(self):
         for key in ('operation_id', 'source_id', 'scope_id', 'workspace_id', 'principal_id', 'run_id'):

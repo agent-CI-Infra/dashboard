@@ -1,9 +1,10 @@
 """Reduce one consented simulator operation offline, never publish raw captures.
 
-Run python scripts/test7_performance.py SCOPE CLIENT SERVER > check.json with
+Run python scripts/test7_performance.py SCOPE CLIENT [SERVER] > check.json with
 private files. SCOPE binds run_id, workspace_id, principal_id, operation_id,
 source_id (client), scope_id and observed_at (ISO timestamp of the test).
-The resulting object belongs under performance_check in the test-7 daily JSON.
+Omit SERVER only for an explicitly client-only check. Remote collection also
+requires server_source_id. Store only the result under performance_check.
 """
 import datetime as dt
 import json
@@ -12,6 +13,7 @@ import re
 import sys
 
 SCHEMA = 'digitalmate/test7-performance-check@1'
+CLIENT_ONLY = 'digitalmate/test7-client-check@1'
 STAGES = ('tap_to_persist', 'tap_to_wire', 'tap_to_ack', 'tap_to_first_receive',
           'tap_to_final_receive', 'tap_to_first_visible', 'tap_to_final_visible')
 
@@ -19,10 +21,13 @@ STAGES = ('tap_to_persist', 'tap_to_wire', 'tap_to_ack', 'tap_to_first_receive',
 def checked(result):
     """Only copy numeric measurements and a canonical timestamp to the site."""
     stamp = dt.datetime.fromisoformat(result['observed_at'])
-    if stamp.tzinfo is None or result['schema'] != SCHEMA:
+    if stamp.tzinfo is None or result['schema'] not in (SCHEMA, CLIENT_ONLY):
         raise ValueError('invalid test-7 performance check')
-    output = {'schema': SCHEMA, 'observed_at': stamp.astimezone(dt.timezone.utc).isoformat()}
-    for key in ('server_facts', 'owner_spans', 'rpc_spans', 'client_dropped', 'server_losses'):
+    output = {'schema': result['schema'], 'observed_at': stamp.astimezone(dt.timezone.utc).isoformat()}
+    fields = ['rpc_spans', 'client_dropped']
+    if result['schema'] == SCHEMA:
+        fields.extend(['server_facts', 'owner_spans', 'server_losses'])
+    for key in fields:
         value = result[key]
         if type(value) is not int or not 0 <= value < 2**53:
             raise ValueError('invalid count')
@@ -37,14 +42,25 @@ def checked(result):
     return output
 
 
-def summarize(scope, client, server):
-    for key in ('run_id', 'source_id', 'scope_id', 'workspace_id', 'principal_id', 'operation_id'):
+def summarize(scope, client, server=None):
+    fields = ['run_id', 'source_id', 'scope_id', 'operation_id']
+    if server is not None:
+        fields.extend(['workspace_id', 'principal_id'])
+    for key in fields:
         if not isinstance(scope.get(key), str) or not scope[key]:
             raise ValueError('incomplete test scope')
-    if (client['schema'] != 'dm-client-performance/v1' or server['schema'] != 'dm-server-performance/v1'
-            or any(item['mode'] != 'trace' or item['run_id'] != scope['run_id'] for item in (client, server))
+    if (client['schema'] != 'dm-client-performance/v1' or client['mode'] != 'trace'
+            or client['run_id'] != scope['run_id'] or client['truncated'] is not False
             or any(scope[k] != client[k] for k in ('scope_id', 'source_id'))):
         raise ValueError('capture mismatch')
+    times, rpc = client_timings(scope, client)
+    result = dict(schema=CLIENT_ONLY, observed_at=scope['observed_at'], ms=times,
+                  rpc_spans=rpc, client_dropped=client['dropped_records'])
+    if server is None:
+        return checked(result)
+    if (server['schema'] != 'dm-server-performance/v1' or server['mode'] != 'trace'
+            or server['run_id'] != scope['run_id']):
+        raise ValueError('server capture mismatch')
 
     def authorized(row):
         return all(row.get(k) == scope[k] for k in ('workspace_id', 'principal_id'))
@@ -65,6 +81,13 @@ def summarize(scope, client, server):
     owners = sum(authorized(row) and row.get('operation_id') == op and row.get('kind') == 'span'
                  for batch in server['batches'] if batch['run_id'] == scope['run_id']
                  for row in batch['observations'])
+    result.update(schema=SCHEMA, server_facts=linked, owner_spans=owners,
+                  server_losses=sum(server['capture']['losses'].values()))
+    return checked(result)
+
+
+def client_timings(scope, client):
+    op = scope['operation_id']
     times, rpc = {}, 0
     for row in client['observations']:
         if row.get('operation_id') != op or row.get('kind') != 'span':
@@ -84,10 +107,7 @@ def summarize(scope, client, server):
         times[stage] = (points[1]['ns'] - points[0]['ns']) / 1e6
     if not times:
         raise ValueError('no matching client measurement')
-    return checked(dict(schema=SCHEMA, observed_at=scope['observed_at'], ms=times,
-                        server_facts=linked, owner_spans=owners, rpc_spans=rpc,
-                        client_dropped=client['dropped_records'],
-                        server_losses=sum(server['capture']['losses'].values())))
+    return times, rpc
 
 
 def collect_check(api, scope, client):
@@ -117,6 +137,6 @@ def collect_check(api, scope, client):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
-        raise SystemExit('usage: test7_performance.py SCOPE CLIENT SERVER')
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit('usage: test7_performance.py SCOPE CLIENT [SERVER]')
     print(json.dumps(summarize(*(json.loads(Path(p).read_bytes()) for p in sys.argv[1:]))))

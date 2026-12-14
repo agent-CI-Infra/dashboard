@@ -97,6 +97,10 @@ test('simulator check is scoped by environment and China date, missing spans sta
   assert.doesNotMatch(panel, /private|unsafe/);
   assert.equal(c.test7PerformancePanel(sample, 1, '2026-12-15'), '');
   assert.equal(c.test7PerformancePanel({ ...sample, env: 'production' }, 0, '2026-12-14'), '');
+  sample.performance_check.schema = 'digitalmate/test7-client-check@1';
+  const partial = c.test7PerformancePanel(sample, 1, '2026-12-14');
+  assert.match(partial, /仅有端侧数据/);
+  assert.doesNotMatch(partial, /端云已按同一操作关联|服务端事件/);
 });
 
 function productionQueueHistory() {
