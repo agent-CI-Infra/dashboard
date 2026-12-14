@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import Mock
 
-from test7_performance import checked, collect_check, summarize
+from test7_performance import attach, checked, collect_check, summarize
 
 
 class TestPerformance(unittest.TestCase):
@@ -52,6 +52,30 @@ class TestPerformance(unittest.TestCase):
         self.server['observations'].append(dict(self.server['observations'][0], operation_id='other'))
         with self.assertRaises(ValueError):
             summarize(self.key, self.client, self.server)
+
+    def test_import_while_legacy_sources_are_unreadable(self):
+        baseline = dict(schema='digitalmate/env-request-latency-daily@1', env='adx-jiuwen-test-7',
+                        generated_at='2026-12-04T08:26:09Z', days=[{'date': '2026-12-04'}],
+                        retained_streams=['network'])
+        sample = summarize(self.key, self.client)
+        merged = attach(baseline, dict(sample, debug='PRIVATE'))
+        self.assertNotIn('PRIVATE', json.dumps(merged))
+        self.assertEqual(merged, {**baseline, 'performance_check': sample})
+        with self.assertRaises(ValueError):
+            attach(dict(baseline, env='adx-jiuwen'), sample)
+        with self.assertRaises(ValueError):
+            attach(baseline, dict(sample, ms={}))
+        with self.assertRaises(ValueError):
+            attach(baseline, self.client)
+
+    def test_import_does_not_replace_newer_or_matched_evidence_with_baseline(self):
+        baseline = dict(schema='digitalmate/env-request-latency-daily@1', env='adx-jiuwen-test-7', days=[])
+        partial = summarize(self.key, self.client)
+        full = summarize(self.key, self.client, self.server)
+        daily = attach(attach(baseline, partial), full)
+        self.assertEqual(daily['performance_check'], full)
+        self.assertEqual(attach(daily, partial), daily)
+        self.assertEqual(attach(daily, dict(partial, observed_at='2026-12-13T10:00:00Z')), daily)
 
     def test_invalid_clock_or_duration_is_not_reported(self):
         for value in (dict(clock_id='other', ns=30000), dict(clock_id='PRIVATE_PHONE', ns=2)):

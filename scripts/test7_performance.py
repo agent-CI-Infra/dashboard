@@ -5,6 +5,8 @@ private files. SCOPE binds run_id, workspace_id, principal_id, operation_id,
 source_id (client), scope_id and observed_at (ISO timestamp of the test).
 Omit SERVER only for an explicitly client-only check. Remote collection also
 requires server_source_id. Store only the result under performance_check.
+Use --attach DAILY CHECK OUTPUT on an already published test-7 snapshot
+after the normal collection step, including when it retained the old snapshot.
 """
 import datetime as dt
 import json
@@ -20,15 +22,18 @@ STAGES = ('tap_to_persist', 'tap_to_wire', 'tap_to_ack', 'tap_to_first_receive',
 
 def checked(result):
     """Only copy numeric measurements and a canonical timestamp to the site."""
+    if (not isinstance(result, dict) or result.get('schema') not in (SCHEMA, CLIENT_ONLY)
+            or not isinstance(result.get('observed_at'), str) or not isinstance(result.get('ms'), dict)):
+        raise ValueError('invalid test-7 performance check')
     stamp = dt.datetime.fromisoformat(result['observed_at'])
-    if stamp.tzinfo is None or result['schema'] not in (SCHEMA, CLIENT_ONLY):
+    if stamp.tzinfo is None:
         raise ValueError('invalid test-7 performance check')
     output = {'schema': result['schema'], 'observed_at': stamp.astimezone(dt.timezone.utc).isoformat()}
     fields = ['rpc_spans', 'client_dropped']
     if result['schema'] == SCHEMA:
         fields.extend(['server_facts', 'owner_spans', 'server_losses'])
     for key in fields:
-        value = result[key]
+        value = result.get(key)
         if type(value) is not int or not 0 <= value < 2**53:
             raise ValueError('invalid count')
         output[key] = value
@@ -39,7 +44,24 @@ def checked(result):
             if type(value) not in (float, int) or not 0 <= value <= 86400000:
                 raise ValueError('invalid duration')
             output['ms'][key] = round(value, 3)
+    if not output['ms'] or (result['schema'] == SCHEMA and not output['server_facts']):
+        raise ValueError('check lacks measurements or server evidence')
     return output
+
+
+def attach(daily, check):
+    """Keep the original daily coverage and timestamps when only the check changed."""
+    if (daily.get('schema') != 'digitalmate/env-request-latency-daily@1'
+            or daily.get('env') != 'adx-jiuwen-test-7' or not isinstance(daily.get('days'), list)):
+        raise ValueError('expected an existing test-7 daily snapshot')
+    new = checked(check)
+    if 'performance_check' in daily:
+        old = checked(daily['performance_check'])
+        before = dt.datetime.fromisoformat(old['observed_at'])
+        after = dt.datetime.fromisoformat(new['observed_at'])
+        if after < before or (after == before and old['schema'] == SCHEMA and new['schema'] == CLIENT_ONLY):
+            return {**daily, 'performance_check': old}
+    return {**daily, 'performance_check': new}
 
 
 def summarize(scope, client, server=None):
@@ -137,6 +159,13 @@ def collect_check(api, scope, client):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 5 and sys.argv[1] == '--attach':
+        source, check, output = map(Path, sys.argv[2:])
+        if output.resolve() in (source.resolve(), check.resolve()):
+            raise SystemExit('output must be a new staging path')
+        data = attach(json.loads(source.read_bytes()), json.loads(check.read_bytes()))
+        output.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False, indent=1) + '\n', encoding='utf-8')
+        sys.exit(0)
     if len(sys.argv) not in (3, 4):
-        raise SystemExit('usage: test7_performance.py SCOPE CLIENT [SERVER]')
+        raise SystemExit('usage: test7_performance.py SCOPE CLIENT [SERVER] | --attach DAILY CHECK OUTPUT')
     print(json.dumps(summarize(*(json.loads(Path(p).read_bytes()) for p in sys.argv[1:]))))
