@@ -68,6 +68,37 @@ function chartLayers(html) {
     });
 }
 
+test('test-7 keeps empty and sparse calendar windows and respects narrower filters', () => {
+  const c = loadHelpers();
+  const today = '2026-12-14';
+  const dates = (rows, range, filter = {}) => Array.from(c.cloudTrendDates(rows, range, today, filter, true));
+  assert.deepEqual(dates([], 1), [today]);
+  assert.equal(dates([], 7).length, 7);
+  assert.equal(dates([], 7)[0], '2026-12-08');
+  assert.equal(dates(['2026-12-04'], 30).length, 30);
+  assert.equal(dates(['2026-12-04'], 30).at(-1), today);
+  assert.deepEqual(dates([], 7, { start: '2026-12-13', end: today }), ['2026-12-13', today]);
+  assert.deepEqual(dates(['2026-12-04'], 0), ['2026-12-04']);
+  assert.deepEqual(Array.from(c.cloudTrendDates(['2026-12-04'], 30, today, {})), ['2026-12-04']);
+  const daily = { env: 'adx-jiuwen-test-7', days: [] };
+  const html = c.lifecycleChartsPanel(daily, daily, 7, today, today);
+  assert.equal((html.match(/有效日 0\/7/g) || []).length, 7);
+});
+
+test('simulator check is scoped by environment and China date, missing spans stay missing', () => {
+  const c = loadHelpers();
+  const sample = { env: 'adx-jiuwen-test-7', performance_check: {
+    schema: 'digitalmate/test7-performance-check@1', observed_at: '2026-12-13T16:01:00Z',
+    ms: { tap_to_wire: 0, tap_to_persist: '<private>' }, server_facts: '<unsafe>',
+  } };
+  const panel = c.test7PerformancePanel(sample, 1, '2026-12-14');
+  assert.match(panel, />0 ms</);
+  assert.equal((panel.match(/未采集/g) || []).length, 6);
+  assert.doesNotMatch(panel, /private|unsafe/);
+  assert.equal(c.test7PerformancePanel(sample, 1, '2026-12-15'), '');
+  assert.equal(c.test7PerformancePanel({ ...sample, env: 'production' }, 0, '2026-12-14'), '');
+});
+
 function productionQueueHistory() {
   return { schema: 'digitalmate/hive-daily@1', observed_at: '2026-12-03T16:00:00Z', days: [
     ['2026-11-24', 11, 906, 29928], ['2026-11-25', 177, 787, 66675],

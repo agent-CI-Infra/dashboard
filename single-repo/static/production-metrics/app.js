@@ -1477,12 +1477,16 @@ const CLOUD_LATENCY_METRICS = [
   ['downlink_terminal', 'N3 最终答复下行', 'env-tag-n3', 'down_final'],
 ];
 
-function cloudTrendDates(dates, range, today, filter) {
+function cloudTrendDates(dates, range, today, filter, test7 = false) {
   const sorted = [...new Set(dates.filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)
     && addDays(date, 0) === date && date <= today))].sort();
   let start = sorted[0] || (range === 1 ? today : addDays(today, -1));
   let end = sorted.at(-1) || start;
-  if (range === 1) start = today;
+  if (test7 && Number.isInteger(range) && range > 0 && range <= 365) {
+    // Older test-7 snapshots can have no samples inside the selected window.
+    start = addDays(today, 1 - range);
+    end = today;
+  } else if (range === 1) start = today;
   if (filter.start) start = [start, filter.start].sort().at(-1);
   if (filter.end) end = [end, filter.end].sort()[0];
   const result = [];
@@ -1496,7 +1500,7 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     ...(scoped?.days || []).filter(hasNetworkMetrics),
     ...cloudScopedDays(daily?.reply_ttft_daily?.days, range, today, today),
     ...cloudScopedDays(daily?.hive_daily?.days, range, today, completeThrough),
-  ].map(row => row.date), range, today, filter);
+  ].map(row => row.date), range, today, filter, daily?.env === 'adx-jiuwen-test-7');
   const summaries = dates.map(date => dailySummary(daily, date));
   const choices = CLOUD_LATENCY_METRICS.map(([key, label]) => `<option value="${key}"${filter.metric === key ? ' selected' : ''}>${label}</option>`).join('');
   const modes = [['core', '均值 / P50 / P95'], ['split', '分图：P50 与 P95/P99'], ['mean', '仅均值'], ['p50', '仅 P50'], ['p95', '仅 P95'], ['p99', '仅 P99']]
@@ -1526,7 +1530,8 @@ function lifecycleChartsPanel(daily, scoped, range, today, completeThrough) {
     const last = rows.findLastIndex(row => samples(row) > 0);
     // Each metric has its own source history. Keep interior missing days and
     // explicit date bounds, without borrowing another metric's empty prefix.
-    const chartRows = first < 0 ? rows : rows.slice(filter.start ? 0 : first, filter.end ? rows.length : last + 1);
+    const fixedWindow = daily?.env === 'adx-jiuwen-test-7' && range > 0;
+    const chartRows = first < 0 || fixedWindow ? rows : rows.slice(filter.start ? 0 : first, filter.end ? rows.length : last + 1);
     const windows = filter.percentile === 'core' ? [['mean', 'p50', 'p95']]
       : filter.percentile === 'split' ? [['p50'], ['p95', 'p99']] : [[filter.percentile]];
     const charts = windows.map(fields => {
@@ -5315,6 +5320,35 @@ function dailyBriefHtml(doc, today, disclosure = {}) {
     + brief.sentences.map(sentence => '<p>' + esc(sentence) + '</p>').join('') + '</details>';
 }
 
+function test7PerformancePanel(daily, range, today) {
+  if (daily?.env !== 'adx-jiuwen-test-7') return '';
+  const check = daily.performance_check;
+  if (check?.schema !== 'digitalmate/test7-performance-check@1'
+      || !Number.isFinite(Date.parse(check.observed_at))) return '';
+  const date = todayShanghai(new Date(check.observed_at));
+  if (!cloudScopedDays([{ date }], range, today).length) return '';
+  const stages = [
+    ['tap_to_persist', '本地持久化'], ['tap_to_wire', '发出请求'], ['tap_to_ack', '收到受理确认'],
+    ['tap_to_first_receive', '首条接收'], ['tap_to_first_visible', '首条可见'],
+    ['tap_to_final_receive', '最终接收'], ['tap_to_final_visible', '最终可见'],
+  ];
+  const count = key => Number.isSafeInteger(check[key]) && check[key] >= 0 ? fmtCount(check[key]) : '未知';
+  const measured = ms => Number.isFinite(ms) && ms >= 0 && ms <= 86400000;
+  const maxMs = Math.max(0, ...stages.map(([key]) => check.ms?.[key]).filter(measured));
+  const lines = stages.map(([key, label]) => {
+    const ms = check.ms?.[key];
+    const bar = measured(ms) && maxMs > 0 ? `<span class="duration-bar" style="width:${100 * ms / maxMs}%"></span>` : '';
+    return `<tr><th scope="row">${label}</th><td aria-hidden="true">${bar}</td><td>${measured(ms) ? ms.toLocaleString('zh-CN', { maximumFractionDigits: 3 }) + ' ms' : '未采集'}</td></tr>`;
+  }).join('');
+  return `<section class="test7-check" aria-label="test-7 端云实测">
+    <h3>test-7 模拟器单次请求 · ${esc(fmtDateTime(check.observed_at))}</h3>
+    <p>端云已按同一操作关联。各阶段耗时均从点击发送起算，使用端侧时钟。此样本单独展示，不计入下方历史曲线。</p>
+    <table><thead><tr><th scope="col">端侧阶段</th><th aria-hidden="true"></th><th scope="col">累计耗时</th></tr></thead><tbody>${lines}</tbody></table>
+    <p>关联记录 · 客户端 RPC ${count('rpc_spans')} 条 · 服务端事件 ${count('server_facts')} 条 · 服务端组件耗时记录 ${count('owner_spans')} 条</p>
+    <p>采集批次报告的丢失记录 · 客户端 ${count('client_dropped')} 条 · 服务端 ${count('server_losses')} 条</p>
+  </section>`;
+}
+
 function renderEnv() {
   const target = $('env-latency');
   if (!target) return;
@@ -5363,7 +5397,7 @@ function renderEnv() {
     stale && '超过 6 小时未更新，请检查采集任务',
     state.envRefreshFailed && '刷新失败，保留上次快照',
     daily.retained_streams?.length && '部分数据流读取失败，保留其旧快照；请核对各流采集时间',
-    state.rangeDays === 1 && !scoped.days.length && '尚无当天采集数据',
+    state.rangeDays === 1 && !scoped.days.length && (daily.env === 'adx-jiuwen-test-7' ? '当天暂无网络曲线样本' : '尚无当天采集数据'),
     requestOnly && '模型用量及 Token 基于日志记录，可能重复；网关流异常率不代表业务请求失败率；工具耗时尚未完整采集',
   ].filter(Boolean);
   const freshness = `<div class="env-data-notes" aria-label="数据说明"><div><strong>文件读取</strong><span>${timeText}</span></div>${warnings.length ? `<div><strong>数据限制</strong><span>${warnings.join('；')}。</span></div>` : ''}<div><strong>覆盖标记</strong><span>* 表示部分日或日志覆盖不全。</span></div></div>`;
@@ -5371,7 +5405,7 @@ function renderEnv() {
   const lifecycleCharts = lifecycleChartsPanel(daily, scoped, state.rangeDays, todayShanghai(), completeThrough);
   const dailyTable = dailyCoverageTablePanel(daily, scoped, state.rangeDays, todayShanghai(), completeThrough);
   const prefixCache = prefixCachePanel(daily.prefix_cache, state.rangeDays, todayShanghai(), completeThrough);
-  target.innerHTML = `${freshness}${sequenceOverview}${lifecycleCharts}${dailyTable}${prefixCache}`;
+  target.innerHTML = `${test7PerformancePanel(daily, state.rangeDays, todayShanghai())}${freshness}${sequenceOverview}${lifecycleCharts}${dailyTable}${prefixCache}`;
   refineCharts(target, state.cloudReleases);
 }
 

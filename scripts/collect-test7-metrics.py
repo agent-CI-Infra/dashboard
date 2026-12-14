@@ -21,11 +21,12 @@ from production_hive_metrics import collect_hive_daily
 from production_reply_ttft import collect_reply_ttft_daily
 from production_rpc_failures import collect_rpc_daily, aggregate_legacy
 from test7_request_analysis import collect_request_analysis
+from test7_performance import checked, collect_check
 from test7_console_observations import copy_cache_logs, collect_native_workspace, native_reader
 from production_prefix_cache import collect_prefix_cache, retain_prefix_cache
 
 HERE = Path(__file__).resolve().parent
-BASE = 'https://onlineswarm.openjiuwen.com:31480'
+BASE = 'https://onlineswarm.openjiuwen.com:31479'
 ENVIRONMENT = 'adx-jiuwen-test-7'
 JSONL = re.compile(r'(?:client-network|reply-ttft|tool-calls|product-admissions|product-turns|rpc-results)-\d{4}-\d{2}-\d{2}\.jsonl')
 FILE_BYTES = 8 * 1024 * 1024
@@ -48,7 +49,8 @@ class Console:
 
     def read(self, path, query, limit=FILE_BYTES, binary=False):
         request = urllib.request.Request(BASE + path + '?' + urllib.parse.urlencode(query),
-                                         headers={'Authorization': 'Bearer ' + self.token})
+                                         headers={'Authorization': 'Bearer ' + self.token,
+                                                  'X-ADX-Console-Environment': 'test7'})
         with self.opener.open(request, timeout=45) as response:
             size = int(response.headers.get('Content-Length', 0))
             if size > limit:
@@ -318,6 +320,12 @@ def retain_unreadable_streams(result, previous):
     result['retained_streams'] = []
     if previous.get('env') != ENVIRONMENT or previous.get('schema') != result['schema']:
         return result
+    # A consented emulator check has its own timestamp, independent of daily reads.
+    if 'performance_check' in previous and 'performance_check' not in result:
+        try:
+            result['performance_check'] = checked(previous['performance_check'])
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+            pass
     fields = {'database': ['hive_daily'], 'reply': ['reply_ttft_daily'],
               'network': ['days', 'network_sample_sources'], 'rpc': ['rpc_daily'], 'legacy': ['legacy_failure_daily'],
               'requests': ['request_analysis'], 'prefix_cache': ['prefix_cache']}
@@ -334,8 +342,13 @@ def retain_unreadable_streams(result, previous):
 
 def main():
     import sys
+    # Explicit offline opt-in. Scheduled collection never enumerates private traces.
+    if len(sys.argv) == 4 and sys.argv[1] == '--check':
+        scope, client = (json.loads(Path(path).read_bytes()) for path in sys.argv[2:])
+        print(json.dumps(collect_check(Console(os.environ.get('TEST7_ADX_TOKEN', '')), scope, client)))
+        return
     if len(sys.argv) not in (2, 3):
-        raise SystemExit('usage: collect-test7-metrics.py OUTPUT [PREVIOUS]')
+        raise SystemExit('usage: collect-test7-metrics.py OUTPUT [PREVIOUS] | --check SCOPE CLIENT')
     result = collect(Console(os.environ.get('TEST7_ADX_TOKEN', '')))
     previous = json.loads(Path(sys.argv[2]).read_text()) if len(sys.argv) == 3 else {}
     result = retain_unreadable_streams(result, previous)
