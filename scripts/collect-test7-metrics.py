@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -137,6 +138,17 @@ def copy_database(api, query, folder):
     raise ValueError('database changed during bounded copy')
 
 
+def performance_layout(api, query):
+    """Confirm the layout from root metadata only. Never list trace contents."""
+    try:
+        entries = api.listing(query, '')
+        return (any(e.get('name') == 'request-performance' and e.get('type') == 'directory'
+                    for e in entries)
+                and not any(e.get('name') in ('digitalmate', 'workswarm') for e in entries))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
 def collect(api, *, now=None):
     fixed_now = now is not None
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -151,6 +163,7 @@ def collect(api, *, now=None):
     origins = {'hk_protocol_probe': {}, 'other_clients': {}}
     streams = {'database': 0, 'reply': 0, 'network': 0, 'rpc': 0, 'legacy': 0, 'requests': 0, 'prefix_cache': 0}
     legacy_days, legacy_errors = {}, 0
+    missing_legacy = 0
     cache_failures, native_jobs = {'bees': 0, 'beebou': 0}, []
     with tempfile.TemporaryDirectory(prefix='test7-metrics-') as temporary:
         root, names = Path(temporary), []
@@ -167,11 +180,14 @@ def collect(api, *, now=None):
             native_jobs.append((name, query))
             for source, count in copy_cache_logs(api, query, root / name).items():
                 cache_failures[source] += count
+            missing_db = False
             try:
                 copy_database(api, query, root / name / 'digitalmate')
                 streams['database'] += 1
-            except Exception:
+            except Exception as exc:
+                missing_db = isinstance(exc, urllib.error.HTTPError) and exc.code == 404
                 errors['database'] += 1
+            files = None
             try:
                 files = api.listing(query, 'workswarm')
                 legacy = next((entry for entry in files if entry.get('name') == 'process.log'), None)
@@ -250,8 +266,11 @@ def collect(api, *, now=None):
                     for key in network.NETWORK_BUCKETS:
                         target['network'][key].extend(values['network'][key])
                     target['network_partial'] |= incomplete or values.get('network_partial', False)
-            except Exception:
+            except Exception as exc:
                 errors['telemetry'] += 1
+                if (missing_db and files is None and isinstance(exc, urllib.error.HTTPError)
+                        and exc.code == 404 and performance_layout(api, query)):
+                    missing_legacy += 1
         path_for = lambda name, relative: root / name / relative
         native = {'databases': 0, 'read': 0, 'errors': 0, 'omitted_databases': 0, 'rows': []}
         reader = native_reader()
@@ -305,17 +324,29 @@ def collect(api, *, now=None):
     legacy = {'schema': 'digitalmate/legacy-failures-daily@1', 'source': 'workspace_process_logs',
               'observed_at': stamp, 'coverage': {'expected': len(rows), 'read': streams['legacy'], 'read_errors': legacy_errors},
               'days': [dict(value, partial=True) for _, value in sorted(legacy_days.items())]}
-    return {'schema': 'digitalmate/env-request-latency-daily@1', 'env': ENVIRONMENT,
+    result = {'schema': 'digitalmate/env-request-latency-daily@1', 'env': ENVIRONMENT,
             'generated_at': stamp, 'days': days, 'hive_daily': hive, 'reply_ttft_daily': replies,
             'rpc_daily': rpc, 'legacy_failure_daily': legacy, 'request_analysis': requests, 'prefix_cache': cache,
             'collection_source': 'test7_console_read_only', 'coverage': {'expected': len(rows), **errors},
             'network_sample_sources': origins,
             'readable_streams': streams,
             'sample_context': 'test-7 validation traffic; not a production latency population'}
+    if missing_legacy == len(rows) and not any(streams.values()):
+        result['legacy_sources_absent_at'] = stamp
+    return result
 
 
 def retain_unreadable_streams(result, previous):
     if not any(result['readable_streams'].values()):
+        # A layout check is not a new latency sample. Keep the last snapshot's
+        # original timestamps and never promote an empty or foreign document.
+        if (result.get('legacy_sources_absent_at') and previous.get('env') == ENVIRONMENT
+                and previous.get('schema') == result['schema'] and isinstance(previous.get('days'), list)
+                and previous.get('generated_at')):
+            kept = {**previous, 'legacy_sources_absent_at': result['legacy_sources_absent_at']}
+            if 'performance_check' in kept:
+                kept['performance_check'] = checked(kept['performance_check'])
+            return kept
         raise ValueError('No telemetry stream readable; retain previous snapshot')
     result['retained_streams'] = []
     if previous.get('env') != ENVIRONMENT or previous.get('schema') != result['schema']:

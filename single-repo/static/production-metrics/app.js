@@ -5320,6 +5320,13 @@ function dailyBriefHtml(doc, today, disclosure = {}) {
     + brief.sentences.map(sentence => '<p>' + esc(sentence) + '</p>').join('') + '</details>';
 }
 
+function test7LegacySourceNotice(daily) {
+  const stamp = daily?.legacy_sources_absent_at;
+  if (daily?.env !== 'adx-jiuwen-test-7' || typeof stamp !== 'string'
+      || !Number.isFinite(Date.parse(stamp))) return '';
+  return `${esc(fmtDateTime(stamp))} 已连接 test-7，未找到旧版数据目录。历史曲线沿用上次快照，模拟器实测单独展示`;
+}
+
 function test7PerformancePanel(daily, range, today) {
   if (daily?.env !== 'adx-jiuwen-test-7') return '';
   const check = daily.performance_check;
@@ -5395,6 +5402,7 @@ function renderEnv() {
     ? `<div class="env-data-notes" role="status"><div><strong>请求样本</strong><span>最新实际样本日 ${esc(sampleStatus.latest)}${sampleStatus.historical ? ` · 距今天 ${fmtCount(sampleStatus.lagDays)} 天 · 以下请求时延曲线为历史数据` : ''}</span></div></div>` : '';
   const requestOnly = scoped.days.some((row) => row.source === 'workspace_request_logs');
   const warnings = [
+    test7LegacySourceNotice(daily),
     stale && '超过 6 小时未更新，请检查采集任务',
     state.envRefreshFailed && '刷新失败，保留上次快照',
     daily.retained_streams?.length && '部分数据流读取失败，保留其旧快照；请核对各流采集时间',

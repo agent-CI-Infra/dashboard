@@ -68,6 +68,15 @@ function chartLayers(html) {
     });
 }
 
+test('only a dated test-7 layout check can explain retained history', () => {
+  const c = loadHelpers();
+  const daily = { env: 'adx-jiuwen-test-7', legacy_sources_absent_at: '2026-12-14T16:04:00Z' };
+  assert.match(c.test7LegacySourceNotice(daily), /已连接 test-7，未找到旧版数据目录/);
+  assert.equal(c.test7LegacySourceNotice({ ...daily, env: 'adx-jiuwen' }), '');
+  assert.equal(c.test7LegacySourceNotice({ ...daily, legacy_sources_absent_at: '<img>' }), '');
+  assert.equal(c.test7LegacySourceNotice({ env: daily.env }), '');
+});
+
 test('test-7 keeps empty and sparse calendar windows and respects narrower filters', () => {
   const c = loadHelpers();
   const today = '2026-12-14';
