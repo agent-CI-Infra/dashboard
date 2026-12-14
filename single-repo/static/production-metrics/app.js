@@ -4885,10 +4885,12 @@ async function loadEnvLatency() {
   // collector has moved on. Take the freshest valid document rather than the
   // first one that answers: a stale stub must not hide the analysis.
   const candidates = [];
+  let failedStatus = 0;
   for (const name of cloudDailyFiles(environment)) {
     try {
       const response = await fetch(`../data/${name}`, { cache: 'no-store' });
       if (response.ok) candidates.push(await response.json());
+      else if (!failedStatus || response.status >= 500) failedStatus = response.status;
     } catch {
       // A missing file simply leaves this candidate out.
     }
@@ -4896,6 +4898,7 @@ async function loadEnvLatency() {
   if (requestId !== state.envRequestId) return;
   const freshDaily = newestEnvDaily(candidates, environment);
   state.envRefreshFailed = !freshDaily;
+  state.envHttpStatus = freshDaily ? 0 : failedStatus;
   // The freshest latency producer may not carry the independent SFS cache sample.
   const previous = state.envDaily?.env === environment ? state.envDaily : null;
   const prefixCache = newestPrefixCache(candidates, previous?.prefix_cache, environment);
@@ -5373,7 +5376,9 @@ function renderEnv() {
   const slowSummary = $('analysis-slow-summary');
   if (!daily) {
     renderAnalysisLatencyDistributions(null);
-    target.innerHTML = '<p class="empty">当前环境尚无可用采集快照。</p>';
+    const name = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? 'test-7' : '现网';
+    const status = state.envHttpStatus ? `（HTTP ${state.envHttpStatus}）` : '';
+    target.innerHTML = `<p class="empty" role="status">${name} 采集快照读取失败${status}。请稍后重试。</p>`;
     if (failures) failures.innerHTML = envFailureAnalysis(null);
     if (slowSummary) slowSummary.innerHTML = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? '' : envAnomaly(null);
     renderRequestTraces(null);
@@ -5404,7 +5409,7 @@ function renderEnv() {
   const warnings = [
     test7LegacySourceNotice(daily),
     stale && '超过 6 小时未更新，请检查采集任务',
-    state.envRefreshFailed && '刷新失败，保留上次快照',
+    state.envRefreshFailed && `刷新失败，保留上次快照${state.envHttpStatus ? '（HTTP ' + state.envHttpStatus + '）' : ''}`,
     daily.retained_streams?.length && '部分数据流读取失败，保留其旧快照；请核对各流采集时间',
     state.rangeDays === 1 && !scoped.days.length && (daily.env === 'adx-jiuwen-test-7' ? '当天暂无网络曲线样本' : '尚无当天采集数据'),
     requestOnly && '模型用量及 Token 基于日志记录，可能重复；网关流异常率不代表业务请求失败率；工具耗时尚未完整采集',
@@ -5449,7 +5454,10 @@ async function load() {
       location.protocol === 'file:'
         ? '请从 dashboard/e2e-performance 目录启动本地 HTTP 服务，例如：python3 -m http.server 8787'
         : '请配置现网每日聚合数据（production-model-history.json）。';
-    showError(`现网指标统计暂不可用：${error.message}。${hint}`);
+    const isServiceError = /^HTTP 5\d\d$/.test(error.message);
+    showError(isServiceError
+      ? `现网模型历史读取失败（${error.message}）。请稍后重试。端到端指标按所选环境独立加载。`
+      : `现网指标统计暂不可用：${error.message}。${hint}`);
   }
 }
 
@@ -5465,6 +5473,7 @@ async function refreshProductionSnapshots() {
       await loadCloudReleases(false);
       renderHeader();
       renderModels();
+      $('error').hidden = true;
     } catch {
       const updated = $('updated');
       if (updated && !updated.textContent.includes('刷新失败')) updated.textContent += ' · 刷新失败，保留上次快照';
@@ -5885,11 +5894,17 @@ if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
   $('production-release-note').hidden = true;
 }
 if (environmentPicker) {
-  environmentPicker.value = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? 'test7' : 'production';
+  // A cancelled navigation or restored form must not relabel the old dashboard.
+  const syncEnvironment = () => {
+    environmentPicker.value = cloudEnvironment(location.search) === 'adx-jiuwen-test-7' ? 'test7' : 'production';
+  };
+  syncEnvironment();
+  window.addEventListener('pageshow', syncEnvironment);
   environmentPicker.addEventListener('change', () => {
     const next = new URL(location.href);
     if (environmentPicker.value === 'test7') next.searchParams.set('env', 'test7');
     else next.searchParams.set('env', 'production');
+    syncEnvironment();
     location.assign(next.href);
   });
 }
