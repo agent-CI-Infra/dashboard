@@ -198818,7 +198818,7 @@
  },
  "sample_context": "test-7 validation traffic; not a production latency population",
  "retained_streams": [],
- "legacy_sources_absent_at": "2026-12-15T00:45:10.540921+00:00",
+ "legacy_sources_absent_at": "2026-12-15T03:14:30.802601+00:00",
  "performance_check": {
   "schema": "digitalmate/test7-performance-check@1",
   "observed_at": "2026-12-14T14:04:19.164000+00:00",
@@ -198839,10 +198839,46 @@
  },
  "agent_runs": {
   "schema": "digitalmate/test7-agent-runs@1",
-  "observed_at": "2026-12-15T00:45:10.540921+00:00",
+  "observed_at": "2026-12-15T03:14:30.802601+00:00",
   "expected": 1,
   "read": 1,
   "rows": [
+   {
+    "id": "d6e0085451a59ee0e466ea79003c08c4fe3e956ed6828255361ab8223601b24c",
+    "start_time": "2026-12-15T11:07:08.756+08:00",
+    "status": "completed",
+    "latency_ms": 7381
+   },
+   {
+    "id": "cbb21f55d0a94ed275b2c7955391c735b5028bb8999ff6139ffe49f890dca18a",
+    "start_time": "2026-12-15T10:56:31.223+08:00",
+    "status": "completed",
+    "latency_ms": 4955
+   },
+   {
+    "id": "9999301cae1a0101f835cb2f7e59077f15626ced29a31182b48a748685f7493b",
+    "start_time": "2026-12-15T10:49:51.645+08:00",
+    "status": "completed",
+    "latency_ms": 5077
+   },
+   {
+    "id": "9ee59cf2ed06ead102b1212fcabf98c8817c1c60f53bd785f317d3959267f359",
+    "start_time": "2026-12-15T10:49:27.898+08:00",
+    "status": "completed",
+    "latency_ms": 4753
+   },
+   {
+    "id": "29905f8989d08af3d0109cf6f07c796c3a1848c88d81dd179aeb3180dc41b308",
+    "start_time": "2026-12-15T10:46:35.665+08:00",
+    "status": "completed",
+    "latency_ms": 7307
+   },
+   {
+    "id": "e2bbb155c77aedb7016c2f66c12857b1a5f4d8b9ae646a564f6c3ec01dee333d",
+    "start_time": "2026-12-15T10:44:42.162+08:00",
+    "status": "completed",
+    "latency_ms": 7081
+   },
    {
     "id": "2eedb61bbb33fb96a91b3a8c4e1a443815147fe82962b0c2c47126a7175c5957",
     "start_time": "2026-12-15T01:29:07.011+08:00",
@@ -198897,10 +198933,10 @@
    },
    {
     "date": "2026-12-15",
-    "completed": 1,
+    "completed": 7,
     "failed": 0,
     "cancelled": 0,
-    "completed_ms": 4905
+    "completed_ms": 41459
    }
   ]
  }
