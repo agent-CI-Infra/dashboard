@@ -21,7 +21,10 @@ test('global range emits the same diagnostic window to the archive', () => {
     [30,'2026-10-20','2026-11-18'],[0,'','2026-11-19']]) {
     state.rangeDays=range;
     context.sync(false);
-    assert.deepEqual({...emitted.at(-1)}, {range,start,end});
+    const {analysis_window, ...diagnostic} = emitted.at(-1);
+    assert.deepEqual(diagnostic, {range,start,end});
+    const starts = {0:'',1:'2026-11-19',7:'2026-11-13',30:'2026-10-21'};
+    assert.deepEqual({...analysis_window}, {start:starts[range],end:'2026-11-19'});
     assert.equal(sent.at(-1).range,range);
   }
 });

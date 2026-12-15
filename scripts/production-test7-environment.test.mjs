@@ -85,6 +85,7 @@ test('embedded default production keeps disclosures open and exposes native deta
     assert.equal(await brief.locator('.daily-trend-summary').evaluate(node=>node.open),true);
     await frame.locator('#version-analysis > summary').click();
     await frame.getByRole('tab',{name:'慢请求分析'}).click();
+    await frame.locator('#native-slow-analysis > summary').click();
     const slow = frame.locator('#slow-native-archive');
     await slow.locator('tbody tr').first().waitFor();
     assert.equal(await slow.locator('tbody tr').count(),2,'running traces cannot enter completed native ranking');
@@ -95,6 +96,7 @@ test('embedded default production keeps disclosures open and exposes native deta
     await slow.getByRole('button',{name:'下一页跨度'}).click();
     await slow.getByText('fixture-stage-1',{exact:true}).waitFor();
     await frame.getByRole('tab',{name:'全量分析'}).click();
+    await frame.locator('#native-all-analysis > summary').click();
     const all = frame.locator('#trajectory-archive');
     assert.match(await all.innerText(),/累计归档 3 条/);
     assert.match(await all.locator('#archive-coverage').innerText(),/最新轨迹.*2026\/11\/27.*归档刷新.*2026\/12\/3/s);
@@ -167,6 +169,10 @@ test('explicit test-7 works without production history and can switch to product
         observed_at: '2026-12-02T10:00:00Z', workspaces: 5, coverage: {beebou:{read:1,with_calls:1},bees:{read:0,with_calls:0}},
         days: [{date:'2026-12-02',groups:[{source:'beebou',model:'test/model',cohort:'returning',calls:10,known:10,
           input_tokens:100000,cache_read_tokens:75000,miss_eligible:10,near_miss:0,histogram:[[750,10]]}],sessions:{},watch:{}}]},
+      agent_runs: {schema:'digitalmate/test7-agent-runs@1', read:1,expected:1,days:[],observed_at:'2026-12-03T00:00:00Z',
+        rows:Array.from({length:26},(_,i)=>({id:i.toString(16).padStart(64,'a'),
+          start_time:i<25?'2026-12-02T03:00:00Z':'2026-12-02T16:00:00Z',
+          status:i===25?'failed':'completed',latency_ms:i*1000}))},
       request_analysis: { schema: 'digitalmate/test7-request-analysis@1', observed_at:'2026-12-02T10:00:00Z',
         coverage:{read:1,expected:5},native_coverage:{read:1,databases:1},rows:Array.from({length:25},(_,i)=>({
           id:i.toString(16).padStart(64,'0'),kind:'native',date:'2026-12-02',start_time:'2026-12-02T09:00:00Z',
@@ -216,12 +222,26 @@ test('explicit test-7 works without production history and can switch to product
     await page.locator('#version-analysis > summary').click();
     assert.match(await page.locator('#analysis-failures').innerText(), /未采集不代表失败数为 0/);
     await page.getByRole('tab', { name: '慢请求分析' }).click();
+    const slowRuns = page.locator('#analysis-slow-current');
+    assert.match(await slowRuns.innerText(), /本列表 11 个运行/);
+    assert.equal(await slowRuns.locator('[data-current-detail]').count(),11);
+    assert.match(await slowRuns.locator('#current-detail-slow').innerText(), /25\.000 s/);
+    await slowRuns.locator('[data-current-filter=status]').selectOption('failed');
+    assert.equal(await slowRuns.locator('[data-current-detail]').count(),1);
+    assert.doesNotMatch(await slowRuns.innerText(), /Hive \/ Bee · 现网/);
     assert.match(await page.locator('#trace-result').innerText(), /慢请求 10 条/);
     assert.match(await page.locator('#test7-detail-slow').innerText(), /模型调用/);
     await page.getByLabel('slow 云侧版本',{exact:true}).selectOption('buildA');
     assert.match(await page.locator('#trace-result').innerText(), /12\.00s/);
     assert.doesNotMatch(await page.locator('#test7-detail-slow').innerText(), /24\.00s/);
     await page.getByRole('tab', { name: '全量分析' }).click();
+    const allRuns = page.locator('#analysis-all-current');
+    assert.match(await allRuns.innerText(), /本列表 26 个运行/);
+    await allRuns.locator('[data-current-page="1"]').click();
+    assert.equal(await allRuns.locator('[data-current-detail]').count(),6);
+    await allRuns.locator('[data-current-filter=day]').fill('2026-12-03');
+    assert.equal(await allRuns.locator('[data-current-detail]').count(),1);
+    assert.match(await allRuns.innerText(), /服务端运行耗时/);
     assert.match(await page.locator('#trajectory-archive').innerText(), /全部记录 25 条.*第 1\/2 页/s);
     await page.locator('#trajectory-archive').getByRole('button',{name:'下一页'}).click();
     assert.match(await page.locator('#trajectory-archive').innerText(), /第 2\/2 页/);

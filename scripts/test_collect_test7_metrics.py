@@ -104,6 +104,13 @@ class Test7Metrics(unittest.TestCase):
         first = collector.retain_unreadable_streams(current, {})
         self.assertEqual(first['agent_runs']['read'], 1)
         latest = collector.retain_unreadable_streams(current, previous)
+        samples = latest['agent_runs']['rows']
+        self.assertEqual(len(samples), 5)
+        self.assertEqual(len({s['id'] for s in samples}), 5)
+        self.assertEqual(latest['agent_runs']['omitted'], 0)
+        self.assertEqual(sorted(s['latency_ms'] for s in samples), [2, 3, 5, 8, 12])
+        self.assertEqual(samples[-1]['start_time'][:10], '2026-12-01')
+        self.assertTrue(all(set(s) == {'id', 'start_time', 'status', 'latency_ms'} for s in samples))
         self.assertEqual(latest['agent_runs']['days'], [
             dict(date='2026-12-01', completed=1, completed_ms=5, cancelled=0, failed=0),
             dict(date='2026-12-02', completed=2, completed_ms=20, cancelled=1, failed=1)])
