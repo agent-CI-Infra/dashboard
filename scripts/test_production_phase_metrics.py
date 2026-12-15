@@ -65,11 +65,16 @@ def call(action, status):
 """}
             for path, content in files.items():
                 (root / path).write_bytes(content.encode())
+            profile = root / 'collectors/production_profile_events.py'
+            profile.chmod(0o444)
             hashes = [hashlib.sha256(s.encode()).hexdigest() for s in files.values()]
             with self.assertRaises(ValueError):
                 stage_readers(root, root / 'wrong', hashes[::-1])
             work = root / 'correct'
             stage_readers(root, work, hashes)
+            self.assertFalse(profile.stat().st_mode & 0o200)
+            self.assertTrue((work / 'collectors' / profile.name).stat().st_mode & 0o200)
+            profile.chmod(0o644)
             api = work / 'collectors/production_sfs_api.py'
             space = {'__file__': str(api)}
             exec(api.read_text(encoding='utf-8'), space)

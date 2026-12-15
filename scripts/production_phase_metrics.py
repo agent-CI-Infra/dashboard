@@ -49,7 +49,9 @@ def stage_readers(scripts, work, expected):
     import shutil
 
     collectors = work / 'collectors'
-    shutil.copytree(scripts / 'collectors', collectors, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    # Launchpad mounts scripts read-only. Keep that mode on the originals only.
+    shutil.copytree(scripts / 'collectors', collectors, copy_function=shutil.copyfile,
+                    ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     builder = scripts / 'builders' / 'build_production_metrics.py'
     reader = collectors / 'production_profile_events.py'
     transport = collectors / 'production_sfs_api.py'
