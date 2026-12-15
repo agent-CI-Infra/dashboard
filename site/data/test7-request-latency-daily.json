@@ -198817,5 +198817,91 @@
   "prefix_cache": 5
  },
  "sample_context": "test-7 validation traffic; not a production latency population",
- "retained_streams": []
+ "retained_streams": [],
+ "legacy_sources_absent_at": "2026-12-15T00:45:10.540921+00:00",
+ "performance_check": {
+  "schema": "digitalmate/test7-performance-check@1",
+  "observed_at": "2026-12-14T14:04:19.164000+00:00",
+  "rpc_spans": 5,
+  "client_dropped": 0,
+  "server_facts": 44,
+  "owner_spans": 24,
+  "server_losses": 0,
+  "ms": {
+   "tap_to_persist": 7.0,
+   "tap_to_wire": 12.0,
+   "tap_to_ack": 455.0,
+   "tap_to_first_receive": 3541.0,
+   "tap_to_final_receive": 10742.0,
+   "tap_to_first_visible": 3642.0,
+   "tap_to_final_visible": 10768.0
+  }
+ },
+ "agent_runs": {
+  "schema": "digitalmate/test7-agent-runs@1",
+  "observed_at": "2026-12-15T00:45:10.540921+00:00",
+  "expected": 1,
+  "read": 1,
+  "rows": [
+   {
+    "id": "2eedb61bbb33fb96a91b3a8c4e1a443815147fe82962b0c2c47126a7175c5957",
+    "start_time": "2026-12-15T01:29:07.011+08:00",
+    "status": "completed",
+    "latency_ms": 4905
+   },
+   {
+    "id": "77de4b907017822d50cb198e85e7ffa4f4e19a2a24bdf2898b5100a27e3f4b79",
+    "start_time": "2026-12-14T22:04:19.164+08:00",
+    "status": "completed",
+    "latency_ms": 4904
+   },
+   {
+    "id": "ac06a6744d9b0d595a2252626265ab237678f84b92d53c9fa4bb44ae1708f30c",
+    "start_time": "2026-12-14T20:55:25.551+08:00",
+    "status": "completed",
+    "latency_ms": 6830
+   },
+   {
+    "id": "e219cf9f6820625fd241a07a256f79d053c4a33b977ff8009cda1488a3b101ab",
+    "start_time": "2026-12-14T19:15:36.740+08:00",
+    "status": "completed",
+    "latency_ms": 4688
+   },
+   {
+    "id": "921cb22b0edb80b6b55d5b19269614121d856c9657a3139321083a9507e574c3",
+    "start_time": "2026-12-14T12:14:08.578+08:00",
+    "status": "completed",
+    "latency_ms": 15403
+   },
+   {
+    "id": "6e7e48268e1b2f930babbf654fd9a22fe86bd7c1a4a769498c0ec00bf47474f7",
+    "start_time": "2026-12-14T12:12:31.261+08:00",
+    "status": "completed",
+    "latency_ms": 19277
+   },
+   {
+    "id": "2123dd17ffdea6203fa4091cc389a2a4e8c28891310d342d586ff93ba3839a30",
+    "start_time": "2026-12-14T12:10:26.017+08:00",
+    "status": "completed",
+    "latency_ms": 17783
+   }
+  ],
+  "omitted": 0,
+  "days": [
+   {
+    "date": "2026-12-14",
+    "completed": 6,
+    "failed": 0,
+    "cancelled": 0,
+    "completed_ms": 68885
+   },
+   {
+    "date": "2026-12-15",
+    "completed": 1,
+    "failed": 0,
+    "cancelled": 0,
+    "completed_ms": 4905
+   }
+  ]
+ }
 }
