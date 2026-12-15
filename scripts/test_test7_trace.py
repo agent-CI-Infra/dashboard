@@ -34,11 +34,14 @@ class TraceTest(unittest.TestCase):
                                               start_ns=80, end_ns=400),
                                          dict(**fact, component='session_store', stage='claim_queue_dequeue', end_ns=70),
                                          dict(**fact, component='session_manager', stage='home_dispatch_set_sealed'),
+                                         dict(**fact, component='agent_service_backend', stage='harness_h1',
+                                              outcome='accepted', status='acknowledged', harness_source_id='PRIVATE_SOURCE',
+                                              start_ns=90, end_ns=100),
                                          dict(**fact, component='harness', stage='PRIVATE_STAGE', end_ns=99),
                                          dict(admission, principal_id='OTHER', start_ns=1),
                                          dict(admission, operation_id='OTHER', run_id='OTHER', start_ns=2)])
         self.harness = dict(**capture, schema='dm-harness-performance/v1', component='beebou',
-                            clock_id='PRIVATE_H', server_version='version', capture=dict(expired=False, losses={}),
+                            source_id='PRIVATE_SOURCE', clock_id='PRIVATE_H', server_version='version', capture=dict(expired=False, losses={}),
                             observations=[dict(run_id='PRIVATE_R', stage='execution', start_ns=900, end_ns=1800),
                                           dict(run_id='OTHER', stage='execution', start_ns=10, end_ns=100)])
         self.daily = dict(schema='digitalmate/env-request-latency-daily@1', env='adx-jiuwen-test-7',
@@ -53,7 +56,7 @@ class TraceTest(unittest.TestCase):
         self.assertEqual(trace['latency_ms'], 1123)
         self.assertEqual(trace['skipped'], 2)
         self.assertEqual([(e['offset_ns'], e['duration_ns']) for e in trace['events']],
-                         [(0, 500), (0, 30), (0, 30), (60, 320), (50, None), (0, 900)])
+                         [(0, 500), (0, 30), (0, 30), (60, 320), (50, None), (70, 10), (0, 900)])
 
     def test_other_admission_and_clock_mismatch_rejected(self):
         first = self.server['observations'][0]
@@ -70,6 +73,30 @@ class TraceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.reduce()
         self.db.execute("INSERT INTO runs VALUES ('PRIVATE_W','PRIVATE_USER','PRIVATE_R','agent',1,1000,2123,'COMPLETED')")
+        with self.assertRaises(ValueError):
+            self.reduce()
+
+    def test_first_response_and_unambiguous_queue_endpoints(self):
+        rows = self.server['observations']
+        model = rows[2]
+        model['first_response_ns'] = 105
+        rows[3].update(status='first_claim_committed', outcome='accepted')
+        entry = dict(rows[3], stage='admission_transaction', status='admitted', start_ns=25, end_ns=40)
+        rows.extend([entry, dict(entry, status='replayed', end_ns=55),
+                     dict(model, component='agent_service', stage='host_model_call', first_response_ns=80)])
+
+        def phases():
+            return {e['stage']:e['duration_ns'] for e in self.reduce()['events']}
+
+        self.assertEqual(phases()['queue_wait'], 30)
+        self.assertEqual(phases()['provider_first_response'], 25)
+        self.assertEqual(phases()['host_first_text'], 0)
+        rows.append(dict(entry))
+        model['first_response_ns'] = 450
+        self.assertNotIn('queue_wait', phases())
+        self.assertNotIn('provider_first_response', phases())
+        self.assertEqual(phases()['provider_attempt'], 320)
+        self.harness['source_id'] = 'OTHER'
         with self.assertRaises(ValueError):
             self.reduce()
 

@@ -22,7 +22,7 @@ globalThis.CurrentRequestAnalysis = (() => {
     'application.dispatch': '应用 RPC 处理', 'application.tool': '工具调用', 'hive.turn': 'Beebou 处理轮次', 'hive.home.response': '回复处理',
     'profile.turn': 'Beebou 运行轮次', 'profile.prepare': '轮次准备',
     'profile.model': 'Beebou 模型调用', 'profile.model.quick': '快回模型调用', 'profile.model.normal': '正常轮模型调用',
-    'profile.tool': 'Beebou 工具调用', 'runtime.lock_wait': 'Runtime 会话锁等待',
+    'profile.host_first_text': 'Host 首段流式正文', 'profile.tool': 'Beebou 工具调用', 'runtime.lock_wait': 'Runtime 会话锁等待',
     'bee.runtime': 'Bee Runtime 执行', 'bee.lane': 'Bee Run 关联点', 'bee.request': 'Runtime 请求准备',
     classify: '意图识别', brief: '上下文整理', execute: '执行', posted: '回复提交'};
   const statusNames = {observed: '已观测完成', succeeded: '成功', failed: '失败', raised: '异常',
@@ -113,7 +113,7 @@ globalThis.CurrentRequestAnalysis = (() => {
         ts:p.start_ms*1000,dur:p.duration_ms*1000,args:{observation:row.id,clock,source:'observed'}}))]};
   }
   const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-  const milestone = name => ['quick_reply','normal_reply_bee','final_reply','bee.lane','bee.request'].includes(name);
+  const milestone = name => ['quick_reply','normal_reply_bee','final_reply','bee.lane','bee.request','profile.host_first_text'].includes(name);
 
   function assembleRequests(data) {
     const rows = validRows(data), grouped = new Map(), used = new Set();
@@ -326,6 +326,91 @@ globalThis.CurrentRequestAnalysis = (() => {
       <div class="trajectory-toolbar"><span>第 ${f.page+1} / ${pages} 页 · 每页 20 条</span><button type="button" data-current-page="-1" data-mode="${mode}"${f.page===0?' disabled':''}>上一页</button><button type="button" data-current-page="1" data-mode="${mode}"${f.page===pages-1?' disabled':''}>下一页</button></div>
       <div id="current-detail-${mode}">${(runs?runDetail:detail)(rows.find(row=>row.id===f.selected))}</div></section>`;
   }
+  // Phase populations can include valid observations that have no request key.
+  // Never join them to a nearby request or use them for request-level percentiles.
+  function phaseCoverage(data, bundle, runs, range, today) {
+    const start = range ? dayBefore(today, range-1) : '';
+    const included = row => row.date >= start && row.date <= today;
+    const groups = new Map();
+    function add(label, row, ms, linked, status) {
+      if (!groups.has(label)) groups.set(label, {values:[], total:0, linked:0, failures:0, cancelled:0, last:''});
+      const g = groups.get(label);
+      g.total++;
+      if (finite(ms)) g.values.push({latency_ms:ms});
+      if (linked) g.linked++;
+      if (['failed','raised'].includes(status)) g.failures++;
+      if (status === 'cancelled') g.cancelled++;
+      if (row.date > g.last) g.last = row.date;
+    }
+    const selected = bundle.requests.filter(included);
+    let sampleCount = 0;
+    if (runs) {
+      if (data?.schema !== 'digitalmate/test7-agent-runs@1') return '';
+      const labels = {
+        tap_to_wire:'端侧点击 → 发出', tap_to_ack:'端侧点击 → 确认',
+        tap_to_first_receive:'端侧点击 → 首次收到', tap_to_first_visible:'端侧点击 → 首次可见',
+        tap_to_final_receive:'端侧点击 → 最终收到', tap_to_final_visible:'端侧点击 → 最终可见',
+        rpc_round_trip:'端侧 RPC 往返', queue_wait:'受理提交 → 首次出队', harness_readiness:'Harness 就绪',
+        host_model_call:'Host 模型调用', host_first_text:'H5 入口 → 首段流式正文', host_tool_call:'Host 工具调用',
+        provider_first_response:'模型请求 → 首个有效响应', provider_attempt:'模型服务调用', execution:'Beebou 执行',
+      };
+      for (const row of selected) {
+        add('Agent 受理 → 结束',row,row.latency_ms,true,row.status);
+        if (!row.trace) continue;
+        sampleCount++;
+        for (const g of row.trace.groups) for (const e of g.events) {
+          if (!Object.hasOwn(labels,e.stage) || e.duration === null) continue;
+          add(e.component === 'plugin_gateway' ? '插件调用' : labels[e.stage],row,e.duration/1e6,true);
+        }
+      }
+    } else {
+      if (data?.env !== 'adx-jiuwen' || data?.schema !== 'digitalmate/production-request-analysis@1') return '';
+      const linked = new Set(bundle.requests.flatMap(r => r.components.map(c => c.id)));
+      const sources = [...bundle.requests.flatMap(r => r.components), ...bundle.unlinked];
+      const seen = new Set();
+      for (const row of sources) {
+        if (!included(row) || seen.has(row.id)) continue;
+        seen.add(row.id);
+        const associated = linked.has(row.id);
+        const items = phases(row);
+        const milestones = {input:['quick_reply'],bee_run:['normal_reply_bee','final_reply'],
+          bee_schedule:['bee.queue','bee.execution']};
+        if (Object.hasOwn(milestones, row.kind)) {
+          for (const key of milestones[row.kind]) {
+            const item = items.find(p => p.name === key);
+            add(phaseNames[key],row,item?.duration_ms,associated);
+          }
+        } else {
+          const label = kinds[row.kind][0];
+          add(label,row,row.latency_ms,associated,row.status);
+          if (row.kind === 'profile_model') {
+            const text = items.find(p=>p.name === 'profile.host_first_text' && p.start_ms === 0
+              && finite(row.latency_ms) && p.duration_ms <= row.latency_ms);
+            if (text) add('模型调用 → Host 首段流式正文',row,text.duration_ms,associated);
+          }
+        }
+      }
+      sampleCount = seen.size;
+    }
+    const cell = v => finite(v) ? duration(v) : '—';
+    const rows = [...groups].map(([label,g]) => {
+      const stats = summary(g.values);
+      return `<tr><td>${esc(label)}</td><td>${esc(g.last)}</td><td>${stats.n} / ${g.total}</td>
+        <td>${g.linked}</td><td>${cell(stats.mean)}</td><td>${cell(stats.p50)}</td><td>${cell(stats.p95)}</td>
+        <td>${g.failures || g.cancelled ? `失败 ${g.failures} · 取消 ${g.cancelled}` : '—'}</td></tr>`;
+    });
+    const retained = !runs && data.refresh?.state === 'retained';
+    const stale = retained || (!runs && Number.isFinite(Date.parse(data.observed_at))
+      && Date.now()-Date.parse(data.observed_at) > 6*3600000);
+    return `<section aria-label="阶段采集覆盖" class="phase-coverage">
+      ${stale ? `<p class="current-freshness warning" role="status">${retained ? '本次现网请求采集未更新，沿用上次快照。' : '现网请求快照已超过 6 小时。'}${retained && data.refresh.reason === 'inventory_503' ? 'ADX 绑定服务返回 HTTP 503。' : ''}最近采集于 ${time(data.observed_at)}（北京时间）。模型侧独立更新。</p>` : ''}
+      <details class="metric-drilldown"><summary><span>阶段采集覆盖 · ${runs ? 'test-7' : '现网'}</span>
+      <span class="muted">${runs ? `${selected.length} 条运行 · ${sampleCount} 条有轨迹` : `${sampleCount} 条观测 · ${bundle.unlinked.filter(included).length} 条未关联`} · 展开查看</span></summary>
+      <div class="metric-drilldown-body"><p class="data-freshness">按北京时间和顶部时间范围统计已保留明细。${runs ? '仅有运行摘要时无法推算端侧时延。' : '样本受采集上限影响，未关联观测只计入各自阶段，不计入请求总耗时。'}并行与累计阶段不能相加。缺值显示为 —。</p>
+      ${rows.length ? `<div class="table-wrap"><table class="history-table"><thead><tr><th>阶段</th><th>最新样本日</th><th>有耗时 / 观测</th><th>已关联</th><th>均值</th><th>P50</th><th>P95</th><th>已记录异常</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">所选日期没有可用观测。</p>'}
+      <p class="stat-hint">${runs ? '模型首响应可能包含推理、工具调用或非流式结果。端侧、服务端和 Beebou 使用独立时钟。' : 'Host 首段仅计明确记录的流式正文。端侧与网关需要同一请求的收发事件及校时证据，缺失时不推算 N1、N2、N3。'}</p></div></details></section>`;
+  }
+
   function render(data, range, today, runBundle = null) {
     if (current && (current.range !== range || current.today !== today)) {
       for (const f of Object.values(filters)) {
@@ -334,7 +419,15 @@ globalThis.CurrentRequestAnalysis = (() => {
         if (runBundle) f.selected = undefined;
       }
     }
-    current = {data, range, today, runs:!!runBundle, bundle:runBundle || assembleRequests(data)}; view('slow'); view('all');
+    current = {data, range, today, runs:!!runBundle, bundle:runBundle || assembleRequests(data)};
+    const target = typeof document === 'undefined' ? null : document.getElementById('phase-coverage');
+    if (target) {
+      const wasOpen = target.querySelector?.('details')?.open;
+      target.innerHTML = phaseCoverage(data,current.bundle,current.runs,range,today);
+      const panel = target.querySelector?.('details');
+      if (panel && wasOpen) panel.open = true;
+    }
+    view('slow'); view('all');
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('change', event=>{
@@ -364,5 +457,5 @@ globalThis.CurrentRequestAnalysis = (() => {
       }
     });
   }
-  return {render, renderRuns, runRows, validRows, selectRows, assembleRequests, selectRequests, summary, freshness, detail, perfetto};
+  return {render, renderRuns, phaseCoverage, runRows, validRows, selectRows, assembleRequests, selectRequests, summary, freshness, detail, perfetto};
 })();

@@ -1371,6 +1371,8 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
     const r = ensure(d.date);
     r.partial ||= Boolean(d.partial || d.network_partial);
     r.uplink = d.uplink_send;
+    r.downFirst = d.downlink_first_text;
+    r.downFinal = d.downlink_terminal;
   }
   for (const d of ttftDays) {
     const r = ensure(d.date);
@@ -1432,6 +1434,8 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
       <td>${inputCell}</td>
       <td>${runCell}</td>
       <td>${fmtMsPair(r.uplink)}</td>
+      <td>${fmtMsPair(r.downFirst)}</td>
+      <td>${fmtMsPair(r.downFinal)}</td>
       <td>${fmtSecPair(r.quick_ttft)}</td>
       <td>${fmtSecPair(r.bee_queue)}</td>
       <td>${fmtSecPair(r.bee_first)}</td>
@@ -1453,6 +1457,8 @@ function dailyCoverageTablePanel(daily, scoped, range, today, completeThrough) {
               <th>用户输入 / 工作区</th>
               <th>Bee Run (启动/未结束)</th>
               <th>N1 请求上行 P50/P95 (ms)</th>
+              <th>N2 首字下行 P50/P95 (ms)</th>
+              <th>N3 结束帧下行 P50/P95 (ms)</th>
               <th>M1 快回 P50/P95 (s)</th>
               <th>B1 调度 Bee P50/P95 (s)</th>
               <th>M3 首吐字 P50/P95 (s)</th>
