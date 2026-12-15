@@ -381,6 +381,7 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     await page.keyboard.press('End');
     assert.equal(await page.locator('#analysis-tab-all').getAttribute('aria-selected'), 'true');
     assert.equal(await page.locator('#analysis-all #request-lookup').isVisible(), true);
+    await page.locator('#legacy-all-analysis > summary').click();
     assert.equal(await page.locator('#analysis-all-latency [data-latency-stat="n"]').innerText(), '5');
     await page.locator('#analysis-tab-failed').click();
     await page.locator('#analysis-failures [data-trace-id="digitalmate-timeout"]').click();

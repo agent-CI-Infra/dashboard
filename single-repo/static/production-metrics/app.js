@@ -4721,15 +4721,16 @@ function cloudCollectionLabel(collection) {
 
 function renderRequestTraces(doc) {
   if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
+    globalThis.CurrentRequestAnalysis?.renderRuns(doc, state.rangeDays, todayShanghai());
     const slow = $('legacy-slow-analysis'), all = $('native-all-analysis');
     if (slow) slow.open = true;
-    if ($('legacy-slow-summary')) $('legacy-slow-summary').textContent = 'test-7 当前请求观测';
+    if ($('legacy-slow-summary')) $('legacy-slow-summary').textContent = 'test-7 历史请求观测';
     if ($('legacy-all-analysis')) $('legacy-all-analysis').hidden = true;
     if ($('native-slow-analysis')) $('native-slow-analysis').hidden = true;
     if (all) {
       all.open = true;
       const title = all.querySelector('summary');
-      if (title) title.textContent = 'test-7 当前请求明细';
+      if (title) title.textContent = 'test-7 历史请求明细';
     }
     $('trace-picker').innerHTML = '';
     window.Test7Analysis?.render(doc, state.rangeDays, todayShanghai());

@@ -78,13 +78,13 @@ globalThis.CurrentRequestAnalysis = (() => {
     const latest = rows.map(row=>row.date).sort().at(-1);
     return {latest, lag: latest ? Math.floor((Date.parse(today)-Date.parse(latest))/86400000) : null};
   }
-  function distribution(rows, mode) {
+  function distribution(rows, mode, runs = false) {
     const stats = summary(rows);
     return `<section class="current-distribution" aria-label="当前${mode === 'slow' ? '慢请求' : '全量'}时延分布">
       <dl class="latency-distribution-summary">
         ${[['完整耗时样本', stats.n],['均值', duration(stats.mean)],['P50', duration(stats.p50)],['P95', duration(stats.p95)],['最大耗时',duration(stats.max)]].map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}
       </dl><div class="latency-distribution-bars">${buckets.map(([,label],i)=>`<div class="latency-distribution-row"><span>${label}</span><span class="latency-distribution-track"><span style="width:${stats.n ? 100*stats.counts[i]/stats.n : 0}%"></span></span><span>${stats.counts[i]} <small>(${stats.n ? (100*stats.counts[i]/stats.n).toFixed(1) : '0.0'}%)</small></span></div>`).join('')}</div>
-      <p class="stat-hint">只统计当前列表中起点一致、已观测最终答复的请求，分位数按逐条请求直接计算。总耗时未齐 ${rows.length-stats.n} 条不参与耗时分布；已测得的 0 保留。</p>
+      <p class="stat-hint">${runs ? '仅按列表内已结束的 Agent 运行计算分位数。完成、失败和取消可按状态筛选。' : `只统计当前列表中起点一致、已观测最终答复的请求，分位数按逐条请求直接计算。总耗时未齐 ${rows.length-stats.n} 条不参与耗时分布；已测得的 0 保留。`}</p>
     </section>`;
   }
   function phases(row) {
@@ -245,12 +245,42 @@ globalThis.CurrentRequestAnalysis = (() => {
     }
     return {displayTimeUnit:'ms',metadata:{schema:'digitalmate/request-evidence@1',clock_alignment:'recorded_wall_time_uncalibrated',boundaries:'incomplete',request:row.id},traceEvents:events};
   }
+  const runStates = {completed:'完成',failed:'失败',cancelled:'取消'};
+  function runRows(doc) {
+    const data = doc?.agent_runs;
+    if (doc?.env !== 'adx-jiuwen-test-7' || data?.schema !== 'digitalmate/test7-agent-runs@1'
+        || !Array.isArray(data.rows)) return [];
+    return data.rows.filter(r => hash(r?.id) && Object.hasOwn(runStates, r.status)
+      && typeof r.start_time === 'string' && Number.isFinite(Date.parse(r.start_time))
+      && finite(r.latency_ms)).map(r => ({
+        kind:'agent_run', id:r.id, date:time(r.start_time).slice(0,10), start_time:r.start_time,
+        status:r.status, latency_ms:r.latency_ms, build_version:'unknown', build_versions:[], components:[],
+        clock:'agent_service_wall', phases:[{name:'Agent 受理至结束',start_ms:0,duration_ms:r.latency_ms}],
+      }));
+  }
+  function renderRuns(doc, range, today) {
+    const data = doc?.env === 'adx-jiuwen-test-7' ? doc.agent_runs : null;
+    render(data, range, today, {requests:runRows(doc),unlinked:[]});
+  }
+  function runDetail(row) {
+    if (!row) return '<p class="empty">所选条件没有已采集运行。</p>';
+    const end = new Date(Date.parse(row.start_time)+row.latency_ms).toISOString();
+    return `<section class="current-request-detail"><div class="card-head"><h3>Agent 运行明细</h3><span>${duration(row.latency_ms)}</span></div>
+      <p class="stat-hint">北京时间 ${time(row.start_time)} 受理，${time(end)} 结束 · ${runStates[row.status]} · <code>${row.id.slice(0,16)}</code></p>
+      <div class="current-lanes"><div class="current-lane-heading"><strong>服务端受理至结束</strong><span>0 → ${duration(row.latency_ms)}</span></div>
+      <span class="current-phase-track"><i style="left:0;width:100%"></i></span></div>
+      <div class="trajectory-toolbar"><button type="button" data-current-export="${row.id}">下载 Perfetto 轨迹</button><span class="muted">仅含已观测的服务端阶段</span></div></section>`;
+  }
   function view(mode) {
     const host = typeof document === 'undefined' ? null : document.getElementById(`analysis-${mode}-current`);
     if (!host || !current) return;
-    const {data, range, today, bundle} = current;
+    const {data, range, today, bundle, runs} = current;
     const all = bundle.requests;
-    if (!data || data.schema !== 'digitalmate/production-request-analysis@1' || data.env !== 'adx-jiuwen') {
+    if (runs && (data?.schema !== 'digitalmate/test7-agent-runs@1' || !Array.isArray(data.rows))) {
+      host.innerHTML = '<p class="empty">等待 test-7 服务端运行明细。</p>';
+      return;
+    }
+    if (!runs && (!data || data.schema !== 'digitalmate/production-request-analysis@1' || data.env !== 'adx-jiuwen')) {
       host.innerHTML = '<section class="current-analysis"><h3>当前请求观测</h3><p class="current-freshness warning">当前 Hive / Bee 逐请求数据尚未接入。下方历史数据已单独收起，请核对其实际样本日期；文件刷新不代表有新请求。</p></section>';
       return;
     }
@@ -269,30 +299,36 @@ globalThis.CurrentRequestAnalysis = (() => {
     const partial = profileCoverage?.pending_files || profileCoverage?.read_errors || profileCoverage?.oversized_archives || profileCoverage?.omitted_records || c.read_errors || c.database_errors || c.invalid_records || c.unvisited_workspaces || c.unresolved_bindings || data.omitted_records;
     const unlinked = bundle.unlinked.filter(row=>row.date<=today && (!range||row.date>=dayBefore(today,range-1)) && (!f.day||row.date===f.day));
     const unlinkedCounts = Object.entries(kinds).map(([kind,[label]])=>`${label} ${unlinked.filter(row=>row.kind===kind).length} 条`).join(' · ');
-    host.innerHTML = `<section class="current-analysis"><div class="card-head"><h3>${mode==='slow'?'当前慢请求分析':'当前全量观测分析'}</h3><span class="current-source-badge">Hive / Bee · 现网</span></div>
+    const statusChoices = runs ? Object.entries(runStates) : [['observed','最终答复已观测'],['incomplete','最终答复未采集']];
+    const unit = runs ? '运行' : '请求';
+    const timing = runs ? '服务端运行耗时' : '云侧答复耗时';
+    host.innerHTML = `<section class="current-analysis"><div class="card-head"><h3>${mode==='slow'?'当前慢请求分析':'当前全量观测分析'}</h3><span class="current-source-badge">${runs ? 'Agent Service · test-7' : 'Hive / Bee · 现网'}</span></div>
+      ${runs ? `<p class="current-freshness${data.retained || data.omitted || data.read !== data.expected ? ' warning' : ''}" role="status">最新样本日 ${latest || '暂无'} · 采集于 ${time(data.observed_at)} · 工作区 ${Number(data.read)} / ${Number(data.expected)}${data.retained?' · 读取不完整，沿用上次快照':''}${data.omitted?` · 达到明细上限，另有 ${Number(data.omitted)} 条仅计入每日汇总`:''}</p>
+      <p class="stat-hint">按北京时间受理日筛选最近 31 个日历日。${mode==='slow'?'逐日取耗时最长的 10%，向上取整，至少 10 条，不足时全部展示。':'列出已采集且已结束的运行。'}一次用户请求可能对应多次运行。来源未记录逐条构建版本和端云子阶段。</p>` : `
       <p class="current-freshness${lag > 1 || partial ? ' warning' : ''}" role="status">实际样本最新日期：<strong>${latest || '暂无'}</strong>${lag > 1 ? ` · 距今天 ${lag} 天，属于历史样本` : ''} · 采集于 ${time(data.observed_at)}。${partial ? '部分覆盖，不能视作现网完整请求总体。' : ''}</p>
-      <p class="stat-hint">时间范围 ${range ? dayBefore(today,range-1) : data.window?.start || '全部可用日期'} 至 ${today}，含当天截至采集数据。每条记录对应一次已观测用户请求，点击查看已关联的完整轨迹。${mode==='slow'?'按筛选后每个自然日取云侧答复最慢 10%（向上取整），至少 10 条；不足时全取。':'全部包含最终答复尚未采集的请求。'}</p>
+      <p class="stat-hint">时间范围 ${range ? dayBefore(today,range-1) : data.window?.start || '全部可用日期'} 至 ${today}，含当天截至采集数据。每条记录对应一次已观测用户请求，点击查看已关联的完整轨迹。${mode==='slow'?'按筛选后每个自然日取云侧答复最慢 10%（向上取整），至少 10 条；不足时全取。':'全部包含最终答复尚未采集的请求。'}</p>`}
       <form class="current-analysis-filters" data-current-form="${mode}">
         <label>构建版本 <select data-current-filter="version" data-mode="${mode}"><option value="">全部版本</option>${versions.map(v=>`<option value="${esc(v)}"${f.version===v?' selected':''}>${esc(version(v))}</option>`).join('')}</select></label>
-        <label>答复状态 <select data-current-filter="status" data-mode="${mode}"><option value="">全部状态</option>${[['observed','最终答复已观测'],['incomplete','最终答复未采集']].map(([k,label])=>`<option value="${k}"${f.status===k?' selected':''}>${label}</option>`).join('')}</select></label>
+        <label>${runs?'运行状态':'答复状态'} <select data-current-filter="status" data-mode="${mode}"><option value="">全部状态</option>${statusChoices.map(([k,label])=>`<option value="${k}"${f.status===k?' selected':''}>${label}</option>`).join('')}</select></label>
         <label>日期 <input type="date" data-current-filter="day" data-mode="${mode}" min="${range?dayBefore(today,range-1):''}" max="${today}" value="${esc(f.day || '')}"></label>
         <label>脱敏标识 <input type="search" name="search" value="${esc(f.search || '')}" placeholder="哈希或前缀" maxlength="64"></label><button type="submit">筛选</button>
-      </form><p class="stat-hint">筛选范围内 ${selected.population.length} 个请求 · 本列表 ${rows.length} 个请求。总耗时采用输入至服务端提交最终答复的累计测量，关联阶段可能重叠，不能相加。</p>
-      ${distribution(rows,mode)}
+      </form><p class="stat-hint">筛选范围内 ${selected.population.length} 个${unit} · 本列表 ${rows.length} 个${unit}。${runs?'耗时从服务端受理计至结束，不含端侧显示时间。':'总耗时采用输入至服务端提交最终答复的累计测量，关联阶段可能重叠，不能相加。'}</p>
+      ${distribution(rows,mode,runs)}
+      ${runs ? '' : `
       <details class="current-coverage"><summary>采集覆盖与数据边界</summary><p>目标工作区 ${c.expected ?? '未知'}，读取到观测文件 ${c.read ?? '未知'}，数据库读取 ${c.database_read ?? '未知'}；文件读取错误 ${c.read_errors || 0}，数据库读取错误 ${c.database_errors || 0}，无效记录 ${c.invalid_records || 0}，未访问 ${c.unvisited_workspaces || 0}，超过读取上限 ${data.omitted_records || 0}。缺失值不补零，未标注版本不按发布日期猜测。</p>${profileCoverage?`<p>运行日志采集于 ${time(profileCoverage.observed_at)}，读取 ${profileCoverage.nodes_read ?? '未知'} 个节点、${profileCoverage.files ?? '未知'} 个文件；待续采 ${profileCoverage.pending_files || 0}，读取错误 ${profileCoverage.read_errors || 0}，超过解压上限 ${profileCoverage.oversized_archives || 0}。运行日志按游标续采，保留已读取的近期阶段。</p>`:''}<p>仅通过同一工作区内明确的消息、Run、请求关联键串联；任务键还要求唯一请求及时间边界匹配。端侧实际发送、回复可见与 Gateway 逐消息转发尚未接入。轨迹按来源记录时间排列，跨来源未校时。</p></details>
-      <details class="current-coverage"><summary>未关联到请求的观测 · ${unlinked.length} 条</summary><p>${unlinkedCounts}</p><p>缺少关联键或关联到多个请求的观测保留在这里，不通过时间接近推断所属请求。本项按上方时间范围统计。</p><div class="current-unlinked-list">${unlinked.slice(0,50).map(row=>`<details><summary>${time(row.start_time)} · ${esc(kinds[row.kind][0])} · ${esc(statusNames[row.status]||'未知')} · <code>${row.id.slice(0,12)}</code></summary>${observationDetail(row)}</details>`).join('')}</div>${unlinked.length>50?'<p>仅展开最近 50 条；完整观测保留在当前采集快照。</p>':''}</details>
-      <div class="table-wrap"><table class="history-table current-request-table"><thead><tr><th>请求开始（北京时间）</th><th>答复状态</th><th>云侧答复耗时</th><th>关联观测</th><th>云侧构建</th><th>请求标识</th><th></th></tr></thead><tbody>${page.map(row=>`<tr${row.id===f.selected?' class="selected"':''}><td>${time(row.start_time)}</td><td>${row.status==='observed'?'最终答复已观测':'最终答复未采集'}${row.long_wait?' · 长等待待核查':''}</td><td>${duration(row.latency_ms)}</td><td>${row.components.length}</td><td>${esc(version(row.build_version))}</td><td><code>${row.id.slice(0,16)}</code></td><td><button type="button" data-current-detail="${row.id}" data-mode="${mode}">查看总轨迹</button></td></tr>`).join('') || '<tr><td colspan="7">所选条件没有已采集请求。</td></tr>'}</tbody></table></div>
+      <details class="current-coverage"><summary>未关联到请求的观测 · ${unlinked.length} 条</summary><p>${unlinkedCounts}</p><p>缺少关联键或关联到多个请求的观测保留在这里，不通过时间接近推断所属请求。本项按上方时间范围统计。</p><div class="current-unlinked-list">${unlinked.slice(0,50).map(row=>`<details><summary>${time(row.start_time)} · ${esc(kinds[row.kind][0])} · ${esc(statusNames[row.status]||'未知')} · <code>${row.id.slice(0,12)}</code></summary>${observationDetail(row)}</details>`).join('')}</div>${unlinked.length>50?'<p>仅展开最近 50 条；完整观测保留在当前采集快照。</p>':''}</details>`}
+      <div class="table-wrap"><table class="history-table current-request-table"><thead><tr><th>${unit}开始（北京时间）</th><th>${runs?'运行':'答复'}状态</th><th>${timing}</th><th>关联观测</th><th>云侧构建</th><th>${unit}标识</th><th></th></tr></thead><tbody>${page.map(row=>`<tr${row.id===f.selected?' class="selected"':''}><td>${time(row.start_time)}</td><td>${runs?runStates[row.status]:row.status==='observed'?'最终答复已观测':'最终答复未采集'}${row.long_wait?' · 长等待待核查':''}</td><td>${duration(row.latency_ms)}</td><td>${runs?'1':row.components.length}</td><td>${esc(version(row.build_version))}</td><td><code>${row.id.slice(0,16)}</code></td><td><button type="button" data-current-detail="${row.id}" data-mode="${mode}">${runs?'查看运行':'查看总轨迹'}</button></td></tr>`).join('') || '<tr><td colspan="7">所选条件没有已采集请求。</td></tr>'}</tbody></table></div>
       <div class="trajectory-toolbar"><span>第 ${f.page+1} / ${pages} 页 · 每页 20 条</span><button type="button" data-current-page="-1" data-mode="${mode}"${f.page===0?' disabled':''}>上一页</button><button type="button" data-current-page="1" data-mode="${mode}"${f.page===pages-1?' disabled':''}>下一页</button></div>
-      <div id="current-detail-${mode}">${detail(rows.find(row=>row.id===f.selected))}</div></section>`;
+      <div id="current-detail-${mode}">${(runs?runDetail:detail)(rows.find(row=>row.id===f.selected))}</div></section>`;
   }
-  function render(data, range, today) {
+  function render(data, range, today, runBundle = null) {
     if (current && (current.range !== range || current.today !== today)) {
       for (const f of Object.values(filters)) {
         if (f.day && (f.day > today || (range && f.day < dayBefore(today,range-1)))) f.day = '';
         f.page = 0;
       }
     }
-    current = {data, range, today, bundle:assembleRequests(data)}; view('slow'); view('all');
+    current = {data, range, today, runs:!!runBundle, bundle:runBundle || assembleRequests(data)}; view('slow'); view('all');
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('change', event=>{
@@ -317,5 +353,5 @@ globalThis.CurrentRequestAnalysis = (() => {
       }
     });
   }
-  return {render, validRows, selectRows, assembleRequests, selectRequests, summary, freshness, detail, perfetto};
+  return {render, renderRuns, runRows, validRows, selectRows, assembleRequests, selectRequests, summary, freshness, detail, perfetto};
 })();

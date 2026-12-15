@@ -1,9 +1,11 @@
 """Content-free daily counts from the test-7 Agent Service session store."""
 import contextlib
 import datetime as dt
+import hashlib
 import sqlite3
 import time
 
+MAX_ROWS = 2000
 DB = 'agent_service.sqlite3'
 ZONE = dt.timezone(dt.timedelta(hours=8))
 SCHEMA = 'digitalmate/test7-agent-runs@1'
@@ -43,21 +45,28 @@ def _read(path, workspace, now):
         db.set_progress_handler(lambda: int(time.monotonic() > deadline), 5000)
         if db.execute("SELECT type FROM sqlite_master WHERE name='runs'").fetchone() != ('table',):
             raise ValueError('expected runs table')
-        return db.execute("""
-            SELECT date(admitted_at_ms / 1000, 'unixepoch', '+8 hours'),
-                   terminal_state, count(*), sum(terminal_at_ms - admitted_at_ms)
+        # The detail cap must never truncate the daily aggregates.
+        scope = """
               FROM runs
              WHERE workspace_id = ? AND path = 'agent' AND authority_admitted = 1
                AND typeof(admitted_at_ms) = 'integer' AND admitted_at_ms BETWEEN ? AND ?
                AND typeof(terminal_at_ms) = 'integer' AND terminal_at_ms BETWEEN admitted_at_ms AND ?
-               AND terminal_state IN ('COMPLETED', 'FAILED', 'CANCELLED')
-             GROUP BY 1, 2
-        """, (workspace, int(start.timestamp() * 1000), int(now.timestamp() * 1000),
-              int(now.timestamp() * 1000))).fetchall()
+               AND terminal_state COLLATE BINARY IN ('COMPLETED', 'FAILED', 'CANCELLED')
+        """
+        end = int(now.timestamp() * 1000)
+        params = (workspace, int(start.timestamp() * 1000), end, end)
+        totals = db.execute("""
+            SELECT date(admitted_at_ms / 1000, 'unixepoch', '+8 hours'),
+                   terminal_state, count(*), sum(terminal_at_ms - admitted_at_ms)
+        """ + scope + ' GROUP BY 1, 2', params).fetchall()
+        samples = db.execute('SELECT admitted_at_ms, terminal_at_ms, terminal_state' + scope
+                             + ' ORDER BY 1 DESC, 2 DESC, 3 LIMIT ?', (*params, MAX_ROWS)).fetchall()
+        return totals, samples
 
 
 def collect_runs(api, jobs, root, now):
-    days = {}
+    days, details = {}, []
+    total = 0
     read = 0
     for name, query, workspace in jobs:
         path = root / name / DB
@@ -65,16 +74,31 @@ def collect_runs(api, jobs, root, now):
             if not isinstance(workspace, str) or not workspace:
                 raise ValueError('missing workspace')
             _snapshot(api, query, path)
-            rows = _read(path, workspace, now)
+            rows, samples = _read(path, workspace, now)
         except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
             continue
         finally:
             path.unlink(missing_ok=True)
         read += 1
+        # Distinguish simultaneous runs without selecting or exposing their source IDs.
+        duplicate = 0
+        previous = None
+        for start, end, state in samples:
+            record = (start, end, state)
+            duplicate = duplicate + 1 if record == previous else 0
+            previous = record
+            key = hashlib.sha256(f'{name}:{start}:{end}:{state}:{duplicate}'.encode()).hexdigest()
+            stamp = dt.datetime.fromtimestamp(start / 1000, ZONE)
+            details.append(dict(id=key, start_time=stamp.isoformat(timespec='milliseconds'),
+                                status=state.lower(), latency_ms=end-start))
+        details.sort(key=lambda row: row['start_time'], reverse=True)
+        del details[MAX_ROWS:]
         for date, state, count, duration in rows:
+            total += count
             row = days.setdefault(date, dict(date=date, completed=0, failed=0, cancelled=0, completed_ms=0))
             row[state.lower()] += count
             if state == 'COMPLETED':
                 row['completed_ms'] += duration
     return dict(schema=SCHEMA, observed_at=now.isoformat(), expected=len(jobs), read=read,
+                rows=details, omitted=total-len(details),
                 days=[days[key] for key in sorted(days)])
