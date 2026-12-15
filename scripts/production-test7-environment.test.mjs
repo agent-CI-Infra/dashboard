@@ -85,6 +85,7 @@ test('embedded default production keeps disclosures open and exposes native deta
     assert.equal(await brief.locator('.daily-trend-summary').evaluate(node=>node.open),true);
     await frame.locator('#version-analysis > summary').click();
     await frame.getByRole('tab',{name:'慢请求分析'}).click();
+    await frame.locator('#native-slow-analysis > summary').click();
     const slow = frame.locator('#slow-native-archive');
     await slow.locator('tbody tr').first().waitFor();
     assert.equal(await slow.locator('tbody tr').count(),2,'running traces cannot enter completed native ranking');
@@ -95,6 +96,7 @@ test('embedded default production keeps disclosures open and exposes native deta
     await slow.getByRole('button',{name:'下一页跨度'}).click();
     await slow.getByText('fixture-stage-1',{exact:true}).waitFor();
     await frame.getByRole('tab',{name:'全量分析'}).click();
+    await frame.locator('#native-all-analysis > summary').click();
     const all = frame.locator('#trajectory-archive');
     assert.match(await all.innerText(),/累计归档 3 条/);
     assert.match(await all.locator('#archive-coverage').innerText(),/最新轨迹.*2026\/11\/27.*归档刷新.*2026\/12\/3/s);

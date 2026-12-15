@@ -372,7 +372,11 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     await page.locator('#analysis-tab-failed').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#analysis-tab-slow').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#analysis-slow-current').isVisible(), true);
+    assert.equal(await page.locator('#analysis-slow #request-traces').isVisible(), false);
+    await page.locator('#legacy-slow-analysis > summary').click();
     assert.equal(await page.locator('#analysis-slow #request-traces').isVisible(), true);
+    await page.locator('#analysis-tab-slow').focus();
     assert.equal(await page.locator('#analysis-slow-latency [data-latency-stat="n"]').innerText(), '5');
     await page.keyboard.press('End');
     assert.equal(await page.locator('#analysis-tab-all').getAttribute('aria-selected'), 'true');
@@ -383,6 +387,7 @@ test('production metrics and version analysis preserve ranges, trace links, disc
     assert.equal(await page.locator('#analysis-tab-slow').getAttribute('aria-selected'), 'true');
     assert.match(await page.locator('#trace-select option:checked').innerText(), /digitalmate-timeout/);
     await page.locator('#analysis-tab-all').click();
+    await page.locator('#native-all-analysis > summary').click();
     await page.locator('#archive-query').fill('archived-request');
     await page.locator('#archive-form button[type="submit"]').click();
     await page.locator('#archive-list [data-archive-key]').click();

@@ -4173,7 +4173,8 @@ function syncRangeButtons(disabled = false) {
   }
   if (typeof CustomEvent === 'function') {
     document.dispatchEvent(new CustomEvent('production-metrics-range-change', {
-      detail: cloudTraceWindow(state.rangeDays, todayShanghai(), historyCompleteThrough(state.history)),
+      detail: { ...cloudTraceWindow(state.rangeDays, todayShanghai(), historyCompleteThrough(state.history)),
+        analysis_window: { start: state.rangeDays ? addDays(todayShanghai(), -(state.rangeDays - 1)) : '', end: todayShanghai() } },
     }));
   }
 }
@@ -4720,10 +4721,21 @@ function cloudCollectionLabel(collection) {
 
 function renderRequestTraces(doc) {
   if (cloudEnvironment(location.search) === 'adx-jiuwen-test-7') {
+    const slow = $('legacy-slow-analysis'), all = $('native-all-analysis');
+    if (slow) slow.open = true;
+    if ($('legacy-slow-summary')) $('legacy-slow-summary').textContent = 'test-7 当前请求观测';
+    if ($('legacy-all-analysis')) $('legacy-all-analysis').hidden = true;
+    if ($('native-slow-analysis')) $('native-slow-analysis').hidden = true;
+    if (all) {
+      all.open = true;
+      const title = all.querySelector('summary');
+      if (title) title.textContent = 'test-7 当前请求明细';
+    }
     $('trace-picker').innerHTML = '';
     window.Test7Analysis?.render(doc, state.rangeDays, todayShanghai());
     return;
   }
+  globalThis.CurrentRequestAnalysis?.render(doc?.request_analysis, state.rangeDays, todayShanghai());
   const picker = $('trace-picker');
   const result = $('trace-result');
   if (!picker || !result) return;
@@ -4905,6 +4917,9 @@ async function loadEnvLatency() {
   const hiveDaily = newestHiveDaily(candidates, previous?.hive_daily, environment);
   const cloudReplies = newestCloudReplies(candidates, previous?.cloud_reply_daily, environment);
   state.envDaily = freshDaily ? { ...freshDaily, prefix_cache: prefixCache, hive_daily: hiveDaily, cloud_reply_daily: cloudReplies } : previous;
+  if (state.envDaily && environment === 'adx-jiuwen') {
+    state.envDaily.request_analysis = newestRequestAnalysis(candidates, previous?.request_analysis);
+  }
   syncRangeButtons(false);
   globalThis.DigitalMateBuildVersions?.register(state.envDaily?.build_labels);
   globalThis.DigitalMateBuildVersions?.register(state.envDaily?.reply_ttft_daily?.build_labels);
@@ -4931,6 +4946,19 @@ function newestPrefixCache(candidates, previous, environment = 'adx-jiuwen') {
     if (Number.isFinite(observed) && (!newest || observed > Date.parse(newest.observed_at))) newest = cache;
   }
   return newest;
+}
+
+function newestRequestAnalysis(candidates, previous) {
+  let best = previous?.schema === 'digitalmate/production-request-analysis@1' && previous.env === 'adx-jiuwen'
+    ? previous : null;
+  for (const doc of candidates) {
+    if (doc?.schema !== 'digitalmate/env-request-latency-daily@1' || doc.env !== 'adx-jiuwen') continue;
+    const stream = doc.request_analysis;
+    if (stream?.schema !== 'digitalmate/production-request-analysis@1' || stream.env !== 'adx-jiuwen'
+      || !Array.isArray(stream.rows) || !Number.isFinite(Date.parse(stream.observed_at))) continue;
+    if (!best || Date.parse(stream.observed_at) >= Date.parse(best.observed_at)) best = stream;
+  }
+  return best;
 }
 
 function newestCloudReplies(candidates, previous, environment = 'adx-jiuwen') {
@@ -5118,6 +5146,12 @@ function renderAnalysisLatencyDistributions(doc) {
     const target = $(`analysis-${mode}-latency`);
     if (target) target.innerHTML = cloudEnvironment(location.search) === 'adx-jiuwen-test-7'
       ? '' : analysisLatencyHtml(doc?.days || [], mode);
+  }
+  const dates = (doc?.days || []).filter(row => row.gateway?.n > 0).map(row => row.date).sort();
+  const sampleRange = dates.length ? `${dates[0]} 至 ${dates.at(-1)}` : '所选范围没有历史样本';
+  for (const mode of ['slow', 'all']) {
+    const summary = $(`legacy-${mode}-summary`);
+    if (summary) summary.textContent = `历史网关${mode === 'slow' ? '慢请求' : '请求分布'} · ${sampleRange} · 与当前 Hive / Bee 口径分别统计`;
   }
 }
 
@@ -5634,6 +5668,7 @@ function handleCloudMetricClick(event) {
     const analysis = $('version-analysis');
     if (analysis) analysis.open = true;
     setAnalysisView('slow');
+    if ($('legacy-slow-analysis')) $('legacy-slow-analysis').open = true;
     const id = `cloud:${traceButton.dataset.traceId}`;
     const index = state.traceCandidates?.findIndex((item) => `${item.scope}:${item.request_id}` === id) ?? -1;
     if (index >= 0) {

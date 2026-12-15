@@ -119,7 +119,7 @@ export async function startArchive() {
   let period = {}, periodKey = '';
   const get = async path => {
     const res = await fetch(new URL(path, base), {cache:'no-store'});
-    if (!res.ok) throw new Error('archive unavailable');
+    if (!res.ok) throw Object.assign(new Error('archive unavailable'), {status: res.status});
     const value = await res.json();
     if (value.schema !== 'digitalmate/trajectory-archive@1') throw new Error('invalid archive');
     return value;
@@ -167,8 +167,10 @@ export async function startArchive() {
       if (generation !== selection.generation) return;
       if (data.key !== key) throw new Error('identity mismatch');
       detail.innerHTML = `<h3>原生轨迹 · ${escape(entry.request_id || entry.key.slice(0,16))}</h3><p class="muted">采集于 ${escape(formatTime(entry.observed_at))} · 一致性未经写入端确认 · ${escape(statusNames[entry.lifecycle] || '未知')}。保留历史跨度 ${entry.retained_spans || 0} 个。本页展示第 ${data.offset + 1}–${data.offset + data.spans.length} / ${data.total} 个跨度；跨度可能嵌套或并行，不能相加。运行中跨度的结束耗时尚未确定。</p><div class="table-wrap"><table class="history-table"><thead><tr><th>阶段</th><th>状态</th><th>相对开始</th><th>时间轴</th><th>耗时</th><th>跨度 / 父跨度</th></tr></thead><tbody>${data.spans.map(s => `<tr><td>${escape(s.label)}</td><td>${escape(statusNames[s.lifecycle] || '未知')}${s.error ? ' · 错误' : ''}</td><td>${escape(duration(s.start_ms))}</td><td>${spanBar(s, entry.duration_ms)}</td><td>${s.lifecycle === 'running' ? '待结束' : escape(duration(s.duration_ms))}</td><td><code>${escape(s.span_id)}</code><br><small>${escape(s.parent_span_id || '根跨度')}</small></td></tr>`).join('')}</tbody></table></div><div class="trajectory-toolbar"><button type="button" data-archive-part="${part - 1}" ${part === 0 ? 'disabled' : ''}>上一页跨度</button><button type="button" data-archive-part="${part + 1}" ${part + 1 >= entry.pages.length ? 'disabled' : ''}>下一页跨度</button></div>`;
-    } catch {
-      if (generation === selection.generation) detail.textContent = '轨迹明细暂时读取失败，请稍后重试。';
+    } catch (error) {
+      if (generation === selection.generation) detail.textContent = error.status === 404
+        ? '该轨迹索引存在，但明细文件未发布（404）。需要同步完整归档目录；刷新索引不能补齐明细。'
+        : '轨迹明细暂时读取失败，请稍后重试。';
     }
   }
   node('archive-form').addEventListener('submit', event => {event.preventDefault(); if (doc) {page = 0; render();}});
@@ -179,7 +181,11 @@ export async function startArchive() {
     const key = JSON.stringify(value);
     if (key === periodKey) return;
     periodKey = key;
-    period = {start: value.start || '', end: value.end};
+    const analysisWindow = value.analysis_window;
+    period = analysisWindow && /^\d{4}-\d{2}-\d{2}$/.test(analysisWindow.end)
+      && (!analysisWindow.start || /^\d{4}-\d{2}-\d{2}$/.test(analysisWindow.start))
+      ? {start: analysisWindow.start || '', end: analysisWindow.end}
+      : {start: value.start || '', end: value.end};
     node('archive-day').min = period.start;
     node('archive-day').max = period.end;
     node('archive-day').value = value.range === 1 ? period.end : '';

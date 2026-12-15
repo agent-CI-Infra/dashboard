@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>DigitalMate · Nightly E2E 性能看板</title>
     <link rel="stylesheet" href="style.css?v=20261215.1" />
+    <link rel="stylesheet" href="request-analysis.css?v=20261211.1" />
   </head>
   <body>
     <style>.topbar, #tabs, .footer { display: none; } .page { padding-top: 0; }</style>
@@ -98,6 +99,9 @@
             <div id="analysis-failures" aria-live="polite"><p class="empty">加载中…</p></div>
           </section>
           <section id="analysis-slow" class="analysis-panel" role="tabpanel" aria-labelledby="analysis-tab-slow" hidden>
+            <div id="analysis-slow-current"></div>
+            <details class="legacy-analysis" id="legacy-slow-analysis">
+            <summary id="legacy-slow-summary">历史网关慢请求 · 展开查看旧口径与样本日期</summary>
             <div id="analysis-slow-latency"></div>
             <div id="analysis-slow-summary"></div>
             <section class="card" id="request-traces">
@@ -105,11 +109,20 @@
               <div id="trace-picker"></div>
               <div id="trace-result" aria-live="polite"></div>
             </section>
+            </details>
+            <details class="legacy-analysis" id="native-slow-analysis"><summary>Bee / WorkSwarm 原生跨度 · 按独立运行时钟查看</summary>
             <section class="card" id="slow-native-archive" aria-label="原生轨迹耗时排序" hidden></section>
+            </details>
           </section>
           <section id="analysis-all" class="analysis-panel" role="tabpanel" aria-labelledby="analysis-tab-all" hidden>
+            <div id="analysis-all-current"></div>
+            <details class="legacy-analysis" id="legacy-all-analysis">
+            <summary id="legacy-all-summary">历史网关请求分布 · 展开查看旧口径与样本日期</summary>
             <div id="analysis-all-latency"></div>
+            </details>
+            <details class="legacy-analysis" id="native-all-analysis"><summary>Bee / WorkSwarm 全部原生跨度 · 独立归档与采集覆盖</summary>
             <section class="card" id="trajectory-archive" aria-label="全部原生轨迹"></section>
+            </details>
             <section class="card" id="request-lookup">
               <div class="card-head">
                 <h2>按请求 ID 查询</h2>
@@ -230,9 +243,10 @@
 
     <script src="release-timeline.js?v=20261204.3" defer></script>
     <script src="build-versions.js?v=20261204.3" defer></script>
-    <script src="test7-analysis.js?v=20261204.3" defer></script>
-    <script src="app.js?v=20261215.1" defer></script>
-    <script type="module" src="trajectory-archive.js?v=20261204.3"></script>
+    <script src="test7-analysis.js?v=20261215.2" defer></script>
+    <script src="request-analysis.js?v=20261211.1" defer></script>
+    <script src="app.js?v=20261215.2" defer></script>
+    <script type="module" src="trajectory-archive.js?v=20261215.2"></script>
     <link rel="stylesheet" href="trajectory-archive.css?v=20261119.1" />
   </body>
 </html>
