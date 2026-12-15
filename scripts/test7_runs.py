@@ -64,6 +64,14 @@ def _read(path, workspace, now):
         return totals, samples
 
 
+def public_row(name, start, end, state, duplicate):
+    """The same pseudonym must be used for separately authorized trace imports."""
+    key = hashlib.sha256(f'{name}:{start}:{end}:{state}:{duplicate}'.encode()).hexdigest()
+    stamp = dt.datetime.fromtimestamp(start / 1000, ZONE)
+    return dict(id=key, start_time=stamp.isoformat(timespec='milliseconds'),
+                status=state.lower(), latency_ms=end-start)
+
+
 def collect_runs(api, jobs, root, now):
     days, details = {}, []
     total = 0
@@ -87,10 +95,7 @@ def collect_runs(api, jobs, root, now):
             record = (start, end, state)
             duplicate = duplicate + 1 if record == previous else 0
             previous = record
-            key = hashlib.sha256(f'{name}:{start}:{end}:{state}:{duplicate}'.encode()).hexdigest()
-            stamp = dt.datetime.fromtimestamp(start / 1000, ZONE)
-            details.append(dict(id=key, start_time=stamp.isoformat(timespec='milliseconds'),
-                                status=state.lower(), latency_ms=end-start))
+            details.append(public_row(name, start, end, state, duplicate))
         details.sort(key=lambda row: row['start_time'], reverse=True)
         del details[MAX_ROWS:]
         for date, state, count, duration in rows:
