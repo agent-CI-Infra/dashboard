@@ -1,5 +1,9 @@
 name: Deploy to GitHub Pages
 
+# This workflow is the only publisher while Pages uses `build_type: workflow`.
+# When Actions stops advancing, publish with scripts/publish-fallback.mjs
+# instead; see docs/actions-outage-runbook.md.
+
 on:
   push:
     branches: [main]
