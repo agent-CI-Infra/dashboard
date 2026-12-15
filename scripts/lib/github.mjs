@@ -36,18 +36,33 @@ export class GitHubClient {
     return headers
   }
 
-  /** Perform a single request with retry/backoff and rate-limit handling. */
-  async request(path, { accept, allow404 = false, allow403 = false } = {}) {
+  /**
+   * Perform a single request with retry/backoff and rate-limit handling.
+   *
+   * Only reads are retried once the request was sent: a write (`method` other
+   * than GET) may already have been applied, so it is retried solely while
+   * waiting out a rate limit, which GitHub rejects before doing any work.
+   */
+  async request(
+    path,
+    { accept, allow404 = false, allow403 = false, method = 'GET', body } = {}
+  ) {
     const url = path.startsWith('http') ? path : `${this.apiBase}${path}`
+    const idempotent = method === 'GET'
+    const init = { method, headers: this.headers(accept) }
+    if (body !== undefined) {
+      init.headers['Content-Type'] = 'application/json'
+      init.body = JSON.stringify(body)
+    }
     let attempt = 0
 
     for (;;) {
       attempt += 1
       let res
       try {
-        res = await fetch(url, { headers: this.headers(accept) })
+        res = await fetch(url, init)
       } catch (error) {
-        if (attempt >= MAX_RETRIES) {
+        if (!idempotent || attempt >= MAX_RETRIES) {
           throw new Error(`Network error for ${url}: ${error.message}`)
         }
         const delay = 2 ** attempt * 500
@@ -83,7 +98,7 @@ export class GitHubClient {
       }
 
       if (res.status >= 500) {
-        if (attempt >= MAX_RETRIES) {
+        if (!idempotent || attempt >= MAX_RETRIES) {
           throw new Error(`HTTP ${res.status} for ${url}`)
         }
         await sleep(2 ** attempt * 500)

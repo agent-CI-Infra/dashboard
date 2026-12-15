@@ -1,0 +1,110 @@
+name: Actions health watchdog
+
+# Canary for the failure mode of issue #148: runs stay `queued`, pushes stop
+# producing runs and the workflow-built Pages site goes stale for days before
+# anyone notices. Every hour this checks the queue, the head commit and the
+# live site, and keeps one tracking issue up to date while they are unhealthy.
+#
+# The scheduled lane only reports. `recover` is a manual input, because
+# cancelling runs and dispatching deploys is an operator decision.
+#
+# A watchdog inside the repository cannot run while the whole queue is stuck.
+# In that case run `npm run health:actions` from a workstation; see
+# docs/actions-outage-runbook.md.
+
+on:
+  schedule:
+    # Hourly, off the :00 slot used by Deploy to GitHub Pages.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      recover:
+        description: Cancel stuck queued runs and dispatch a fresh deploy
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+concurrency:
+  group: actions-watchdog
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check Actions health
+        id: health
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RECOVER: ${{ inputs.recover }}
+        run: |
+          set -uo pipefail
+          args=(--repo "$GITHUB_REPOSITORY")
+          if [ "$RECOVER" = true ]; then
+            args+=(--recover)
+          fi
+          node scripts/actions-health.mjs "${args[@]}" > "$RUNNER_TEMP/actions-health.txt"
+          code=$?
+          cat "$RUNNER_TEMP/actions-health.txt"
+          {
+            echo "### Actions health"
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/actions-health.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+      - name: Report to the tracking issue
+        if: steps.health.outputs.exit_code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ runner.temp }}/actions-health.txt
+        run: |
+          set -euo pipefail
+          title='[actions-watchdog] Actions 停摆或站点发布异常'
+          number=$(gh issue list --state open --limit 100 --json number,title \
+            | jq -r --arg title "$title" 'map(select(.title == $title)) | first | .number // empty')
+          {
+            echo "自动巡检发现 Actions 或站点发布异常。最新报告（[本次运行]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)）："
+            echo
+            echo '```text'
+            cat "$REPORT"
+            echo '```'
+            echo
+            echo "处理手册：https://github.com/$GITHUB_REPOSITORY/blob/main/docs/actions-outage-runbook.md"
+          } > "$RUNNER_TEMP/issue-body.md"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/issue-body.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue-body.md"
+          fi
+
+      - name: Close the tracking issue after recovery
+        if: steps.health.outputs.exit_code == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title='[actions-watchdog] Actions 停摆或站点发布异常'
+          number=$(gh issue list --state open --limit 100 --json number,title \
+            | jq -r --arg title "$title" 'map(select(.title == $title)) | first | .number // empty')
+          if [ -n "$number" ]; then
+            gh issue close "$number" --reason completed \
+              --comment "巡检恢复：Actions 与站点发布已恢复正常（[本次运行]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)）。"
+          fi

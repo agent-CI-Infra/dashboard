@@ -20,6 +20,8 @@ agent-CI-Infra/dashboard/
   src/                        公共多仓 Dashboard（React/Vite）
   scripts/                    公共 Dashboard 采集
   scripts/assemble-boards.mjs 汇总 board/* 分支到 Pages artifact
+  scripts/actions-health.mjs  Actions 停摆检测与恢复
+  scripts/publish-fallback.mjs 不经过 Actions 的兜底发布（gh-pages 分支）
   config/                     社区列表、门禁来源、静态导入看板登记
   single-repo/                单仓 / 私仓采集器
     gsb/                      采集与快照
@@ -30,6 +32,7 @@ agent-CI-Infra/dashboard/
     board-create.yml          创建 board/<owner>/<repo>
     board-collect.yml         采集并写回 board/*
     deploy.yml                构建公共站 + 汇总分支 + 发布 Pages
+    actions-watchdog.yml      每小时巡检 Actions 是否停摆、站点是否陈旧
 ```
 
 ```text
@@ -67,6 +70,9 @@ dist/boards/<owner>/<repo>/
 
 - 最终只有一套 Pages 站点：`/` 是多仓聚合，`/boards/` 是单仓列表，`/boards/<owner>/<repo>/` 是单仓页面。
 - 不复制 `single-repo/` 到新仓，也不要在源仓里加看板代码。
+- Pages 由 `deploy.yml` 构建（`build_type: workflow`）。Actions 停摆时没有从分支直接发布的后路，
+  只能走 `scripts/publish-fallback.mjs` 推到 `gh-pages` 分支并临时切换 Pages 来源，
+  详见 [Actions 停摆与站点兜底发布手册](actions-outage-runbook.md)。
 
 ## 4. 数据流
 

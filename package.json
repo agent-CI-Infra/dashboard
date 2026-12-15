@@ -19,7 +19,9 @@
     "test:coverage": "vitest run --coverage --browser.headless",
     "test:browser:install": "playwright install chromium --with-deps",
     "collect:gate": "node scripts/collect-gate.mjs",
-    "test:collector": "node --test scripts/lib/ci-gates.test.mjs scripts/lib/status-board.test.mjs scripts/assemble-boards.test.mjs scripts/digitalmate-test-matrix.test.mjs scripts/digitalmate-version-plan.test.mjs scripts/digitalmate-nightly-view.test.mjs scripts/merge-ui-e2e-full.test.mjs scripts/digitalmate-ui-e2e-view.test.mjs"
+    "health:actions": "node scripts/actions-health.mjs",
+    "publish:fallback": "node scripts/publish-fallback.mjs",
+    "test:collector": "node --test scripts/lib/ci-gates.test.mjs scripts/lib/status-board.test.mjs scripts/assemble-boards.test.mjs scripts/digitalmate-test-matrix.test.mjs scripts/digitalmate-version-plan.test.mjs scripts/digitalmate-nightly-view.test.mjs scripts/merge-ui-e2e-full.test.mjs scripts/digitalmate-ui-e2e-view.test.mjs scripts/lib/actions-health.test.mjs scripts/lib/cli-args.test.mjs scripts/lib/site-artifact.test.mjs scripts/actions-health.test.mjs scripts/publish-fallback.test.mjs"
   },
   "dependencies": {
     "@clerk/react": "^6.4.3",
