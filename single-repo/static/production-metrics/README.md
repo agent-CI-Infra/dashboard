@@ -2,12 +2,28 @@
 
 ## Default environment and daily report
 
-The cloud view defaults to test-7, including links without an environment
-parameter. Only an explicit ?env=production selects production. The picker
-writes the selected environment into the URL; the separate trajectory archive
-uses the same rule and never loads production archives into the default view.
+The cloud view opens production by default. Select test-7 in the environment
+picker or open the metrics app with `?env=test7` to load only the test snapshot.
 
-Daily starts with the current Asia/Shanghai calendar day's absolute values:
+### Test-7 Agent Service runs
+
+On the current test-7 layout, both legacy directories return 404. The collector
+checks the mount root for `session_store`, reads a bounded temporary copy of
+`agent_service.sqlite3`, and filters the runs table by the binding workspace.
+Only authoritative agent runs with valid admission and terminal times count.
+The panel groups the most recent 31 calendar days by admission date in Shanghai.
+It reports completed, failed and cancelled counts. Average elapsed time divides
+the sum of successful terminal minus admission times by successful runs only.
+This clock excludes device and network times. Each run counts independently.
+
+The `agent_runs` object has its own observation time. No identifiers, messages
+or trace files are included in this object. A busy database with a journal or
+WAL, a changed copy, or an incomplete read retains the previous aggregate with
+a visible warning. The separate simulator check keeps its original time.
+Legacy network, Hive and reply charts retain their original snapshot dates.
+The new panel follows the selected date range. An empty day has no timing value.
+
+The legacy daily report shows the preceding Asia/Shanghai calendar day's absolute values:
 mean/P50/P95 and independent sample counts for replies, Bee scheduling and
 network timings, plus observed RPC outcomes and Hive counts. Each metric keeps
 its own observation time and coverage/retention flags. Missing or zero-sample
@@ -16,11 +32,11 @@ RPC success rate is succeeded / (succeeded + failed), excluding cancellations.
 Test-7 network samples include protocol probes and do not represent phone-user
 network latency. Production model gateway metrics are not part of this report.
 
-The current-day table is independent of chart range selection. It never fills
-today with older rows, even if the snapshot was collected today. The existing
+The legacy table is independent of chart range selection. It never fills
+missing days with older rows. The existing
 three-sentence trend summary follows it with its own sample date and an
 explicit historical label when applicable. Failed or missing test-7 snapshots
-still render the current-day empty state without falling back to production.
+still render the test-7 empty state without falling back to production.
 
 ## Model prefix-cache coverage
 
