@@ -23,6 +23,7 @@ from production_reply_ttft import collect_reply_ttft_daily
 from production_rpc_failures import collect_rpc_daily, aggregate_legacy
 from test7_request_analysis import collect_request_analysis
 from test7_performance import checked, collect_check
+from test7_runs import collect_runs
 from test7_console_observations import copy_cache_logs, collect_native_workspace, native_reader
 from production_prefix_cache import collect_prefix_cache, retain_prefix_cache
 
@@ -142,11 +143,12 @@ def performance_layout(api, query):
     """Confirm the layout from root metadata only. Never list trace contents."""
     try:
         entries = api.listing(query, '')
-        return (any(e.get('name') == 'request-performance' and e.get('type') == 'directory'
-                    for e in entries)
-                and not any(e.get('name') in ('digitalmate', 'workswarm') for e in entries))
+        if not any(e.get('name') in ('digitalmate', 'workswarm') for e in entries):
+            return {e.get('name') for e in entries if e.get('type') == 'directory'
+                    and e.get('name') in ('request-performance', 'session_store')}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return False
+        pass
+    return set()
 
 
 def collect(api, *, now=None):
@@ -164,6 +166,7 @@ def collect(api, *, now=None):
     streams = {'database': 0, 'reply': 0, 'network': 0, 'rpc': 0, 'legacy': 0, 'requests': 0, 'prefix_cache': 0}
     legacy_days, legacy_errors = {}, 0
     missing_legacy = 0
+    run_jobs = []
     cache_failures, native_jobs = {'bees': 0, 'beebou': 0}, []
     with tempfile.TemporaryDirectory(prefix='test7-metrics-') as temporary:
         root, names = Path(temporary), []
@@ -268,9 +271,14 @@ def collect(api, *, now=None):
                     target['network_partial'] |= incomplete or values.get('network_partial', False)
             except Exception as exc:
                 errors['telemetry'] += 1
-                if (missing_db and files is None and isinstance(exc, urllib.error.HTTPError)
-                        and exc.code == 404 and performance_layout(api, query)):
-                    missing_legacy += 1
+                if missing_db and files is None and isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
+                    layout = performance_layout(api, query)
+                    if layout:
+                        missing_legacy += 1
+                    if 'session_store' in layout:
+                        workspace = row['binding'].get('parameters', {}).get('workspace')
+                        run_jobs.append((name, query, workspace))
+        runs = collect_runs(api, run_jobs, root, now) if run_jobs else None
         path_for = lambda name, relative: root / name / relative
         native = {'databases': 0, 'read': 0, 'errors': 0, 'omitted_databases': 0, 'rows': []}
         reader = native_reader()
@@ -333,10 +341,17 @@ def collect(api, *, now=None):
             'sample_context': 'test-7 validation traffic; not a production latency population'}
     if missing_legacy == len(rows) and not any(streams.values()):
         result['legacy_sources_absent_at'] = stamp
+    if runs:
+        result['agent_runs'] = runs
     return result
 
 
 def retain_unreadable_streams(result, previous):
+    same = previous.get('env') == ENVIRONMENT and previous.get('schema') == result['schema']
+    runs = result.get('agent_runs')
+    if same and previous.get('agent_runs') and (not runs or runs['read'] < runs['expected']):
+        runs = dict(previous['agent_runs'], retained=True)
+        result['agent_runs'] = runs
     if not any(result['readable_streams'].values()):
         # A layout check is not a new latency sample. Keep the last snapshot's
         # original timestamps and never promote an empty or foreign document.
@@ -344,9 +359,13 @@ def retain_unreadable_streams(result, previous):
                 and previous.get('schema') == result['schema'] and isinstance(previous.get('days'), list)
                 and previous.get('generated_at')):
             kept = {**previous, 'legacy_sources_absent_at': result['legacy_sources_absent_at']}
+            if runs:
+                kept['agent_runs'] = runs
             if 'performance_check' in kept:
                 kept['performance_check'] = checked(kept['performance_check'])
             return kept
+        if result.get('legacy_sources_absent_at') and runs and runs['read'] and not runs.get('retained'):
+            return result
         raise ValueError('No telemetry stream readable; retain previous snapshot')
     result['retained_streams'] = []
     if previous.get('env') != ENVIRONMENT or previous.get('schema') != result['schema']:
@@ -381,8 +400,12 @@ def main():
     if len(sys.argv) not in (2, 3):
         raise SystemExit('usage: collect-test7-metrics.py OUTPUT [PREVIOUS] | --check SCOPE CLIENT')
     result = collect(Console(os.environ.get('TEST7_ADX_TOKEN', '')))
-    previous = json.loads(Path(sys.argv[2]).read_text()) if len(sys.argv) == 3 else {}
+    previous = json.loads(Path(sys.argv[2]).read_bytes()) if len(sys.argv) == 3 else {}
     result = retain_unreadable_streams(result, previous)
+    if 'agent_runs' in result:
+        runs = result['agent_runs']
+        print('test-7 run metrics', 'retained' if runs.get('retained') else 'collected',
+              runs['read'], 'of', runs['expected'], 'days', len(runs['days']))
     Path(sys.argv[1]).write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 
 

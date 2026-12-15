@@ -1,6 +1,7 @@
 import datetime as dt
 import importlib.util
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -56,6 +57,64 @@ class PerformanceLayout(API):
 
 
 class Test7Metrics(unittest.TestCase):
+    def test_runs_are_scoped_by_workspace_and_admission_day_and_coexist_with_history(self):
+        class SessionAPI(PerformanceLayout):
+            root = [{'name': 'session_store', 'type': 'directory'}]
+            busy = False
+
+            def bindings(self):
+                row = super().bindings()[0]
+                row['binding']['parameters'] = {'workspace': 'PRIVATE'}
+                return [row]
+
+            def listing(self, query, path):
+                if path == 'session_store':
+                    return [{'name': 'agent_service.sqlite3' + suffix, 'type': 'file',
+                             'size': len(body), 'modified_at': NOW.isoformat()}
+                            for suffix in (['', '-wal'] if self.busy else [''])]
+                return super().listing(query, path)
+
+            def download(self, query, path, limit):
+                assert path == 'session_store/agent_service.sqlite3'
+                return body
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'test.db'
+            db = sqlite3.connect(path)
+            db.execute('CREATE TABLE runs(workspace_id, path, authority_admitted, admitted_at_ms, terminal_at_ms, terminal_state)')
+            midnight = int(NOW.replace(hour=0).timestamp() * 1000) - 8 * 3600000
+            db.executemany('INSERT INTO runs VALUES (?,?,?,?,?,?)', [
+                ('PRIVATE', 'agent', 1, midnight-1, midnight+4, 'COMPLETED'),
+                ('PRIVATE', 'agent', 1, midnight, midnight+8, 'COMPLETED'),
+                ('PRIVATE', 'agent', 1, midnight, midnight+12, 'COMPLETED'),
+                ('PRIVATE', 'agent', 1, midnight, midnight+2, 'FAILED'),
+                ('PRIVATE', 'agent', 1, midnight, midnight+3, 'CANCELLED'),
+                ('OTHER', 'agent', 1, midnight, midnight+6, 'COMPLETED'),
+                ('PRIVATE', 'model', 1, midnight, midnight+7, 'COMPLETED'),
+                ('PRIVATE', 'agent', 0, midnight, midnight+7, 'COMPLETED'),
+                ('PRIVATE', 'agent', 1, midnight, None, None),
+                ('PRIVATE', 'agent', 1, midnight, midnight+86400000, 'COMPLETED'),
+            ])
+            db.commit()
+            db.close()
+            body = path.read_bytes()
+        api = SessionAPI()
+        previous = collector.collect(API(), now=NOW - dt.timedelta(days=1))
+        current = collector.collect(api, now=NOW)
+        first = collector.retain_unreadable_streams(current, {})
+        self.assertEqual(first['agent_runs']['read'], 1)
+        latest = collector.retain_unreadable_streams(current, previous)
+        self.assertEqual(latest['agent_runs']['days'], [
+            dict(date='2026-12-01', completed=1, completed_ms=5, cancelled=0, failed=0),
+            dict(date='2026-12-02', completed=2, completed_ms=20, cancelled=1, failed=1)])
+        self.assertEqual(latest['generated_at'], previous['generated_at'])
+        self.assertEqual(latest['days'], previous['days'])
+        self.assertNotIn('PRIVATE', json.dumps(latest))
+        api.busy = True
+        retry = collector.collect(api, now=NOW + dt.timedelta(hours=1))
+        kept = collector.retain_unreadable_streams(retry, latest)
+        self.assertEqual(kept['agent_runs'], dict(latest['agent_runs'], retained=True))
+
     def test_confirmed_layout_retains_time_and_clears_notice_after_recovery(self):
         previous = collector.collect(API(), now=NOW - dt.timedelta(days=1))
         api = PerformanceLayout()

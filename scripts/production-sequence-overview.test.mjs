@@ -68,6 +68,27 @@ function chartLayers(html) {
     });
 }
 
+test('test-7 server runs use successful counts, scoped dates and independent freshness', () => {
+  const c = loadHelpers();
+  const today = '2026-12-15';
+  const doc = { env: 'adx-jiuwen-test-7', agent_runs: {
+    schema: 'digitalmate/test7-agent-runs@1', read: 1, expected: 1, observed_at: '2026-12-15T00:00:00Z',
+    days: [
+      { date: '2026-12-14', completed: 0, failed: 1, cancelled: 2, completed_ms: 0 },
+      { date: today, completed: 2, failed: 1, cancelled: 1, completed_ms: 9810 },
+      { date: '<img>', completed: 1, failed: 0, cancelled: 0, completed_ms: 12 },
+    ],
+  } };
+  assert.match(c.test7RunPanel(doc, 1, today), /4,905 ms/);
+  assert.doesNotMatch(c.test7RunPanel(doc, 1, today), /2026-12-14/);
+  assert.match(c.test7RunPanel(doc, 7, today), /2026-12-14/);
+  assert.match(c.test7RunPanel(doc, 7, today), /<b>—<\/b>/);
+  assert.doesNotMatch(c.test7RunPanel(doc, 0, today), /<img>/);
+  assert.equal(c.test7RunPanel({ ...doc, env: 'adx-jiuwen' }, 0, today), '');
+  doc.agent_runs.retained = true;
+  assert.match(c.test7RunPanel(doc, 1, today), /沿用上次快照/);
+});
+
 test('only a dated test-7 layout check can explain retained history', () => {
   const c = loadHelpers();
   const daily = { env: 'adx-jiuwen-test-7', legacy_sources_absent_at: '2026-12-14T16:04:00Z' };

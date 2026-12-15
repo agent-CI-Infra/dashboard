@@ -5323,6 +5323,33 @@ function dailyBriefHtml(doc, today, disclosure = {}) {
     + brief.sentences.map(sentence => '<p>' + esc(sentence) + '</p>').join('') + '</details>';
 }
 
+function test7RunPanel(daily, range, today) {
+  const runs = daily?.agent_runs;
+  if (daily?.env !== 'adx-jiuwen-test-7' || runs?.schema !== 'digitalmate/test7-agent-runs@1'
+      || !Number.isFinite(Date.parse(runs.observed_at)) || !Array.isArray(runs.days)) return '';
+  const valid = value => Number.isSafeInteger(value) && value >= 0;
+  if (!valid(runs.read) || !valid(runs.expected) || runs.read > runs.expected) return '';
+  const days = cloudScopedDays(runs.days.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day?.date)
+    && [day.completed, day.failed, day.cancelled, day.completed_ms].every(valid)), range, today);
+  const mean = row => row.completed ? Math.round(row.completed_ms / row.completed).toLocaleString('zh-CN') + ' ms' : '—';
+  const max = Math.max(1, ...days.map(row => row.completed_ms / (row.completed || 1)));
+  const rows = days.reverse().map(row => {
+    const width = 100 * (row.completed_ms / (row.completed || 1)) / max;
+    return `<tr><th scope="row">${esc(row.date)}</th><td>${fmtCount(row.completed)}</td>
+      <td>${fmtCount(row.failed)}</td><td>${fmtCount(row.cancelled)}</td>
+      <td class="run-duration"><span style="width:${width}%" aria-hidden="true"></span><b>${mean(row)}</b></td></tr>`;
+  }).join('');
+  const delayed = runs.retained || Date.now() - Date.parse(runs.observed_at) > 6 * 3600000;
+  const stateLabel = delayed ? '沿用上次快照' : runs.read < runs.expected ? '采集不完整' : '采集时间';
+  return `<section class="test7-runs" aria-label="test-7 服务端运行">
+    <h3>test-7 · Agent 服务端运行</h3>
+    <p>${stateLabel} ${esc(fmtDateTime(runs.observed_at))} · 工作区 ${runs.read}/${runs.expected} · 北京时间</p>
+    ${rows ? `<div class="run-table"><table><thead><tr><th scope="col">受理日</th><th scope="col">完成</th><th scope="col">失败</th><th scope="col">取消</th><th scope="col">完成平均耗时</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : `<p>${runs.read ? '所选时间范围没有已结束的运行。' : '本次未能读取服务端运行数据。'}</p>`}
+    <p>按受理日统计最近 31 天已结束的运行。耗时从服务端受理算到运行完成，仅计算成功记录，不含手机端和网络耗时。</p>
+  </section>`;
+}
+
 function test7LegacySourceNotice(daily) {
   const stamp = daily?.legacy_sources_absent_at;
   if (daily?.env !== 'adx-jiuwen-test-7' || typeof stamp !== 'string'
@@ -5370,7 +5397,11 @@ function renderEnv() {
       coverageOpen: brief.querySelector?.('.daily-details')?.open || false,
       changesOpen: brief.querySelector?.('.daily-trend-summary')?.open || false,
     };
-    brief.innerHTML = dailyBriefHtml(daily || { env: cloudEnvironment(location.search) }, todayShanghai(), disclosure);
+    const runPanel = test7RunPanel(daily, state.rangeDays, todayShanghai());
+    const dailyHtml = dailyBriefHtml(daily || { env: cloudEnvironment(location.search) }, todayShanghai(), disclosure);
+    brief.innerHTML = runPanel && daily.legacy_sources_absent_at
+      ? runPanel + '<details class="test7-history"><summary>旧版指标日报（历史快照）</summary>' + dailyHtml + '</details>'
+      : runPanel + dailyHtml;
   }
   const failures = $('analysis-failures');
   const slowSummary = $('analysis-slow-summary');
@@ -5408,7 +5439,7 @@ function renderEnv() {
   const requestOnly = scoped.days.some((row) => row.source === 'workspace_request_logs');
   const warnings = [
     test7LegacySourceNotice(daily),
-    stale && '超过 6 小时未更新，请检查采集任务',
+    stale && !daily.legacy_sources_absent_at && '超过 6 小时未更新，请检查采集任务',
     state.envRefreshFailed && `刷新失败，保留上次快照${state.envHttpStatus ? '（HTTP ' + state.envHttpStatus + '）' : ''}`,
     daily.retained_streams?.length && '部分数据流读取失败，保留其旧快照；请核对各流采集时间',
     state.rangeDays === 1 && !scoped.days.length && (daily.env === 'adx-jiuwen-test-7' ? '当天暂无网络曲线样本' : '尚无当天采集数据'),

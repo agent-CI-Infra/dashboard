@@ -2289,6 +2289,21 @@ h1 {
 .env-metric-guide > div { display: flex; gap: 6px; }
 .env-metric-guide dt { color: var(--text, #243247); font-weight: 600; }
 .env-metric-guide dd { margin: 0; }
+.test7-runs { min-width: 0; color: #172f49; }
+.test7-runs p { margin: 6px 0; color: #475569; font-size: 13px; }
+.test7-runs .run-table { overflow: auto; max-height: 310px; margin: 12px 0; }
+.test7-runs table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.test7-runs th, .test7-runs td { padding: 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid #dfe8f1; }
+.test7-runs thead { position: sticky; top: 0; z-index: 1; background: #eaf3fb; }
+.test7-runs tr > :first-child { text-align: left; }
+.test7-runs .run-duration { width: 42%; position: relative; }
+.test7-runs .run-duration span { position: absolute; inset: 5px auto 5px 0; border-radius: 4px; background: #c7e4ff; }
+.test7-runs .run-duration b { position: relative; }
+.test7-history summary { cursor: pointer; color: #475569; }
+@media (max-width: 540px) {
+  .test7-runs table { font-size: 12px; }
+  .test7-runs th, .test7-runs td { padding: 6px 3px; }
+}
 .test7-check {
   border: 1px solid #dbe5f1;
   border-radius: 12px;
