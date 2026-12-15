@@ -23,15 +23,16 @@ STAGES = {
                       'state_changed_socket_write terminal_reply_read terminal_state_sync_read',
     'agent_service_delivery': 'home_command_resolve home_admission',
     'session_store': 'admission_lock admission_transaction admission_commit admission_rollback '
-                     'claim_queue_dequeue claim_lock claim_commit claim_transaction start_seal_lock '
+                     'claim_queue_dequeue queue_wait claim_lock claim_commit claim_transaction start_seal_lock '
                      'start_seal_commit start_seal_transaction home_final_lock home_final_commit home_final_transaction',
     'session_manager': 'run_claim wake_dispatch claim_current_check start_preparation start_dispatch_prepare '
                        'home_terminal_commit bee_report_schedule_wait home_dispatch_set_sealed bee_report_prepare',
     'agent_service_backend': 'start_preflight start_seal_readback start_seal run_start_prepare harness_acquire '
                              'harness_launch_prepare harness_h1 terminal_handoff_prepare',
     'harness': 'harness_readiness',
-    'agent_service': 'host_model_call host_h8_candidate',
-    'model_gateway': 'provider_attempt',
+    'agent_service': 'host_model_call host_first_text host_tool_call host_h8_candidate',
+    'model_gateway': 'provider_attempt provider_first_response',
+    'plugin_gateway': 'provider_attempt',
     'beebou': 'context_commit execution h8',
 }
 
@@ -116,13 +117,41 @@ def reduce_trace(scope, client, server, db, binding, harness=None):
             add(group, data['component'], data['stage'], *(p['ns'] if p is not None else None for p in points))
 
     spans(client['observations'], 'client', scope['source_id'])
+    queue = {'admission_transaction': [], 'claim_queue_dequeue': []}
+    first_stages = {('model_gateway', 'provider_attempt'): 'provider_first_response',
+                    ('agent_service', 'host_model_call'): 'host_first_text'}
+    granted = set()
     for r in facts:
         if r.get('operation_id') != op and not (r.get('operation_id') is None and r.get('run_id') == run):
             continue
         if (r.get('run_id') not in (None, run) or r['clock_id'] != clocks['server']
                 or r['source_id'] != server['source_id']):
             raise ValueError('conflicting server attribution')
-        add('server', r['component'], r['stage'], r.get('start_ns'), r.get('end_ns'))
+        component, stage = r['component'], r['stage']
+        if stage in ('queue_wait', 'host_first_text', 'provider_first_response'):
+            raise ValueError('derived phases require their original observations')
+        start, first, end = r.get('start_ns'), r.get('first_response_ns'), r.get('end_ns')
+        add('server', component, stage, start, end)
+        if r.get('run_id') != run:
+            continue
+        if component == 'agent_service_backend' and stage == 'harness_h1' and r.get('status') == 'acknowledged' and r.get('outcome') == 'accepted':
+            granted.add(r.get('harness_source_id'))
+        if (component, stage) in first_stages and first is not None:
+            if type(first) is int and start is not None and end is not None and start <= first <= end:
+                add('server', component, first_stages[component, stage], start, first)
+            else:
+                skipped += 1
+        # Same scoped Run and boot clock. A replay cannot restart queue wait.
+        if (component == 'session_store' and r.get('outcome') == 'accepted'
+                and ((stage == 'admission_transaction' and r.get('status') == 'admitted')
+                     or (stage == 'claim_queue_dequeue' and r.get('status') == 'first_claim_committed'))):
+            queue[stage].append(end)
+    if all(len(points) == 1 for points in queue.values()):
+        entered, left = queue['admission_transaction'][0], queue['claim_queue_dequeue'][0]
+        if entered is not None and left is not None and entered <= left:
+            add('server', 'session_store', 'queue_wait', entered, left)
+        else:
+            skipped += 1
     for batch in server['batches']:
         if batch['run_id'] != scope['run_id']:
             continue
@@ -134,7 +163,8 @@ def reduce_trace(scope, client, server, db, binding, harness=None):
             raise ValueError('invalid mobile capture')
         spans(batch['observations'], 'server', capture['source_id'])
     if harness is not None:
-        if (harness['schema'] != 'dm-harness-performance/v1' or harness['component'] != 'beebou'
+        if (not harness.get('source_id') or granted != {harness['source_id']}
+                or harness['schema'] != 'dm-harness-performance/v1' or harness['component'] != 'beebou'
                 or harness['mode'] != 'trace' or harness['run_id'] != scope['run_id']
                 or harness['server_version'] != server['versions']['server'] or not harness['clock_id']
                 or harness['capture']['expired'] or any(harness['capture']['losses'].values())):

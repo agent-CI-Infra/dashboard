@@ -233,6 +233,7 @@ test('explicit test-7 works without production history and can switch to product
     assert.equal(await slowRuns.locator('[data-current-detail]').count(),11);
     assert.match(await slowRuns.locator('#current-detail-slow').innerText(), /18\.000 s/);
     const checkTrace = async box => {
+      assert.match(await page.locator('#phase-coverage').innerText(),/阶段采集覆盖 · test-7[\s\S]*1 条有轨迹/);
       await box.getByRole('button', {name:'查看轨迹', exact:true}).click();
       const trace = box.locator('.test7-trace');
       assert.match(await trace.innerText(), /1\.234 s/);
@@ -648,4 +649,32 @@ test('trace data cannot transfer between environments, run identities or malform
   }
   doc.agent_runs.traces = [trace,trace];
   assert.equal(rows()[0].trace,null);
+});
+
+test('retained observations keep their own clocks and never fill missing production requests', () => {
+  const box = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../single-repo/static/production-metrics/request-analysis.js', import.meta.url),'utf8'),box);
+  const api = box.CurrentRequestAnalysis;
+  const row = {date:'2026-12-15',start_time:'2026-12-15T00:00:00Z',latency_ms:900,request_key:'f'.repeat(64)};
+  const model = {...row,id:'b'.repeat(64),kind:'profile_model',clock:'runtime_profile_monotonic',phases:[
+    {name:'profile.model.normal',start_ms:0,duration_ms:900},
+    {name:'profile.host_first_text',start_ms:0,duration_ms:0}]};
+  const rpc = {...row,id:'c'.repeat(64),kind:'rpc',latency_ms:123,status:'failed',request_key:null};
+  const data = {schema:'digitalmate/production-request-analysis@1',env:'adx-jiuwen',
+    refresh:{state:'retained',reason:'inventory_503'},observed_at:row.start_time,
+    rows:[{...row,id:'a'.repeat(64),kind:'input',phases:[]},model,rpc,
+      {...rpc,date:'2026-12-14',id:'d'.repeat(64)}, {...rpc,kind:'PRIVATE',id:'e'.repeat(64)}]};
+  const bundle = api.assembleRequests(data);
+  const html = api.phaseCoverage(data,bundle,false,1,row.date);
+  assert.match(html,/3 条观测 · 1 条未关联/);
+  assert.match(html,/HTTP 503/);
+  assert.match(html,/应用 RPC 尝试[^]*?1 \/ 1<\/td>\s*<td>0<\/td><td>123\.0 ms/);
+  assert.match(html,/Host 首段流式正文[^]*?1 \/ 1<\/td>\s*<td>1<\/td><td>0\.0 ms/);
+  assert.match(html,/M1 快回回调完成[^]*?0 \/ 1/);
+  assert.doesNotMatch(html,/PRIVATE|test-7/);
+  assert.equal(bundle.requests[0].latency_ms,null);
+  assert.ok(api.perfetto(bundle.requests[0]).traceEvents.some(e=>e.name==='Host 首段流式正文' && e.ph==='i' && e.ts===0));
+  assert.equal(api.phaseCoverage({...data,env:'adx-jiuwen-test-7'},bundle,false,1,row.date),'');
+  model.phases[1].duration_ms = 901;
+  assert.doesNotMatch(api.phaseCoverage(data,bundle,false,1,row.date),/Host 首段流式正文/);
 });
