@@ -325,5 +325,55 @@ class LatencyPercentileTests(unittest.TestCase):
                 self.assertEqual(bucket([0])['p99_ms'], 0)
 
 
+class ConsoleReadRetryTests(unittest.TestCase):
+    """A throttled console read must not cost the whole binding (and the day)."""
+
+    def console(self, outcome):
+        console = collector.Console('PRIVATE_TOKEN')
+        calls = []
+
+        def read(*_args, **_kwargs):
+            calls.append(1)
+            result = outcome(len(calls))
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        console._read = read
+        return console, calls
+
+    def throttled(self):
+        return urllib.error.HTTPError('https://example.invalid/', 400, 'duplicate query', {}, None)
+
+    def test_a_duplicate_query_error_is_retried_and_then_succeeds(self):
+        console, calls = self.console(lambda attempt: self.throttled() if attempt == 1 else {'ok': True})
+        with mock.patch.object(collector.time, 'sleep', lambda _seconds: None):
+            self.assertEqual(console.read('/api/bindings', {}), {'ok': True})
+        self.assertEqual(len(calls), 2)
+
+    def test_a_persistent_throttle_surfaces_after_the_last_attempt(self):
+        console, calls = self.console(lambda _attempt: self.throttled())
+        with mock.patch.object(collector.time, 'sleep', lambda _seconds: None):
+            with self.assertRaises(urllib.error.HTTPError):
+                console.read('/api/bindings', {})
+        self.assertEqual(len(calls), 1 + len(collector.RETRY_DELAY_SECONDS))
+
+    def test_a_missing_file_is_not_retried(self):
+        console, calls = self.console(
+            lambda _attempt: urllib.error.HTTPError('https://example.invalid/', 404, 'missing', {}, None))
+        with mock.patch.object(collector.time, 'sleep', lambda _seconds: None):
+            with self.assertRaises(urllib.error.HTTPError):
+                console.read('/api/workspace-files', {})
+        self.assertEqual(len(calls), 1)
+
+    def test_an_authorization_failure_is_not_retried(self):
+        console, calls = self.console(
+            lambda _attempt: urllib.error.HTTPError('https://example.invalid/', 401, 'expired', {}, None))
+        with mock.patch.object(collector.time, 'sleep', lambda _seconds: None):
+            with self.assertRaises(urllib.error.HTTPError):
+                console.read('/api/bindings', {})
+        self.assertEqual(len(calls), 1)
+
+
 if __name__ == '__main__':
     unittest.main()
