@@ -35,6 +35,11 @@ FILE_BYTES = 8 * 1024 * 1024
 WORKSPACE_BYTES = 32 * 1024 * 1024
 DB_BYTES = 512 * 1024 * 1024
 LEGACY_LOG_BYTES = 80 * 1024 * 1024
+# The shared console answers a repeated query within a short window with 400
+# ``unknown or duplicate query parameter``. A single throttled read used to drop
+# the whole binding — and with it the day — so an idempotent read is retried.
+TRANSIENT_STATUSES = frozenset({400, 408, 425, 429, 500, 502, 503, 504})
+RETRY_DELAY_SECONDS = (2, 5)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -50,6 +55,18 @@ class Console:
         self.opener = urllib.request.build_opener(NoRedirect())
 
     def read(self, path, query, limit=FILE_BYTES, binary=False):
+        for delay in (0, *RETRY_DELAY_SECONDS):
+            if delay:
+                time.sleep(delay)
+            try:
+                return self._read(path, query, limit, binary)
+            except urllib.error.HTTPError as error:
+                if error.code not in TRANSIENT_STATUSES:
+                    raise
+                last = error
+        raise last
+
+    def _read(self, path, query, limit, binary):
         request = urllib.request.Request(BASE + path + '?' + urllib.parse.urlencode(query),
                                          headers={'Authorization': 'Bearer ' + self.token,
                                                   'X-ADX-Console-Environment': 'test7'})
