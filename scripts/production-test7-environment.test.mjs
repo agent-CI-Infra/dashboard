@@ -179,6 +179,12 @@ test('explicit test-7 works without production history and can switch to product
           status:i===24?'incomplete':'observed',latency_ms:i===24?null:1000*(i+1),
           build_version:i<12?'buildA':'unknown',build_versions:[i<12?'buildA':'unknown'],
           phases:[{name:'模型调用',start_ms:0,duration_ms:1000}]}))} };
+    daily.agent_runs.traces = [{ ...daily.agent_runs.rows[18], schema:'digitalmate/test7-run-trace@1',
+      skipped:1, events:[
+        {component:'client',stage:'tap_to_final_visible',offset_ns:0,duration_ns:1234000000},
+        {component:'model_gateway',stage:'provider_attempt',offset_ns:20000,duration_ns:2300000},
+        {component:'session_store',stage:'claim_queue_dequeue',offset_ns:0,duration_ns:null},
+      ] }];
     const site = new URL('../single-repo/static/production-metrics/', import.meta.url);
     let reads = 0;
     let productionReady = false;
@@ -225,6 +231,27 @@ test('explicit test-7 works without production history and can switch to product
     const slowRuns = page.locator('#analysis-slow-current');
     assert.match(await slowRuns.innerText(), /本列表 11 个运行/);
     assert.equal(await slowRuns.locator('[data-current-detail]').count(),11);
+    assert.match(await slowRuns.locator('#current-detail-slow').innerText(), /18\.000 s/);
+    const checkTrace = async box => {
+      await box.getByRole('button', {name:'查看轨迹', exact:true}).click();
+      const trace = box.locator('.test7-trace');
+      assert.match(await trace.innerText(), /1\.234 s/);
+      assert.equal(await trace.locator('.current-trace-axis').count(), 2);
+      await trace.getByText('展开全部阶段').click();
+      assert.equal(await trace.locator('.current-trace-lane[open]').count(), 3);
+      await trace.locator('[data-trace-component=model_gateway] .current-trace-child summary').click();
+      assert.match(await trace.innerText(), /provider_attempt/);
+      const [download] = await Promise.all([page.waitForEvent('download'),trace.locator('[data-current-export]').click()]);
+      const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
+      assert.equal(data.metadata.clock_alignment, 'independent_source_origins');
+      assert.deepEqual(data.traceEvents.filter(e=>e.ph==='X').map(e=>[e.pid,e.ts,e.dur]), [[1,0,1234000],[2,20,2300]]);
+      assert.equal(data.traceEvents.filter(e=>e.ph==='i').length,1);
+      await download.delete();
+      await box.getByRole('button',{name:'查看运行',exact:true}).first().click();
+      assert.equal(await trace.count(),0);
+      assert.match(await box.innerText(),/未关联授权轨迹/);
+    };
+    await checkTrace(slowRuns);
     assert.match(await slowRuns.locator('#current-detail-slow').innerText(), /25\.000 s/);
     await slowRuns.locator('[data-current-filter=status]').selectOption('failed');
     assert.equal(await slowRuns.locator('[data-current-detail]').count(),1);
@@ -237,6 +264,7 @@ test('explicit test-7 works without production history and can switch to product
     await page.getByRole('tab', { name: '全量分析' }).click();
     const allRuns = page.locator('#analysis-all-current');
     assert.match(await allRuns.innerText(), /本列表 26 个运行/);
+    await checkTrace(allRuns);
     await allRuns.locator('[data-current-page="1"]').click();
     assert.equal(await allRuns.locator('[data-current-detail]').count(),6);
     await allRuns.locator('[data-current-filter=day]').fill('2026-12-03');
@@ -598,4 +626,26 @@ test('yesterday report, real percentile filters, hover counts and drag zoom work
   } finally {
     await browser.close();
   }
+});
+
+test('trace data cannot transfer between environments, run identities or malformed inputs', () => {
+  const box = vm.createContext({});
+  for (const asset of ['test7-trace.js','request-analysis.js']) {
+    vm.runInContext(readFileSync(new URL('../single-repo/static/production-metrics/'+asset, import.meta.url),'utf8'),box);
+  }
+  const row = {id:'a'.repeat(64),start_time:'2026-12-14T20:01:00Z',status:'completed',latency_ms:500};
+  const trace = {...row, schema:'digitalmate/test7-run-trace@1', skipped:0,
+    events:[{component:'beebou',stage:'execution',offset_ns:0,duration_ns:12345}]};
+  const doc = {env:'adx-jiuwen-test-7',agent_runs:{schema:'digitalmate/test7-agent-runs@1',rows:[row],traces:[trace]}};
+  const rows = () => box.CurrentRequestAnalysis.runRows(doc);
+  assert.equal(rows()[0].trace.count,1);
+  assert.equal(box.CurrentRequestAnalysis.runRows({...doc,env:'adx-jiuwen'}).length,0);
+  for (const invalid of [{latency_ms:499},{status:'failed'},{start_time:row.start_time+'x'},
+    {id:'b'.repeat(64)}, {events:[{...trace.events[0],stage:'<svg>'}]},
+    {events:[{...trace.events[0],duration_ns:-1}]}, {events:[]}]) {
+    doc.agent_runs.traces = [{...trace,...invalid}];
+    assert.equal(rows()[0].trace,null);
+  }
+  doc.agent_runs.traces = [trace,trace];
+  assert.equal(rows()[0].trace,null);
 });
