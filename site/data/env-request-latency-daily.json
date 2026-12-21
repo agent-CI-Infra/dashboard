@@ -63558,7 +63558,7 @@
    "n": 14,
    "partial": true,
    "observed_at": "2026-11-26T17:01:47.020871+00:00",
-   "telemetry_observed_at": "2026-12-21T10:02:55.893681+00:00",
+   "telemetry_observed_at": "2026-12-21T16:01:42.474178+00:00",
    "telemetry_partial": true,
    "source": "workspace_request_logs",
    "uplink_send": {
@@ -64277,7 +64277,7 @@
    },
    "current_request_metrics": {
     "n": 8,
-    "observed_at": "2026-12-21T10:02:55.893681+00:00",
+    "observed_at": "2026-12-21T16:01:42.474178+00:00",
     "gateway": {
      "n": 8,
      "sum": 859456.0,
@@ -64576,7 +64576,7 @@
    "n": 70,
    "partial": true,
    "observed_at": "2026-12-01T04:39:55.999161+00:00",
-   "telemetry_observed_at": "2026-12-21T10:02:55.893681+00:00",
+   "telemetry_observed_at": "2026-12-21T16:01:42.474178+00:00",
    "telemetry_partial": true,
    "source": "workspace_request_logs",
    "uplink_send": {
@@ -66357,7 +66357,7 @@
    },
    "current_request_metrics": {
     "n": 63,
-    "observed_at": "2026-12-21T10:02:55.893681+00:00",
+    "observed_at": "2026-12-21T16:01:42.474178+00:00",
     "gateway": {
      "n": 63,
      "sum": 3323438.0,
@@ -67307,402 +67307,14 @@
  },
  "cloud_trace_collection": {
   "schema": "digitalmate/cloud-traces@1",
-  "generated_at": "2026-12-21T10:02:55.893681+00:00",
+  "generated_at": "2026-12-21T16:01:42.474178+00:00",
   "request_daily_metrics": [
-   {
-    "date": "2026-11-22",
-    "n": 11,
-    "partial": true,
-    "observed_at": "2026-12-21T10:02:55.893681+00:00",
-    "telemetry_observed_at": "2026-12-21T10:02:55.893681+00:00",
-    "telemetry_partial": true,
-    "source": "workspace_request_logs",
-    "model_usage_events": 44,
-    "tokens": {
-     "input": 1759449,
-     "output": 38699,
-     "total": 1798148,
-     "samples": {
-      "input": 44,
-      "output": 44,
-      "total": 44
-     }
-    },
-    "tpot": {
-     "n": 44,
-     "tokens": 38655,
-     "weighted_sum": 192953.89,
-     "mean": 4.99,
-     "p50": 4.74,
-     "p95": 7.8,
-     "histogram": [
-      [
-       12,
-       106
-      ],
-      [
-       49,
-       618
-      ],
-      [
-       52,
-       750
-      ],
-      [
-       54,
-       1168
-      ],
-      [
-       56,
-       262
-      ],
-      [
-       58,
-       517
-      ],
-      [
-       62,
-       812
-      ],
-      [
-       64,
-       299
-      ],
-      [
-       66,
-       253
-      ],
-      [
-       68,
-       1147
-      ],
-      [
-       69,
-       2626
-      ],
-      [
-       70,
-       155
-      ],
-      [
-       72,
-       701
-      ],
-      [
-       74,
-       1461
-      ],
-      [
-       75,
-       5783
-      ],
-      [
-       78,
-       3972
-      ],
-      [
-       79,
-       2321
-      ],
-      [
-       81,
-       177
-      ],
-      [
-       82,
-       69
-      ],
-      [
-       83,
-       506
-      ],
-      [
-       85,
-       251
-      ],
-      [
-       86,
-       932
-      ],
-      [
-       88,
-       551
-      ],
-      [
-       89,
-       8229
-      ],
-      [
-       91,
-       563
-      ],
-      [
-       92,
-       639
-      ],
-      [
-       97,
-       969
-      ],
-      [
-       98,
-       214
-      ],
-      [
-       100,
-       603
-      ],
-      [
-       103,
-       1451
-      ],
-      [
-       106,
-       550
-      ]
-     ]
-    },
-    "gateway_stream": {
-     "normal": 11,
-     "exception": 0,
-     "cancelled": 0,
-     "unknown": 0,
-     "observed": 11,
-     "population": 11,
-     "exception_rate": 0.0
-    },
-    "gateway": {
-     "n": 11,
-     "sum": 430303.0,
-     "mean": 39118.5,
-     "p50": 27967.0,
-     "p95": 119577.0,
-     "histogram": [
-      [
-       353,
-       1
-      ],
-      [
-       465,
-       1
-      ],
-      [
-       477,
-       2
-      ],
-      [
-       495,
-       1
-      ],
-      [
-       517,
-       1
-      ],
-      [
-       520,
-       1
-      ],
-      [
-       542,
-       1
-      ],
-      [
-       544,
-       1
-      ],
-      [
-       582,
-       1
-      ],
-      [
-       590,
-       1
-      ]
-     ]
-    },
-    "first_token": {
-     "n": 10,
-     "sum": 79226.0,
-     "mean": 7922.6,
-     "p50": 7407.0,
-     "p95": 11228.0,
-     "histogram": [
-      [
-       439,
-       1
-      ],
-      [
-       444,
-       1
-      ],
-      [
-       448,
-       1
-      ],
-      [
-       449,
-       2
-      ],
-      [
-       450,
-       1
-      ],
-      [
-       453,
-       2
-      ],
-      [
-       464,
-       1
-      ],
-      [
-       470,
-       1
-      ]
-     ]
-    },
-    "answer_first": {
-     "n": 9,
-     "sum": 355962.0,
-     "mean": 39551.3,
-     "p50": 16828.0,
-     "p95": 114897.0,
-     "histogram": [
-      [
-       454,
-       1
-      ],
-      [
-       456,
-       1
-      ],
-      [
-       461,
-       1
-      ],
-      [
-       467,
-       1
-      ],
-      [
-       491,
-       1
-      ],
-      [
-       538,
-       1
-      ],
-      [
-       543,
-       1
-      ],
-      [
-       580,
-       1
-      ],
-      [
-       588,
-       1
-      ]
-     ]
-    },
-    "react": {
-     "n": 9,
-     "sum": 283351.0,
-     "mean": 31483.4,
-     "p50": 10793.0,
-     "p95": 103669.0,
-     "histogram": [
-      [
-       335,
-       1
-      ],
-      [
-       344,
-       1
-      ],
-      [
-       384,
-       1
-      ],
-      [
-       406,
-       1
-      ],
-      [
-       468,
-       1
-      ],
-      [
-       528,
-       1
-      ],
-      [
-       531,
-       1
-      ],
-      [
-       576,
-       1
-      ],
-      [
-       583,
-       1
-      ]
-     ]
-    },
-    "answer_first_history": {
-     "n": 9,
-     "sum": 355874.5,
-     "mean": 39541.6,
-     "p50": 16820.6,
-     "p95": 114890.7,
-     "histogram": [
-      [
-       454,
-       1
-      ],
-      [
-       456,
-       1
-      ],
-      [
-       461,
-       1
-      ],
-      [
-       466,
-       1
-      ],
-      [
-       491,
-       1
-      ],
-      [
-       538,
-       1
-      ],
-      [
-       543,
-       1
-      ],
-      [
-       580,
-       1
-      ],
-      [
-       588,
-       1
-      ]
-     ]
-    }
-   },
    {
     "date": "2026-11-23",
     "n": 8,
     "partial": true,
-    "observed_at": "2026-12-21T10:02:55.893681+00:00",
-    "telemetry_observed_at": "2026-12-21T10:02:55.893681+00:00",
+    "observed_at": "2026-12-21T16:01:42.474178+00:00",
+    "telemetry_observed_at": "2026-12-21T16:01:42.474178+00:00",
     "telemetry_partial": true,
     "source": "workspace_request_logs",
     "model_usage_events": 124,
@@ -68185,8 +67797,8 @@
     "date": "2026-11-24",
     "n": 63,
     "partial": true,
-    "observed_at": "2026-12-21T10:02:55.893681+00:00",
-    "telemetry_observed_at": "2026-12-21T10:02:55.893681+00:00",
+    "observed_at": "2026-12-21T16:01:42.474178+00:00",
+    "telemetry_observed_at": "2026-12-21T16:01:42.474178+00:00",
     "telemetry_partial": true,
     "source": "workspace_request_logs",
     "model_usage_events": 376,
@@ -69466,21 +69078,21 @@
     }
    }
   ],
-  "binding_count": 351,
+  "binding_count": 352,
   "read_log_count": 215,
   "errors": {
-   "process_log_missing": 135,
+   "process_log_missing": 136,
    "http_413": 1
   },
   "detail_workspaces_complete": 0,
   "detail_workspaces_partial": 0,
-  "answer_workspaces_complete": 209,
-  "answer_workspaces_partial": 6,
+  "answer_workspaces_complete": 210,
+  "answer_workspaces_partial": 5,
   "native_trace_count": 0,
   "trace_request_limit": 100,
   "days": [],
   "eligible_binding_count": 216,
-  "process_log_missing_binding_count": 135,
+  "process_log_missing_binding_count": 136,
   "metadata_fallback_count": 8,
   "metadata_fallback_reasons": {
    "http_413": 8
