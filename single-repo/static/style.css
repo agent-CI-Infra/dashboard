@@ -405,7 +405,9 @@ details { margin-top: 4px; }
 .board-summary .sum.over b { color: var(--critical); }
 .board { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; scrollbar-width: thin; }
 .board.equal { align-items: stretch; }
-.bcol { flex: 0 0 290px; width: 290px; display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); min-height: 0; max-height: 100%; }
+/* Columns share the board width so a four-column status board spans the same
+ * width as the content above it; min-width keeps wider groupings scrollable. */
+.bcol { flex: 1 1 0; width: auto; min-width: 200px; display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); min-height: 0; max-height: 100%; }
 .board:not(.equal) .bcol { max-height: 100%; }
 .bcol.over { border-color: var(--critical); }
 .bcol.drop-target { outline: 2px dashed var(--s1); outline-offset: -2px; }
